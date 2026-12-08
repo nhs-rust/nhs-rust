@@ -1,0 +1,69 @@
+# nhs-epd
+
+A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
+
+Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny.
+
+## Dataset
+
+- **EPD with SNOMED code** (July 2025 onwards): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- **Retired EPD** (January 2014 to June 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- Published monthly by the NHS Business Services Authority (NHSBSA), around the 20th, two months in arrears.
+- Licence: Open Government Licence v3.0. If you reuse the data, you must include the statement "NHSBSA Copyright 2021-2026" (see the dataset page).
+
+Download a month from the dataset page; each resource is named like `EPD_SNOMED_202609`.
+
+## Fields
+
+| `Row` field | Column | Notes |
+|---|---|---|
+| `year_month` | `YEAR_MONTH` | `YearMonth`; `2026-09` or (retired) `202506` |
+| `practice_code` | `PRACTICE_CODE` | Usually an ODS code; `-` for some unidentified prescribers. `practice_ods_code()` gives an `OdsCode` for use with `nhs-ods` |
+| `practice_name` | `PRACTICE_NAME` | |
+| `bnf_chemical_substance_code` | `BNF_CHEMICAL_SUBSTANCE_CODE` (retired: `BNF_CHEMICAL_SUBSTANCE`) | |
+| `bnf_presentation_code` | `BNF_PRESENTATION_CODE` (retired: `BNF_CODE`) | 15-character BNF code |
+| `bnf_presentation_name` | `BNF_PRESENTATION_NAME` (retired: `BNF_DESCRIPTION`) | |
+| `snomed_code` | `SNOMED_CODE` | dm+d product id (VMP or AMP), for use with `nhs-dmd`; `None` in the retired EPD |
+| `items` | `ITEMS` | Number of prescription items |
+| `quantity` | `QUANTITY` | Quantity per item |
+| `total_quantity` | `TOTAL_QUANTITY` | `items × quantity` |
+| `adq_usage` | `ADQ_USAGE` (retired: `ADQUSAGE`) | Average daily quantities |
+| `nic` | `NIC` | Net ingredient cost, £: the basic price before discounts |
+| `actual_cost` | `ACTUAL_COST` | £: NIC less discount, plus container allowances |
+| `unidentified` | `UNIDENTIFIED` | `Y` when the prescriber could not be identified |
+
+Columns are found by header name, so either layout works, and extra columns are ignored.
+
+## Usage
+
+```rust,no_run
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    let row = row?;
+    if row.bnf_chemical_substance_code == "0603020T0" { // prednisolone
+        nic += row.nic;
+    }
+}
+println!("prednisolone NIC: £{nic}");
+# Ok::<(), nhs_epd::Error>(())
+```
+
+## Example: net ingredient cost by practice
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+It prints `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC` per practice, plus a summary on stderr. Its memory grows with the number of practices, not rows. Pass `-` to read standard input, for example piped from `curl`.
+
+On the first 100 MB of the September 2026 file (253,005 rows), it ran in 0.13 s with 3.5 MB peak memory, and its totals matched an independent Python `Decimal` sum exactly: 229 practices, 1,384,736 items, NIC £13,215,711.16.
+
+## Tests
+
+The fixtures in `tests/fixtures/` use the published header rows and quoting (for example `"60."` quantities), with made-up practices and costs.
+
+## License
+
+MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause

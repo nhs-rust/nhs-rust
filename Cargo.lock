@@ -555,6 +555,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "nhs-epd"
+version = "0.0.1"
+dependencies = [
+ "csv",
+ "nhs-ods",
+ "rust_decimal",
+ "thiserror",
+]
+
+[[package]]
 name = "nhs-ods"
 version = "0.0.1"
 dependencies = [
