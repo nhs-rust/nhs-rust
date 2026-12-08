@@ -1,5 +1,5 @@
 [workspace]
-members = ["nhs-dmd", "nhs-trud"]
+members = ["nhs-dmd", "nhs-ods", "nhs-trud"]
 resolver = "3"
 
 [workspace.package]
@@ -25,3 +25,6 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+
+[dependencies]
+nhs-ods = { path = "nhs-ods", version = "0.0.1" }

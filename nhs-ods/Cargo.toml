@@ -1,0 +1,21 @@
+[package]
+name = "nhs-ods"
+version = "0.0.1"
+description = "Offline NHS Organisation Data Service (ODS) lookup: ODS codes and readers for the GP practice, NHS trust, and local health board CSV exports."
+readme = "README.md"
+documentation = "https://docs.rs/nhs-ods"
+keywords = ["nhs", "ods", "gp", "healthcare", "uk"]
+categories = ["parser-implementations", "science"]
+publish = false
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["serde", "std"] }
+csv = "1.4.0"
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
