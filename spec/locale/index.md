@@ -22,6 +22,6 @@ Peer ids:
 - nhs-dmd: `165808d6b642948539a5aaa82a0fd660`
 - dm+d research notes: `f3df8151611ba2531648e65854ed3e1e`
 
-Not translated: the other languages in `locales.tsv`.
+Deferred (2026-12-08): the other 35 languages in `locales.tsv`. Translate them only when asked.
 
 Website: `nhs-rust.github.io/` renders every locale at `/locales/<code>/` and `/locales/<code>/topics/<slug>/`, with labels in `src/lib/locales.ts`, UI strings in `src/lib/i18n.ts`, the Lily `PickerBar`, `/sitemap.xml`, and `/locales/<code>/sitemap.xml`. It publishes via `make publish`; see `spec/monorepo-github-pages/index.md`.
