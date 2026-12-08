@@ -538,14 +538,14 @@ dependencies = [
 
 [[package]]
 name = "nhs"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "nhs-ods",
 ]
 
 [[package]]
 name = "nhs-dmd"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "chrono",
  "quick-xml",

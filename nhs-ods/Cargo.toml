@@ -6,7 +6,6 @@ readme = "README.md"
 documentation = "https://docs.rs/nhs-ods"
 keywords = ["nhs", "ods", "gp", "healthcare", "uk"]
 categories = ["parser-implementations", "science"]
-publish = false
 edition.workspace = true
 authors.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 [package]
 name = "nhs-dmd"
-version = "0.0.1"
+version = "0.0.2"
 description = "Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d) weekly XML release files."
 readme = "README.md"
 keywords = ["nhs", "dmd", "medicines", "snomed", "healthcare"]

@@ -12,7 +12,7 @@ rust-version = "1.88"
 
 [package]
 name = "nhs"
-version = "0.0.1"
+version = "0.0.2"
 description = "United Kingdom (UK) National Health Service (NHS) — umbrella crate for NHS data, standards, and identifiers (placeholder)."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]

@@ -6,7 +6,6 @@ readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"
 keywords = ["nhs", "trud", "dmd", "snomed", "healthcare"]
 categories = ["api-bindings", "science"]
-publish = false
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
