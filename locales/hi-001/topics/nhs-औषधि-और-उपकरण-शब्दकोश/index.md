@@ -1,0 +1,45 @@
+# nhs-dmd
+
+NHS **औषधि और उपकरण शब्दकोश (dm+d)** के लिए Rust टाइप और पार्सर।
+
+dm+d, NHS का मानक (SCCI0052) शब्दकोश है, जिसमें यूनाइटेड किंगडम की NHS में उपयोग होने वाली औषधियों और उपकरणों के विवरण और कोड हैं। NHS बिज़नेस सर्विसेज़ अथॉरिटी (NHSBSA) इसे NHS England के साथ साझेदारी में बनाए रखती है। इसे हर सप्ताह XML के रूप में [NHS TRUD](https://isd.digital.nhs.uk/trud/) पर प्रकाशित किया जाता है।
+
+यह crate *Technical specification of data files for Release 2 of the dictionary of medicines and devices (dm+d)*, रिलीज़ 2.0 संस्करण 5.0, जुलाई 2026 का पालन करता है।
+
+- Crate: https://crates.io/crates/nhs-dmd
+- दस्तावेज़ीकरण: https://docs.rs/nhs-dmd
+
+## मॉडल
+
+| अवधारणा | संक्षिप्त रूप | Rust टाइप | कुंजी | मूल (पैरेंट) |
+|---|---|---|---|---|
+| आभासी चिकित्सीय अंश | VTM | `vtm::Vtm` | `VTMID` | |
+| आभासी औषधीय उत्पाद | VMP | `vmp::Vmp` | `VPID` | VTM (वैकल्पिक) |
+| वास्तविक औषधीय उत्पाद | AMP | `amp::Amp` | `APID` | VMP |
+| आभासी औषधीय उत्पाद पैक | VMPP | `vmpp::Vmpp` | `VPPID` | VMP |
+| वास्तविक औषधीय उत्पाद पैक | AMPP | `ampp::Ampp` | `APPID` | AMP और VMPP |
+
+हर कुंजी एक SNOMED CT पहचानकर्ता है।
+
+फ़ाइलें: VTM, VMP, AMP, VMPP, AMPP, घटक (Ingredient), लुकअप और GTIN। पूरक फ़ाइलें: BNF/ATC, ऐतिहासिक कोड, VTM घटक और ट्रेड फ़ैमिली।
+
+## उपयोग
+
+```rust
+let release = nhs_dmd::Release::from_dir("path/to/unzipped/release")?;
+for vmp in &release.vmp.vmps.items {
+    println!("{} {}", vmp.id, vmp.name);
+}
+```
+
+`Release::from_dir` हर XML फ़ाइल को उसके नाम से नहीं, बल्कि उसके रूट एलिमेंट से पहचानता है। आप `nhs_dmd::from_str` या `nhs_dmd::from_reader` से किसी एक फ़ाइल को भी पार्स कर सकते हैं।
+
+## डेटा लाइसेंस
+
+इस crate में कोई dm+d डेटा नहीं है। dm+d को TRUD की लाइसेंस शर्तों के तहत NHS TRUD से डाउनलोड करें। परीक्षण के लिए प्रयुक्त डेटा कृत्रिम है।
+
+## शोध टिप्पणियाँ
+
+देखें [dm+d शोध टिप्पणियाँ](../dmd-शोध-टिप्पणियाँ/)।
+
+अनुवाद: [العربية](../../../ar-001/topics/nhs-قاموس-الأدوية-والأجهزة/), [Cymraeg](../../../cy-001/topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/), [English](../../../en-001/topics/nhs-dmd/), [हिन्दी](../../../hi-001/topics/nhs-औषधि-और-उपकरण-शब्दकोश/), [中文](../../../zh-001/topics/nhs-药品与器械字典/)

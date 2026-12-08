@@ -15,6 +15,7 @@ keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"
 documentation = "https://docs.rs/nhs"
+exclude = ["locales/", "spec/"]
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
