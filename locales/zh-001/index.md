@@ -1,17 +1,63 @@
 # nhs
 
-面向 Rust 的英国国家医疗服务体系（NHS）crate。
-
-`nhs` crate 是总括 crate。它将 nhs-ods 重新导出为 `nhs::ods`。
+面向 Rust 的英格兰国家医疗服务体系（NHS）crate：涵盖其机构代码、药品字典、处方数据，以及分发其参考文件的服务。
 
 翻译： [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
+## 英格兰的 NHS
+
+英国并没有单一的 NHS。医疗卫生事务已下放，因此英国各组成国分别运营自己的医疗服务体系，各有其机构、规则和数据。这些 crate 针对的是 NHS England 的数据；其他组成国的医疗服务不在范围内，除非某个数据集覆盖全英国。
+
+数据背后的机构：
+
+- **卫生和社会保障部（DHSC）**：负责英格兰 NHS 的政府部门。2025 年 3 月，政府宣布 NHS England 将并入 DHSC。
+- **NHS England**：负责英格兰 NHS 的日常运营，并制定其数据标准。
+- **NHS England Digital**（原 NHS Digital）：发布机构数据服务（ODS），并运营分发 NHS 术语的服务 TRUD。
+- **NHS 商业服务管理局（NHSBSA）**：向药房支付其配发处方的费用，维护药品与器械字典（dm+d），并发布英格兰处方数据集等处方数据。
+
+提供医疗服务的机构：
+
+- **全科诊所**：全科医疗，是大多数患者的首个接触点。诊所组成初级保健网络（PCN）。
+- **NHS 信托**：运营医院、精神卫生服务、社区服务和救护车服务。
+- **整合医疗委员会（ICB）**：为本地区人口规划医疗服务并为其付费。
+
+处方如何成为数据：全科医生或其他处方者开具处方，社区药房配药，NHSBSA 向药房付款。随后，NHSBSA 按诊所和药品发布每个月已配发的项目，即英格兰处方数据集。每一行用 ODS 代码标识诊所、用 dm+d 代码标识药品，下面这些 crate 正是由此衔接在一起的。
+
 ## Crate
 
-- [nhs-dmd](topics/nhs-药品与器械字典/)：NHS 药品与器械字典（dm+d）的 Rust 类型和解析器。
-- [nhs-trud](topics/nhs-trud-下载客户端/)：NHS TRUD API 客户端：列出发布版本、下载发布版本并校验其 SHA-256 校验和。
-- [nhs-ods](topics/nhs-机构数据服务/)：按 ODS 代码离线查询全科诊所、NHS 信托和地方卫生委员会。
-- [nhs-epd](topics/nhs-英格兰处方数据集/)：英格兰处方数据集（EPD）的流式读取器，费用为精确的十进制数。
+`nhs` crate 是总括 crate。它将 nhs-ods 重新导出为 `nhs::ods`。其他功能请直接使用各个子 crate。
+
+### [nhs-ods](topics/nhs-机构数据服务/)：这是哪个机构？
+
+每个 NHS 机构都有一个 **ODS 代码**：例如，全科诊所的代码形如 `A81001`，NHS 信托的代码形如 `RJ1`。其他 NHS 数据集只用这些代码来指代机构，因此要把代码转换为名称、类型以及开业或关闭状态，就需要 ODS。
+
+`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知。它可以离线工作。导出文件可从 NHS England Digital 下载。
+
+### [nhs-dmd](topics/nhs-药品与器械字典/)：这是什么药品？
+
+**药品与器械字典（dm+d）** 是 NHS 的标准药品和医疗器械清单，每一项都有一个代码。它覆盖全英国，由 NHSBSA 与 NHS England 共同维护。它从五个层级描述每个产品，从物质（例如“对乙酰氨基酚”）一直到特定包装中的特定品牌，每个代码都是 SNOMED CT 标识符。
+
+`nhs-dmd` 将每周的 dm+d 发布（解压后的 XML 文件）解析为 Rust 类型，并附带其编码字段的查找表。
+
+### [nhs-trud](topics/nhs-trud-下载客户端/)：获取参考文件
+
+**TRUD**（Technology Reference Update Distribution，技术参考更新分发）是 NHS England Digital 分发 dm+d、SNOMED CT 英国版等术语的服务。你需要一个 TRUD 账户、对每个条目的订阅（并接受其许可）以及一个 API 密钥。
+
+`nhs-trud` 列出某个条目的发布版本、下载其中一个，并在保留文件之前校验其大小和 SHA-256 校验和。它是 `nhs-dmd` 的配套工具：用 `nhs-trud` 获取 dm+d 压缩包，解压后再用 `nhs-dmd` 解析。
+
+### [nhs-epd](topics/nhs-英格兰处方数据集/)：开了什么药、在哪里开、花费多少？
+
+**英格兰处方数据集（EPD）** 列出英格兰初级保健开具并在社区配发的每一个处方项目，按月份、诊所和药品汇总：项目数、数量和费用。NHSBSA 每月依据开放政府许可（Open Government Licence）发布该数据集。每个月的文件约 1700 万行、7 GB。
+
+`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数，因此合计可以精确到便士。每一行都给出诊所的 ODS 代码（用 `nhs-ods` 查询），从 2025 年 7 月起还给出药品的 dm+d 代码（用 `nhs-dmd` 查询）。
+
+## 数据
+
+这些 crate 只包含代码。请从发布方下载数据：
+
+- ODS 导出文件：NHS England Digital
+- dm+d：NHS TRUD，遵循其许可
+- EPD：NHSBSA 开放数据门户，遵循开放政府许可 v3.0
 
 ## 笔记
 

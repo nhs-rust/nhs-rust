@@ -1,17 +1,63 @@
 # nhs
 
-United Kingdom (UK) National Health Service (NHS) crates for Rust.
-
-The `nhs` crate is the umbrella crate. It re-exports nhs-ods as `nhs::ods`.
+Rust crates for the National Health Service (NHS) in England: its organisation codes, its medicines dictionary, its prescribing data, and the service that distributes its reference files.
 
 Translations: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
+## The NHS in England
+
+The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates are about NHS England's data; the other nations' health services are out of scope, except where a dataset is UK-wide.
+
+The organisations behind the data:
+
+- **Department of Health and Social Care (DHSC)**: the government department responsible for the NHS in England. In March 2025 the government announced that NHS England would be merged into DHSC.
+- **NHS England**: runs the NHS in England day to day, and sets its data standards.
+- **NHS England Digital** (formerly NHS Digital): publishes the Organisation Data Service (ODS) and runs TRUD, the service that distributes NHS terminologies.
+- **NHS Business Services Authority (NHSBSA)**: pays pharmacies for the prescriptions they dispense, maintains the Dictionary of Medicines and Devices (dm+d), and publishes prescribing data such as the English Prescribing Dataset.
+
+The organisations that provide care:
+
+- **GP practices**: general practice, the first point of contact for most patients. Practices group into primary care networks (PCNs).
+- **NHS trusts**: run hospitals, mental health services, community services, and ambulance services.
+- **Integrated care boards (ICBs)**: plan and pay for health services for their area's population.
+
+How a prescription becomes data: a GP or other prescriber writes a prescription, a community pharmacy dispenses it, and NHSBSA pays the pharmacy. NHSBSA then publishes each month's dispensed items, by practice and product, as the English Prescribing Dataset. Each row names the practice by its ODS code and the product by its dm+d code, which is how the crates below fit together.
+
 ## Crates
 
-- [nhs-dmd](topics/nhs-dmd/): Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d).
-- [nhs-trud](topics/nhs-trud/): a client for the NHS TRUD API: list releases, download a release, and verify its SHA-256 checksum.
-- [nhs-ods](topics/nhs-ods/): an offline lookup of GP practices, NHS trusts, and local health boards by ODS code.
-- [nhs-epd](topics/nhs-epd/): a streaming reader for the English Prescribing Dataset (EPD), with exact decimal costs.
+The `nhs` crate is the umbrella crate. It re-exports nhs-ods as `nhs::ods`. Use the subcrates directly for everything else.
+
+### [nhs-ods](topics/nhs-ods/): who is this organisation?
+
+Every NHS organisation has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organisations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
+
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown. It works offline. Download the exports from NHS England Digital.
+
+### [nhs-dmd](topics/nhs-dmd/): what is this medicine?
+
+The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of medicines and medical devices, with a code for each. It is UK-wide, and NHSBSA maintains it with NHS England. It describes each product at five levels, from the substance (for example, "paracetamol") down to a specific brand in a specific pack, and every code is a SNOMED CT identifier.
+
+`nhs-dmd` parses a weekly dm+d release (the unzipped XML files) into Rust types, with the lookup tables for its coded fields.
+
+### [nhs-trud](topics/nhs-trud/): getting the reference files
+
+**TRUD** (Technology Reference Update Distribution) is how NHS England Digital distributes terminologies such as dm+d and SNOMED CT UK Edition. You need a TRUD account, a subscription to each item (accepting its licence), and an API key.
+
+`nhs-trud` lists an item's releases, downloads one, and verifies its size and SHA-256 checksum before keeping the file. It is the companion to `nhs-dmd`: fetch the dm+d archive with `nhs-trud`, unzip it, then parse it with `nhs-dmd`.
+
+### [nhs-epd](topics/nhs-epd/): what was prescribed, where, and at what cost?
+
+The **English Prescribing Dataset (EPD)** lists every prescription item written in English primary care and dispensed in the community, by month, practice, and product: the number of items, the quantity, and the cost. NHSBSA publishes it monthly under the Open Government Licence. Each monthly file is about 17 million rows and 7 GB.
+
+`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row gives the practice's ODS code (look it up with `nhs-ods`) and, from July 2025, the product's dm+d code (look it up with `nhs-dmd`).
+
+## Data
+
+These crates contain code only. Download the data from its publishers:
+
+- ODS exports: NHS England Digital
+- dm+d: NHS TRUD, under its licence
+- EPD: the NHSBSA Open Data Portal, under the Open Government Licence v3.0
 
 ## Notes
 

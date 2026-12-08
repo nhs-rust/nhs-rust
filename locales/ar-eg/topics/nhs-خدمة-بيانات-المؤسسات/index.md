@@ -15,7 +15,6 @@
 |---|---|---|
 | عيادات الأطباء العامين | `epraccur.csv` | `read_gp_practices` |
 | صناديق NHS ‏(NHS trusts) | `etr.csv` | `read_nhs_trusts` |
-| مجالس الصحة المحلية (ويلز) | `wlhb.csv` | `read_local_health_boards` |
 
 ## الاستخدام
 

@@ -15,7 +15,6 @@ All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD`
 |---|---|---|
 | GP practices | `epraccur.csv` | `read_gp_practices` |
 | NHS trusts | `etr.csv` | `read_nhs_trusts` |
-| Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
 
 ## Usage
 

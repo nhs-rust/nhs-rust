@@ -15,7 +15,6 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 |---|---|---|
 | GP प्रैक्टिस | `epraccur.csv` | `read_gp_practices` |
 | NHS ट्रस्ट | `etr.csv` | `read_nhs_trusts` |
-| स्थानीय स्वास्थ्य बोर्ड (वेल्स) | `wlhb.csv` | `read_local_health_boards` |
 
 ## उपयोग
 

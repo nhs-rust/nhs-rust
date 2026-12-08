@@ -15,7 +15,6 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 |---|---|---|
 | 全科诊所（GP practices） | `epraccur.csv` | `read_gp_practices` |
 | NHS 信托（NHS trusts） | `etr.csv` | `read_nhs_trusts` |
-| 地方卫生委员会（威尔士） | `wlhb.csv` | `read_local_health_boards` |
 
 ## 用法
 

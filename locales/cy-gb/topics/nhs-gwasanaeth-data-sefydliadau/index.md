@@ -15,7 +15,6 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, heb res bennawd a gyd
 |---|---|---|
 | Practisau meddygon teulu | `epraccur.csv` | `read_gp_practices` |
 | Ymddiriedolaethau'r GIG | `etr.csv` | `read_nhs_trusts` |
-| Byrddau iechyd lleol (Cymru) | `wlhb.csv` | `read_local_health_boards` |
 
 ## Defnydd
 

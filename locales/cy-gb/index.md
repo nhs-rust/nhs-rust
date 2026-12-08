@@ -1,17 +1,63 @@
 # nhs
 
-Crates Rust ar gyfer Gwasanaeth Iechyd Gwladol (GIG) y Deyrnas Unedig.
-
-Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`.
+Crates Rust ar gyfer y Gwasanaeth Iechyd Gwladol (GIG) yn Lloegr: ei godau sefydliadau, ei eiriadur meddyginiaethau, ei ddata rhagnodi, a'r gwasanaeth sy'n dosbarthu ei ffeiliau cyfeirio.
 
 Cyfieithiadau: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
+## Y GIG yn Lloegr
+
+Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o wledydd y DU yn rhedeg ei gwasanaeth iechyd ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun. Mae'r crates hyn yn ymwneud â data NHS England; mae gwasanaethau iechyd y gwledydd eraill y tu allan i'r cwmpas, ac eithrio lle mae set ddata yn cwmpasu'r DU gyfan.
+
+Y sefydliadau y tu ôl i'r data:
+
+- **Yr Adran Iechyd a Gofal Cymdeithasol (DHSC)**: adran y llywodraeth sy'n gyfrifol am y GIG yn Lloegr. Ym mis Mawrth 2025 cyhoeddodd y llywodraeth y byddai NHS England yn cael ei uno â'r DHSC.
+- **NHS England**: yn rhedeg y GIG yn Lloegr o ddydd i ddydd, ac yn gosod ei safonau data.
+- **NHS England Digital** (NHS Digital gynt): yn cyhoeddi'r Gwasanaeth Data Sefydliadau (ODS) ac yn rhedeg TRUD, y gwasanaeth sy'n dosbarthu terminolegau'r GIG.
+- **Awdurdod Gwasanaethau Busnes y GIG (NHSBSA)**: yn talu fferyllfeydd am y presgripsiynau y maent yn eu gweinyddu, yn cynnal y Geiriadur Meddyginiaethau a Dyfeisiau (dm+d), ac yn cyhoeddi data rhagnodi fel Set Ddata Rhagnodi Lloegr.
+
+Y sefydliadau sy'n darparu gofal:
+
+- **Practisau meddygon teulu**: ymarfer cyffredinol, y man cyswllt cyntaf i'r rhan fwyaf o gleifion. Mae practisau'n ymuno â'i gilydd mewn rhwydweithiau gofal sylfaenol (PCNs).
+- **Ymddiriedolaethau'r GIG**: yn rhedeg ysbytai, gwasanaethau iechyd meddwl, gwasanaethau cymunedol, a gwasanaethau ambiwlans.
+- **Byrddau gofal integredig (ICBs)**: yn cynllunio gwasanaethau iechyd ar gyfer poblogaeth eu hardal, ac yn talu amdanynt.
+
+Sut mae presgripsiwn yn troi'n ddata: mae meddyg teulu neu ragnodwr arall yn ysgrifennu presgripsiwn, mae fferyllfa gymunedol yn ei weinyddu, ac mae NHSBSA yn talu'r fferyllfa. Yna mae NHSBSA yn cyhoeddi'r eitemau a weinyddwyd bob mis, fesul practis a chynnyrch, fel Set Ddata Rhagnodi Lloegr. Mae pob rhes yn enwi'r practis yn ôl ei god ODS a'r cynnyrch yn ôl ei god dm+d, a dyna sut mae'r crates isod yn cyd-fynd â'i gilydd.
+
 ## Crates
 
-- [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): Mathau a dosrannwyr Rust ar gyfer Geiriadur Meddyginiaethau a Dyfeisiau'r GIG (dm+d).
-- [nhs-trud](topics/nhs-cleient-trud/): cleient ar gyfer API TRUD y GIG: rhestru rhyddhadau, lawrlwytho rhyddhad, a gwirio ei swm gwirio SHA-256.
-- [nhs-ods](topics/nhs-gwasanaeth-data-sefydliadau/): chwilio all-lein am bractisau meddygon teulu, ymddiriedolaethau'r GIG, a byrddau iechyd lleol yn ôl cod ODS.
-- [nhs-epd](topics/nhs-set-ddata-rhagnodi-lloegr/): darllenydd ffrydio ar gyfer Set Ddata Rhagnodi Lloegr (EPD), gyda chostau degol union.
+Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`. Defnyddiwch yr is-grates yn uniongyrchol ar gyfer popeth arall.
+
+### [nhs-ods](topics/nhs-gwasanaeth-data-sefydliadau/): pa sefydliad yw hwn?
+
+Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddyg teulu god fel `A81001`, ac mae gan ymddiriedolaeth GIG god fel `RJ1`. Mae setiau data eraill y GIG yn enwi sefydliadau drwy'r codau hyn yn unig, felly i droi cod yn enw, math, a statws agored neu ar gau, mae angen ODS arnoch.
+
+Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys. Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
+
+### [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): pa feddyginiaeth yw hon?
+
+**Geiriadur Meddyginiaethau a Dyfeisiau (dm+d)** yw rhestr safonol y GIG o feddyginiaethau a dyfeisiau meddygol, gyda chod ar gyfer pob un. Mae'n cwmpasu'r DU gyfan, ac mae NHSBSA yn ei gynnal gyda NHS England. Mae'n disgrifio pob cynnyrch ar bum lefel, o'r sylwedd (er enghraifft, "paracetamol") i frand penodol mewn pecyn penodol, ac mae pob cod yn ddynodwr SNOMED CT.
+
+Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipio) yn fathau Rust, gyda'r tablau chwilio ar gyfer ei feysydd codedig.
+
+### [nhs-trud](topics/nhs-cleient-trud/): cael y ffeiliau cyfeirio
+
+**TRUD** (Technology Reference Update Distribution) yw'r ffordd y mae NHS England Digital yn dosbarthu terminolegau fel dm+d ac Argraffiad DU SNOMED CT. Mae angen cyfrif TRUD arnoch, tanysgrifiad i bob eitem (gan dderbyn ei thrwydded), ac allwedd API.
+
+Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, ac yn gwirio ei faint a'i swm gwirio SHA-256 cyn cadw'r ffeil. Mae'n gydymaith i `nhs-dmd`: lawrlwythwch archif dm+d gyda `nhs-trud`, dadsipiwch hi, yna dosrannwch hi gyda `nhs-dmd`.
+
+### [nhs-epd](topics/nhs-set-ddata-rhagnodi-lloegr/): beth a ragnodwyd, ble, ac am ba gost?
+
+Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgrifennwyd ym maes gofal sylfaenol yn Lloegr ac a weinyddwyd yn y gymuned, fesul mis, practis, a chynnyrch: nifer yr eitemau, y swm, a'r gost. Mae NHSBSA yn ei chyhoeddi bob mis o dan y Drwydded Llywodraeth Agored. Mae pob ffeil fisol tua 17 miliwn o resi a 7 GB.
+
+Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae pob rhes yn rhoi cod ODS y practis (chwiliwch amdano gyda `nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (chwiliwch amdano gyda `nhs-dmd`).
+
+## Data
+
+Cod yn unig sydd yn y crates hyn. Lawrlwythwch y data gan ei gyhoeddwyr:
+
+- Allforion ODS: NHS England Digital
+- dm+d: NHS TRUD, o dan ei thrwydded
+- EPD: Porth Data Agored NHSBSA, o dan y Drwydded Llywodraeth Agored v3.0
 
 ## Nodiadau
 
