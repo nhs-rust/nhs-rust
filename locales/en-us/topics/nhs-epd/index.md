@@ -1,0 +1,41 @@
+# nhs-epd
+
+A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
+
+Each monthly file is a CSV of about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny.
+
+- Crate: https://crates.io/crates/nhs-epd
+- Documentation: https://docs.rs/nhs-epd
+
+## Dataset
+
+- EPD with SNOMED code (July 2025 onwards): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- Retired EPD (January 2014 to June 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- License: Open Government Licence v3.0. If you reuse the data, include the statement "NHSBSA Copyright 2021-2026".
+
+## Fields
+
+Each `Row` has the reporting month, the practice code, the BNF chemical substance and presentation codes, the SNOMED CT code (a dm+d product, for [nhs-dmd](../nhs-dmd/)), the item count, the quantity, the total quantity, ADQ usage, net ingredient cost (NIC), actual cost, and an unidentified-prescriber flag. `practice_ods_code()` gives an ODS code for [nhs-ods](../nhs-ods/).
+
+Columns are found by header name, so both the current and the retired layouts work.
+
+## Usage
+
+```rust
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    nic += row?.nic;
+}
+```
+
+## Example: net ingredient cost by practice
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+Memory grows with the number of practices, not rows. On the first 100 MB of the September 2026 file (253,005 rows), the totals matched an independent sum exactly.
+
+Translations: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

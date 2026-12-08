@@ -1,0 +1,41 @@
+# nhs-epd
+
+NHSBSA **英格兰处方数据集**（English Prescribing Dataset，EPD）的流式 Rust 读取器。该数据集记录英格兰 NHS 初级保健处方者开具、并在社区配药的每一个处方项目，按月份、诊所和药品规格汇总。
+
+每个月的文件是一个约 1700 万行、7 GB 的 CSV。`Reader` 每次只保留一行，因此内存占用不会随文件大小增长；费用是精确的 `Decimal`，合计可以精确到便士。
+
+- Crate: https://crates.io/crates/nhs-epd
+- 文档: https://docs.rs/nhs-epd
+
+## 数据集
+
+- 带 SNOMED 代码的 EPD（2025 年 7 月起）：https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- 已停用的 EPD（2014 年 1 月至 2025 年 6 月）：https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- 许可：Open Government Licence v3.0。如果重复使用这些数据，必须注明 “NHSBSA Copyright 2021-2026”。
+
+## 字段
+
+每个 `Row` 包含报告月份、诊所代码、BNF 化学物质代码和药品规格代码、SNOMED CT 代码（一个 dm+d 产品，可用于 [nhs-dmd](../nhs-药品与器械字典/)）、处方项目数、数量、总数量、ADQ 用量、净成分成本（NIC）、实际成本，以及“处方者无法识别”标志。`practice_ods_code()` 返回可用于 [nhs-ods](../nhs-机构数据服务/) 的 ODS 代码。
+
+列按标题名称查找，因此当前格式和已停用格式都可以读取。
+
+## 用法
+
+```rust
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    nic += row?.nic;
+}
+```
+
+## 示例：按诊所汇总净成分成本
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+内存占用随诊所数量增长，而不是随行数增长。在 2026 年 9 月文件的前 100 MB（253,005 行）上，合计结果与独立计算的结果完全一致。
+
+翻译： [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

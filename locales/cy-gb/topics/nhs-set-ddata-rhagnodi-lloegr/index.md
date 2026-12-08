@@ -1,0 +1,41 @@
+# nhs-epd
+
+Darllenydd Rust ffrydio ar gyfer **Set Ddata Rhagnodi Lloegr** NHSBSA (English Prescribing Dataset, EPD): pob eitem bresgripsiwn a ysgrifennwyd gan ragnodwyr gofal sylfaenol y GIG yn Lloegr ac a weinyddwyd yn y gymuned, wedi'i chrynhoi fesul mis, practis, a chyflwyniad.
+
+Mae pob ffeil fisol yn CSV o tua 17 miliwn o resi a 7 GB. Mae `Reader` yn dal un rhes ar y tro, felly nid yw'r defnydd o'r cof yn tyfu gyda'r ffeil, ac mae'r costau'n werthoedd `Decimal` union, felly mae'r cyfansymiau'n gywir i'r geiniog.
+
+- Crate: https://crates.io/crates/nhs-epd
+- Dogfennaeth: https://docs.rs/nhs-epd
+
+## Set ddata
+
+- EPD gyda chod SNOMED (o fis Gorffennaf 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- EPD a ymddeolwyd (Ionawr 2014 i Fehefin 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- Trwydded: Open Government Licence v3.0. Os byddwch yn ailddefnyddio'r data, cynhwyswch y datganiad "NHSBSA Copyright 2021-2026".
+
+## Meysydd
+
+Mae gan bob `Row` y mis adrodd, cod y practis, codau sylwedd cemegol a chyflwyniad BNF, y cod SNOMED CT (cynnyrch dm+d, ar gyfer [nhs-dmd](../nhs-geiriadur-meddyginiaethau-a-dyfeisiau/)), nifer yr eitemau, y swm, cyfanswm y swm, defnydd ADQ, cost net cynhwysion (NIC), y gost wirioneddol, a baner rhagnodwr anhysbys. Mae `practice_ods_code()` yn rhoi cod ODS ar gyfer [nhs-ods](../nhs-gwasanaeth-data-sefydliadau/).
+
+Caiff colofnau eu canfod yn ôl enw'r pennawd, felly mae'r cynllun presennol a'r cynllun a ymddeolwyd yn gweithio.
+
+## Defnydd
+
+```rust
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    nic += row?.nic;
+}
+```
+
+## Enghraifft: cost net cynhwysion fesul practis
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+Mae'r cof yn tyfu gyda nifer y practisau, nid nifer y rhesi. Ar 100 MB cyntaf ffeil Medi 2026 (253,005 o resi), roedd y cyfansymiau'n cyfateb yn union i gyfrifiad annibynnol.
+
+Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

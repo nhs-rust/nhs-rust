@@ -1,0 +1,41 @@
+# nhs-epd
+
+NHSBSA के **इंग्लैंड प्रिस्क्रिप्शन डेटासेट** (English Prescribing Dataset, EPD) के लिए एक स्ट्रीमिंग Rust रीडर। इसमें इंग्लैंड में NHS प्राथमिक देखभाल प्रिस्क्राइबरों द्वारा लिखा गया और समुदाय में वितरित हर प्रिस्क्रिप्शन आइटम है, जो महीने, प्रैक्टिस और प्रस्तुति के अनुसार एकत्रित है।
+
+हर मासिक फ़ाइल लगभग 1.7 करोड़ पंक्तियों और 7 GB की CSV है। `Reader` एक समय में एक ही पंक्ति रखता है, इसलिए मेमोरी का उपयोग फ़ाइल के साथ नहीं बढ़ता; लागतें सटीक `Decimal` हैं, इसलिए योग पेनी तक सही आते हैं।
+
+- Crate: https://crates.io/crates/nhs-epd
+- दस्तावेज़: https://docs.rs/nhs-epd
+
+## डेटासेट
+
+- SNOMED कोड सहित EPD (जुलाई 2025 से): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- सेवानिवृत्त EPD (जनवरी 2014 से जून 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- लाइसेंस: Open Government Licence v3.0। डेटा का पुन: उपयोग करने पर यह कथन शामिल करें: "NHSBSA Copyright 2021-2026"।
+
+## फ़ील्ड
+
+हर `Row` में रिपोर्टिंग महीना, प्रैक्टिस कोड, BNF रासायनिक पदार्थ और प्रस्तुति कोड, SNOMED CT कोड (एक dm+d उत्पाद, [nhs-dmd](../nhs-औषधि-और-उपकरण-शब्दकोश/) के लिए), आइटम संख्या, मात्रा, कुल मात्रा, ADQ उपयोग, शुद्ध घटक लागत (NIC), वास्तविक लागत, और "प्रिस्क्राइबर अज्ञात" ध्वज होता है। `practice_ods_code()` [nhs-ods](../nhs-संगठन-डेटा-सेवा/) के लिए ODS कोड देता है।
+
+कॉलम हेडर के नाम से खोजे जाते हैं, इसलिए वर्तमान और सेवानिवृत्त दोनों प्रारूप काम करते हैं।
+
+## उपयोग
+
+```rust
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    nic += row?.nic;
+}
+```
+
+## उदाहरण: प्रैक्टिस के अनुसार शुद्ध घटक लागत
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+मेमोरी प्रैक्टिसों की संख्या के साथ बढ़ती है, पंक्तियों के साथ नहीं। सितंबर 2026 की फ़ाइल के पहले 100 MB (253,005 पंक्तियाँ) पर योग एक स्वतंत्र गणना से पूरी तरह मेल खाए।
+
+अनुवाद: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

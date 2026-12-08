@@ -1,0 +1,40 @@
+# nhs-ods
+
+An offline lookup for the NHS **Organisation Data Service** (ODS). Load the published CSV exports, then look an organization up by its ODS code to get its name, type, and open and close dates.
+
+Also available as `nhs::ods`.
+
+- Crate: https://crates.io/crates/nhs-ods
+- Documentation: https://docs.rs/nhs-ods
+
+## Supported exports
+
+All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD` dates.
+
+| Export | File | Reader |
+|---|---|---|
+| GP practices | `epraccur.csv` | `read_gp_practices` |
+| NHS trusts | `etr.csv` | `read_nhs_trusts` |
+| Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
+
+## Usage
+
+```rust
+use nhs_ods::{Directory, Lookup, read_gp_practices};
+
+let mut ods = Directory::new();
+ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
+match ods.lookup("A81001") {
+    Lookup::Open(org) => println!("{} {:?}", org.name, org.open_date),
+    Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
+    Lookup::Unknown => println!("?"),
+}
+```
+
+`lookup` trims and uppercases the code. An organization is closed if it has a close date, or (for GP practices) status code `C`. A string that is not a valid ODS code is `Unknown`.
+
+## Tests
+
+The test data is synthetic. The first acceptance test loads a GP practice export, looks up one open practice and one closed practice, and tells both apart from an unknown code.
+
+Translations: [العربية](../../../ar-001/topics/nhs-خدمة-بيانات-المؤسسات/), [Cymraeg](../../../cy-001/topics/nhs-gwasanaeth-data-sefydliadau/), [English](../../../en-001/topics/nhs-ods/), [हिन्दी](../../../hi-001/topics/nhs-संगठन-डेटा-सेवा/), [中文](../../../zh-001/topics/nhs-机构数据服务/)

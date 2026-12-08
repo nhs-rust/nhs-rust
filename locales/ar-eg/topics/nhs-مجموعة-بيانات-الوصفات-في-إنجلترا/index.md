@@ -1,0 +1,41 @@
+# nhs-epd
+
+قارئ متدفق بلغة Rust لـ **مجموعة بيانات الوصفات الطبية في إنجلترا** الصادرة عن NHSBSA ‏(English Prescribing Dataset، EPD): كل بند وصفة كتبه واصفو الرعاية الأولية في NHS بإنجلترا وصُرف في المجتمع، مجمّعًا حسب الشهر والعيادة والمستحضر.
+
+كل ملف شهري هو ملف CSV يضم نحو 17 مليون صف بحجم 7 GB. يحتفظ `Reader` بصف واحد في كل مرة، لذلك لا يزداد استهلاك الذاكرة مع حجم الملف، والتكاليف قيم `Decimal` دقيقة، فتأتي المجاميع صحيحة حتى آخر بنس.
+
+- الحزمة: https://crates.io/crates/nhs-epd
+- التوثيق: https://docs.rs/nhs-epd
+
+## مجموعة البيانات
+
+- EPD مع رمز SNOMED (من يوليو 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- EPD المتقاعدة (من يناير 2014 إلى يونيو 2025): https://opendata.nhsbsa.net/dataset/english-prescribing-data-epd
+- الترخيص: Open Government Licence v3.0. إذا أعدت استخدام البيانات، فأدرج العبارة "NHSBSA Copyright 2021-2026".
+
+## الحقول
+
+يحتوي كل `Row` على شهر التقرير، ورمز العيادة، ورمزي المادة الكيميائية والمستحضر في BNF، ورمز SNOMED CT (منتج في dm+d، لاستخدامه مع [nhs-dmd](../nhs-قاموس-الأدوية-والأجهزة/))، وعدد البنود، والكمية، والكمية الإجمالية، واستخدام ADQ، وصافي تكلفة المكونات (NIC)، والتكلفة الفعلية، وعلامة تدل على تعذّر تحديد الواصف. وتعيد `practice_ods_code()` رمز ODS لاستخدامه مع [nhs-ods](../nhs-خدمة-بيانات-المؤسسات/).
+
+يُعثر على الأعمدة بأسماء العناوين، لذلك يعمل التنسيقان الحالي والمتقاعد كلاهما.
+
+## الاستخدام
+
+```rust
+use nhs_epd::{Decimal, Reader};
+
+let mut nic = Decimal::ZERO;
+for row in Reader::from_path("epd_snomed_202609.csv")? {
+    nic += row?.nic;
+}
+```
+
+## مثال: صافي تكلفة المكونات حسب العيادة
+
+```sh
+cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
+```
+
+تزداد الذاكرة بعدد العيادات، لا بعدد الصفوف. وعلى أول 100 MB من ملف سبتمبر 2026 (253,005 صفوف)، طابقت المجاميع حسابًا مستقلًا تمامًا.
+
+الترجمات: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

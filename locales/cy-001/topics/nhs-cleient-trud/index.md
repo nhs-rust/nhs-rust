@@ -1,0 +1,52 @@
+# nhs-trud
+
+Cleient Rust bach ar gyfer API **TRUD** y GIG (Technology Reference Update Distribution). O gael allwedd API tanysgrifiwr a rhif eitem, mae'n rhestru rhyddhadau'r eitem, yn lawrlwytho rhyddhad, ac yn gwirio ei swm gwirio SHA-256.
+
+Mae TRUD yn dosbarthu terminolegau'r GIG, fel dm+d, Argraffiad DU SNOMED CT, a dosbarthiadau'r GIG. Mae'r crate hwn yn gydymaith i [nhs-dmd](../nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): lawrlwythwch archif wythnosol dm+d yma, yna ei ddosrannu yno.
+
+- Crate: https://crates.io/crates/nhs-trud
+- Dogfennaeth: https://docs.rs/nhs-trud
+
+## Beth sydd ei angen arnoch
+
+- Cyfrif TRUD: https://isd.digital.nhs.uk/trud/
+- Tanysgrifiad i bob eitem rydych am ei chael (gan dderbyn ei thrwydded)
+- Eich allwedd API, a ddangosir ar dudalen "Your account" TRUD
+
+## Defnydd
+
+```rust
+use nhs_trud::{Client, items};
+
+let client = Client::new(std::env::var("TRUD_API_KEY")?);
+let latest = client.latest_release(items::DMD)?;
+let path = client.download(&latest, "downloads")?;
+```
+
+Mae `download` yn ysgrifennu `<name>.part` ac yn ei ailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto.
+
+## Enghraifft
+
+```sh
+TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
+```
+
+## Rhifau eitemau
+
+| Cysonyn | Eitem | Enw |
+|---|---|---|
+| `DMD` | 24 | NHSBSA dm+d |
+| `DMD_SUPPLEMENTARY` | 25 | NHSBSA dm+d atodol |
+| `DMD_TEST_FILES` | 272 | Ffeiliau prawf NHSBSA dm+d |
+| `DMD_XML_TRANSFORMATION_TOOL` | 239 | Offeryn trawsnewid XML dm+d |
+
+## Diogelwch
+
+Mae'r allwedd API yn rhan o bob URL TRUD. Mae'r crate hwn yn ei chuddio yn allbwn `Debug` ac mewn negeseuon gwall.
+
+## Heb ei gynnwys
+
+- Gwirio llofnod PGP y ffeil swm gwirio.
+- Dadsipio archifau.
+
+Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

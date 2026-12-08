@@ -1,0 +1,40 @@
+# nhs-ods
+
+Chwilio all-lein yng **Ngwasanaeth Data Sefydliadau** y GIG (Organisation Data Service, ODS). Llwythwch yr allforion CSV cyhoeddedig, yna chwiliwch am sefydliad yn ôl ei god ODS i gael ei enw, ei fath, a'i ddyddiadau agor a chau.
+
+Ar gael hefyd fel `nhs::ods`.
+
+- Crate: https://crates.io/crates/nhs-ods
+- Dogfennaeth: https://docs.rs/nhs-ods
+
+## Allforion a gefnogir
+
+Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, heb res bennawd a gyda dyddiadau `YYYYMMDD`.
+
+| Allforio | Ffeil | Darllenydd |
+|---|---|---|
+| Practisau meddygon teulu | `epraccur.csv` | `read_gp_practices` |
+| Ymddiriedolaethau'r GIG | `etr.csv` | `read_nhs_trusts` |
+| Byrddau iechyd lleol (Cymru) | `wlhb.csv` | `read_local_health_boards` |
+
+## Defnydd
+
+```rust
+use nhs_ods::{Directory, Lookup, read_gp_practices};
+
+let mut ods = Directory::new();
+ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
+match ods.lookup("A81001") {
+    Lookup::Open(org) => println!("{} {:?}", org.name, org.open_date),
+    Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
+    Lookup::Unknown => println!("?"),
+}
+```
+
+Mae `lookup` yn tocio'r cod ac yn ei droi'n briflythrennau. Mae sefydliad ar gau os oes ganddo ddyddiad cau, neu (ar gyfer practisau meddygon teulu) god statws `C`. Mae llinyn nad yw'n god ODS dilys yn `Unknown`.
+
+## Profion
+
+Mae'r data prawf yn ffug. Mae'r prawf derbyn cyntaf yn llwytho allforio practisau meddygon teulu, yn chwilio am un practis agored ac un practis caeedig, ac yn gwahaniaethu'r ddau oddi wrth god anhysbys.
+
+Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-خدمة-بيانات-المؤسسات/), [Cymraeg](../../../cy-001/topics/nhs-gwasanaeth-data-sefydliadau/), [English](../../../en-001/topics/nhs-ods/), [हिन्दी](../../../hi-001/topics/nhs-संगठन-डेटा-सेवा/), [中文](../../../zh-001/topics/nhs-机构数据服务/)
