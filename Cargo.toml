@@ -1,5 +1,5 @@
 [workspace]
-members = ["nhs-dmd"]
+members = ["nhs-dmd", "nhs-trud"]
 resolver = "3"
 
 [workspace.package]

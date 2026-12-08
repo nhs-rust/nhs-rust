@@ -1,0 +1,27 @@
+{
+  "apiVersion" : "1",
+  "releases" : [ {
+    "id" : "nhs_odsweekly_5.2.0_20250508000001.zip",
+    "name" : "Release 5.2.0",
+    "releaseDate" : "2025-05-08",
+    "archiveFileUrl" : "https://isd.digital.nhs.uk/download/api/v1/keys/deadc0de/content/items/58/nhs_odsweekly_5.2.0_20250508000001.zip",
+    "archiveFileName" : "nhs_odsweekly_5.2.0_20250508000001.zip",
+    "archiveFileSizeBytes" : 12728891,
+    "archiveFileSha256" : "285354105EA8ED362CDD5E517DC687266DB6188B1B80133D2C55AE730A508159",
+    "archiveFileLastModifiedTimestamp" : "2025-05-07T08:51:21.000Z",
+    "checksumFileUrl" : "https://isd.digital.nhs.uk/download/api/v1/keys/deadc0de/content/items/58/trud_nhs_odsweekly_5.2.0_20250508000001.xml",
+    "checksumFileName" : "trud_nhs_odsweekly_5.2.0_20250508000001.xml",
+    "checksumFileSizeBytes" : 187,
+    "checksumFileLastModifiedTimestamp" : "2025-05-07T10:34:28.000Z",
+    "signatureFileUrl" : "https://isd.digital.nhs.uk/download/api/v1/keys/deadc0de/content/items/58/trud_nhs_odsweekly_5.2.0_20250508000001.xml.asc",
+    "signatureFileName" : "trud_nhs_odsweekly_5.2.0_20250508000001.sig",
+    "signatureFileSizeBytes" : 488,
+    "signatureFileLastModifiedTimestamp" : "2025-05-07T10:34:28.000Z",
+    "publicKeyFileUrl" : "https://isd.digital.nhs.uk/download/api/v1/keys/deadc0de/content/public-keys/trud-public-key-2013-04-01.pgp",
+    "publicKeyFileName" : "trud-public-key-2013-04-01.pgp",
+    "publicKeyFileSizeBytes" : 1736,
+    "publicKeyId" : 6
+  } ],
+  "httpStatus" : 200,
+  "message" : "OK"
+}

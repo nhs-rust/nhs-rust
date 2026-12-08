@@ -1,0 +1,6 @@
+{
+  "apiVersion" : "1",
+  "releases" : [ ],
+  "httpStatus" : 404,
+  "message" : "NOT FOUND: No releases found for API key deadc0de, item 123."
+}

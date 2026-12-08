@@ -35,7 +35,7 @@ for vmp in &release.vmp.vmps.items {
 
 ## Data licence
 
-This crate contains no dm+d data. Download dm+d from NHS TRUD under TRUD's licence terms. The test fixtures are synthetic.
+This crate contains no dm+d data. Download dm+d from NHS TRUD under TRUD's licence terms; the [`nhs-trud`](../nhs-trud/) crate can download and verify it. The test fixtures are synthetic.
 
 ## Research notes
 
