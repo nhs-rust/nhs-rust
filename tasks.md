@@ -19,6 +19,13 @@ Pending work for the nhs-rust monorepo. Updated 2026-12-08.
 - [ ] nhs-ods: more exports (for example Scottish health boards, ICBs, PCNs) and date-relative lookups (open on a given date).
 - [ ] nhs: decide whether to re-export nhs-dmd, nhs-epd, and nhs-trud as `nhs::dmd`, `nhs::epd`, `nhs::trud` (only `nhs::ods` today).
 
+## Documentation
+
+- [ ] README and locale home pages: confirm the status of the NHS England merger into DHSC (announced March 2025) and update the sentence if it has progressed.
+- [ ] nhs-ods: the crate README and code still cover the Welsh local health boards export (`wlhb.csv`, `read_local_health_boards`), but the workspace README and locale pages no longer mention it. Decide whether to keep it in the crate or remove it.
+- [ ] Have native speakers review the new home-page sections (NHS in England, crate explanations) in zh-cn, hi-in, cy-gb, and ar-eg.
+- [ ] Publish a new `nhs` release so crates.io shows the rewritten README.
+
 ## Release process
 
 - [ ] Add git tags for published versions (nhs 0.0.2, nhs-dmd 0.0.2, nhs-ods 0.0.1, nhs-epd 0.0.1, nhs-trud 0.0.1).
