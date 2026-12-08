@@ -1,0 +1,20 @@
+[workspace]
+members = ["nhs-dmd"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+license = "MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause"
+
+[package]
+name = "nhs"
+version = "0.0.1"
+description = "United Kingdom (UK) National Health Service (NHS) — umbrella crate for NHS data, standards, and identifiers (placeholder)."
+keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
+categories = ["science"]
+readme = "README.md"
+documentation = "https://docs.rs/nhs"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
