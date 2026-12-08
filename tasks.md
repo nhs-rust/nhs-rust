@@ -1,0 +1,30 @@
+# Tasks
+
+Pending work for the nhs-rust monorepo. Updated 2026-12-08.
+
+## Data validation (needs the maintainer's accounts or downloads)
+
+- [ ] nhs-dmd: parse a real weekly dm+d release from TRUD (item 24) and fix any schema mismatches. Today's fixtures are synthetic.
+- [ ] nhs-trud: run `examples/download_dmd` against the live TRUD API with a real `TRUD_API_KEY`.
+- [ ] nhs-ods: confirm the 27-column layout against a real `epraccur.csv`, `etr.csv`, and `wlhb.csv` download, especially the GP-only columns (status, prescribing setting) and the trust and health board files. The layout came from two third-party parsers, because digital.nhs.uk blocks automated fetches.
+- [ ] nhs-ods: confirm the ODS data licence and state it in the README.
+- [ ] nhs-epd: run `examples/nic_by_practice` on a full monthly file (about 7.7 GB). So far only the first 100 MB of September 2026 was tested; its totals matched an independent sum exactly.
+- [ ] nhs-epd: NHSBSA flagged a data-quality issue in the September 2026 EPD (about 50k items, about £2m NIC, overstated as unidentified). Re-run the check when the corrected file is published.
+
+## Features
+
+- [ ] Prescribing example: join EPD rows to ODS (`Row::practice_ods_code` + `Directory::lookup`) and dm+d (`Row::snomed_code`) to report cost by open/closed practice and product.
+- [ ] nhs-trud: optional PGP signature verification of the checksum file (`signatureFileUrl`, `publicKeyFileUrl`).
+- [ ] nhs-trud: optional unzip helper, so a download goes straight to `nhs_dmd::Release::from_dir`.
+- [ ] nhs-ods: more exports (for example Scottish health boards, ICBs, PCNs) and date-relative lookups (open on a given date).
+- [ ] nhs: decide whether to re-export nhs-dmd, nhs-epd, and nhs-trud as `nhs::dmd`, `nhs::epd`, `nhs::trud` (only `nhs::ods` today).
+
+## Release process
+
+- [ ] Add git tags for published versions (nhs 0.0.2, nhs-dmd 0.0.2, nhs-ods 0.0.1, nhs-epd 0.0.1, nhs-trud 0.0.1).
+- [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).
+
+## Translations
+
+- [ ] Deferred: the other 35 languages in `spec/locales-for-global-sharing-with-svelte/locales.tsv`. Translate them only when asked.
+- [ ] Keep the 11 locales in step when crate docs change (see `spec/locale/index.md`).
