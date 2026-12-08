@@ -1,12 +1,25 @@
 # nhs
 
-United Kingdom (UK) National Health Service (NHS) umbrella crate for Rust.
+United Kingdom (UK) National Health Service (NHS) crates for Rust.
 
-Version 0.0.1 is a placeholder that reserves the crate name.
+- Website: https://nhs-rust.github.io/ (in English, Chinese, Hindi, Welsh, and Arabic)
+- Repository: https://github.com/nhs-rust/nhs-rust
 
-Planned subcrates:
+## Crates
 
-* `nhs-dmd` — NHS Dictionary of Medicines and Devices (dm+d).
+| Crate | Purpose |
+|---|---|
+| [`nhs`](https://crates.io/crates/nhs) | Umbrella crate. Version 0.0.1 is a placeholder that reserves the name. |
+| [`nhs-dmd`](nhs-dmd/) | Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d) weekly XML release files. |
+
+This repository contains code only. dm+d data is distributed by NHS TRUD under its own licence; download it from TRUD yourself.
+
+## Repository layout
+
+- `nhs-dmd/`: the dm+d crate, with its research notes in `nhs-dmd/docs/research.md`
+- `locales/<code>/`: translated documentation; see `spec/locale/index.md`
+- `nhs-rust.github.io/`: the website source, published with `make publish`; see `spec/monorepo-github-pages/index.md`
+- `spec/`: project specs
 
 ## License
 

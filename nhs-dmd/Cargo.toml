@@ -1,7 +1,7 @@
 [package]
 name = "nhs-dmd"
 version = "0.0.1"
-description = "NHS Dictionary of Medicines and Devices (dm+d)"
+description = "Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d) weekly XML release files."
 readme = "README.md"
 keywords = ["nhs", "dmd", "medicines", "snomed", "healthcare"]
 categories = ["parser-implementations", "science"]
@@ -9,6 +9,9 @@ documentation = "https://docs.rs/nhs-dmd"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["serde", "std"] }
