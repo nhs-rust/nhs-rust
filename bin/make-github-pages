@@ -1,0 +1,16 @@
+#!/bin/sh
+# Push nhs-rust.github.io/ to the `pages` remote via git subtree, per
+# spec/monorepo-github-pages/index.md. `make github-pages` delegates here.
+#
+# This is the plain `git subtree push` porcelain: it refuses a
+# non-fast-forward outright. Prefer `make publish` day to day (dirty-tree
+# guard, --force-with-lease).
+#
+# Requires a `pages` remote pointing at the deployed pages repo:
+#   git remote add pages git@github.com:nhs-rust/nhs-rust.github.io.git
+#
+# Run from the workspace root: bin/make-github-pages
+
+set -eu
+
+git subtree push --prefix=nhs-rust.github.io pages main

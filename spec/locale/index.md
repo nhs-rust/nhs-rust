@@ -24,4 +24,4 @@ Peer ids:
 
 Not translated: the other languages in `locales.tsv`.
 
-Not applicable to this repository (no SvelteKit site): `locales.js` labels, `i18n.js`, PickerBar, sitemaps, and GitHub Pages checks.
+Website: `nhs-rust.github.io/` renders every locale at `/locales/<code>/` and `/locales/<code>/topics/<slug>/`, with labels in `src/lib/locales.ts`, UI strings in `src/lib/i18n.ts`, the Lily `PickerBar`, `/sitemap.xml`, and `/locales/<code>/sitemap.xml`. It publishes via `make publish`; see `spec/monorepo-github-pages/index.md`.
