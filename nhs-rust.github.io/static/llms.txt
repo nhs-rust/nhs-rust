@@ -1,0 +1,26 @@
+# nhs-rust
+
+> Rust crates for the National Health Service (NHS) in England: ODS organisation codes, the dm+d medicines dictionary, the English Prescribing Dataset, and the TRUD download service.
+
+License: MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause. MSRV: Rust 1.98. Edition 2024.
+
+## Crates
+
+- [nhs](https://crates.io/crates/nhs): umbrella crate; re-exports nhs-ods as nhs::ods.
+- [nhs-ods](https://crates.io/crates/nhs-ods): offline Organisation Data Service lookup. Read epraccur.csv (GP practices), etr.csv (NHS trusts), wlhb.csv (Welsh local health boards) into a Directory; Directory::lookup(code) returns Open, Closed, or Unknown.
+- [nhs-dmd](https://crates.io/crates/nhs-dmd): types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. Release::from_dir(path) parses an unzipped release. Dates are jiff::civil::Date.
+- [nhs-trud](https://crates.io/crates/nhs-trud): TRUD API client. Client::new(api_key).latest_release(item), then download(release, dir) verifies size and SHA-256.
+- [nhs-epd](https://crates.io/crates/nhs-epd): streaming reader for English Prescribing Dataset monthly CSV files, with exact rust_decimal costs. Reader::from_path(path) yields Row values.
+
+## Docs
+
+- [README](https://github.com/nhs-rust/nhs-rust/blob/main/README.md): the NHS in England and how the crates fit together.
+- [docs.rs/nhs-ods](https://docs.rs/nhs-ods), [docs.rs/nhs-dmd](https://docs.rs/nhs-dmd), [docs.rs/nhs-trud](https://docs.rs/nhs-trud), [docs.rs/nhs-epd](https://docs.rs/nhs-epd)
+- [Website](https://nhs-rust.github.io/): English, Chinese, Hindi, Welsh, and Arabic.
+- [AGENTS.md](https://github.com/nhs-rust/nhs-rust/blob/main/AGENTS.md): guidance for coding agents.
+
+## Data sources
+
+- ODS exports: NHS England Digital.
+- dm+d: NHS TRUD (item 24), under its licence; needs a TRUD account and API key.
+- EPD: NHSBSA Open Data Portal, Open Government Licence v3.0.
