@@ -18,7 +18,7 @@ keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"
 documentation = "https://docs.rs/nhs"
-exclude = ["locales/", "spec/", "nhs-rust.github.io/", "bin/", "Makefile"]
+exclude = ["locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "rust-toolchain.toml"]
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -28,3 +28,18 @@ rust-version.workspace = true
 
 [dependencies]
 nhs-ods = { path = "nhs-ods", version = "0.0.1" }
+
+# Faster dev builds: line tables are enough for backtraces, and
+# dependencies carry no debug info.
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+# For cargo-mutants: cargo mutants --profile mutants
+[profile.mutants]
+inherits = "test"
+debug = "none"
+incremental = false

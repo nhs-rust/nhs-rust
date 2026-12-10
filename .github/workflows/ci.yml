@@ -54,9 +54,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Keep in step with rust-version in Cargo.toml.
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@1.88
+      # Keep in step with rust-version in Cargo.toml (N-2) and the
+      # channel in rust-toolchain.toml (N). See
+      # bin/make-ci-minimum-supported-rust-version.
+      - name: Install Rust N-2 and N-1
+        run: rustup toolchain install 1.98 1.99 --profile minimal
 
-      - name: Check with the MSRV toolchain
-        run: cargo check --workspace --all-targets
+      - name: Check with Rust N-2 and N-1
+        run: bin/make-ci-minimum-supported-rust-version

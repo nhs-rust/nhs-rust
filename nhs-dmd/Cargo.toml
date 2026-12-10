@@ -12,6 +12,8 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
 
 [dependencies]
 jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
@@ -19,3 +21,14 @@ quick-xml = { version = "0.42.0", features = ["serialize"] }
 rust_decimal = { version = "1.43.0", features = ["serde-str"] }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[[bench]]
+name = "dmd"
+harness = false

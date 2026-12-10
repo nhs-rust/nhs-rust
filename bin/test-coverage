@@ -1,0 +1,16 @@
+#!/bin/sh
+# Measure test coverage with cargo-llvm-cov (needs the llvm-tools
+# component, listed in rust-toolchain.toml).
+# `make test-coverage` delegates here. The HTML report goes to
+# target/llvm-cov/html/.
+#
+# Install: cargo install cargo-llvm-cov
+# Run from the workspace root: bin/test-coverage
+
+set -eu
+
+cargo llvm-cov clean --workspace
+cargo llvm-cov --workspace --no-report
+# `report` needs --workspace too, or it covers only the root crate.
+cargo llvm-cov report --workspace --html
+cargo llvm-cov report --workspace --summary-only

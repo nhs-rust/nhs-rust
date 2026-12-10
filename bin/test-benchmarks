@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run the criterion benchmarks in every crate (benches/*.rs).
+# `make test-benchmarks` delegates here. Reports go to target/criterion/.
+#
+# Run from the workspace root: bin/test-benchmarks [criterion args]
+
+set -eu
+
+cargo bench --workspace -- "$@"

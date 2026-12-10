@@ -12,9 +12,22 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
 
 [dependencies]
 csv = "1.4.0"
 jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[[bench]]
+name = "ods"
+harness = false

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Check the workspace with Rust N-2 (the MSRV, rust-version in Cargo.toml)
+# and N-1. Rust N is pinned in rust-toolchain.toml and checked by CI.
+# `make ci-minimum-supported-rust-version` delegates here.
+#
+# Run from the workspace root: bin/make-ci-minimum-supported-rust-version
+
+set -eu
+
+for toolchain in 1.98 1.99; do
+    echo "==> cargo +$toolchain check --workspace --all-targets"
+    cargo "+$toolchain" check --workspace --all-targets
+done

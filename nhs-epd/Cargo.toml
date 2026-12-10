@@ -12,9 +12,22 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
 
 [dependencies]
 csv = "1.4.0"
 nhs-ods = { version = "0.0.1", path = "../nhs-ods" }
 rust_decimal = { version = "1.43.0", default-features = false, features = ["std"] }
 thiserror = "2.0.21"
+
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[[bench]]
+name = "epd"
+harness = false

@@ -15,7 +15,7 @@
 PAGES_REMOTE := pages
 PAGES_PREFIX := nhs-rust.github.io
 
-.PHONY: publish github-pages
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -30,3 +30,17 @@ publish:
 # `git subtree push` refuses non-fast-forwards outright). Prefer `publish`.
 github-pages:
 	bin/make-github-pages
+
+# Rust checks. Each target delegates to a script in bin/.
+
+# Check with Rust N-2 (the MSRV) and N-1.
+ci-minimum-supported-rust-version:
+	bin/make-ci-minimum-supported-rust-version
+
+# Run the criterion benchmarks.
+test-benchmarks:
+	bin/test-benchmarks
+
+# Measure test coverage with cargo-llvm-cov.
+test-coverage:
+	bin/test-coverage
