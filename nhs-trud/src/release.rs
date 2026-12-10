@@ -1,7 +1,7 @@
 //! The release list response.
 
 use crate::{Error, redact_url};
-use chrono::{DateTime, NaiveDate, Utc};
+use jiff::{Timestamp, civil::Date};
 use serde::{Deserialize, Serialize};
 
 /// The release list endpoint's JSON response.
@@ -30,7 +30,7 @@ pub struct Release {
     /// Display name, such as `"Release 5.2.0"`.
     pub name: String,
     /// Release date.
-    pub release_date: NaiveDate,
+    pub release_date: Date,
     /// Download URL for the archive. Contains the API key.
     pub archive_file_url: String,
     /// Archive file name.
@@ -40,7 +40,7 @@ pub struct Release {
     /// Archive SHA-256, uppercase hex.
     pub archive_file_sha256: String,
     /// Archive last-modified time.
-    pub archive_file_last_modified_timestamp: Option<DateTime<Utc>>,
+    pub archive_file_last_modified_timestamp: Option<Timestamp>,
     /// Download URL for the checksum XML file. Contains the API key.
     pub checksum_file_url: Option<String>,
     /// Checksum file name.
@@ -48,7 +48,7 @@ pub struct Release {
     /// Checksum file size in bytes.
     pub checksum_file_size_bytes: Option<u64>,
     /// Checksum file last-modified time.
-    pub checksum_file_last_modified_timestamp: Option<DateTime<Utc>>,
+    pub checksum_file_last_modified_timestamp: Option<Timestamp>,
     /// Download URL for the checksum file's PGP signature. Contains the API key.
     pub signature_file_url: Option<String>,
     /// Signature file name.
@@ -56,7 +56,7 @@ pub struct Release {
     /// Signature file size in bytes.
     pub signature_file_size_bytes: Option<u64>,
     /// Signature file last-modified time.
-    pub signature_file_last_modified_timestamp: Option<DateTime<Utc>>,
+    pub signature_file_last_modified_timestamp: Option<Timestamp>,
     /// Download URL for the TRUD PGP public key. Contains the API key.
     pub public_key_file_url: Option<String>,
     /// Public key file name.

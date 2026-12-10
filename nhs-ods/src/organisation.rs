@@ -1,7 +1,7 @@
 //! Organisations.
 
 use crate::OdsCode;
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
 /// Which export an organisation came from.
@@ -79,9 +79,9 @@ pub struct Organisation {
     /// Postcode (column 10).
     pub postcode: String,
     /// Open date (column 11).
-    pub open_date: Option<NaiveDate>,
+    pub open_date: Option<Date>,
     /// Close date (column 12).
-    pub close_date: Option<NaiveDate>,
+    pub close_date: Option<Date>,
     /// Status (column 13, GP practices only).
     pub status: Option<Status>,
     /// Contact telephone number (column 18).

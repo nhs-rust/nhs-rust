@@ -64,7 +64,7 @@ pub use ids::*;
 pub use release::{FileKind, Release};
 
 /// A date in a dm+d file (format `CCYY-MM-DD`).
-pub type Date = chrono::NaiveDate;
+pub type Date = jiff::civil::Date;
 
 /// A decimal value, such as a strength or a pack quantity.
 pub type Decimal = rust_decimal::Decimal;

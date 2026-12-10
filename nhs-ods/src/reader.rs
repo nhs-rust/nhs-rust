@@ -31,7 +31,7 @@
 //! the reader for its kind.
 
 use crate::{Error, OdsCode, Organisation, OrganisationKind, Status};
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use std::io::Read;
 
 const MIN_COLUMNS: usize = 12;
@@ -108,11 +108,11 @@ pub fn read_standard<R: Read>(
     Ok(out)
 }
 
-fn parse_date(s: &str, line: u64, column: &'static str) -> Result<Option<NaiveDate>, Error> {
+fn parse_date(s: &str, line: u64, column: &'static str) -> Result<Option<Date>, Error> {
     if s.is_empty() {
         return Ok(None);
     }
-    NaiveDate::parse_from_str(s, "%Y%m%d")
+    Date::strptime("%Y%m%d", s)
         .map(Some)
         .map_err(|_| Error::InvalidDate {
             line,

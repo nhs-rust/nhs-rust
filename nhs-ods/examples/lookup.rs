@@ -31,7 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let o = found.organisation().unwrap();
                 let state = if found.is_open() { "open" } else { "closed" };
                 let date =
-                    |d: Option<chrono::NaiveDate>| d.map_or("-".to_owned(), |d| d.to_string());
+                    |d: Option<jiff::civil::Date>| d.map_or("-".to_owned(), |d| d.to_string());
                 println!(
                     "{}: {} ({}, {state}) opened {} closed {}",
                     o.code,

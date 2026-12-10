@@ -17,7 +17,7 @@ fn vtm() {
     assert_eq!(v.name, "Examplamol");
     assert!(!v.invalid);
     assert_eq!(v.id_previous, Some(VtmId(100000000)));
-    assert_eq!(v.id_date, Some(Date::from_ymd_opt(2020, 1, 1).unwrap()));
+    assert_eq!(v.id_date, Some(jiff::civil::date(2020, 1, 1)));
     assert!(r.vtm.items[1].invalid);
     assert_eq!(r.vtm.items[1].abbreviated_name.as_deref(), Some("Old"));
 }
@@ -70,10 +70,7 @@ fn vmpp_and_ampp() {
     let a = &r.ampp.ampps.items[0];
     assert_eq!(a.amp_id, AmpId(400000001));
     assert_eq!(a.vmpp_id, VmppId(600000001));
-    assert_eq!(
-        a.discontinued_date,
-        Some(Date::from_ymd_opt(2026, 6, 30).unwrap())
-    );
+    assert_eq!(a.discontinued_date, Some(jiff::civil::date(2026, 6, 30)));
     let p = &r.ampp.prescribing_info.items[0];
     assert!(p.nurse_formulary && p.dental_formulary && !p.hospital);
     assert_eq!(r.ampp.price_info.items[0].price, Some(120));

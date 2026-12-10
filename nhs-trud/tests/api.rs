@@ -32,8 +32,8 @@ fn parses_documented_release_list() {
     assert_eq!(
         rel.archive_file_last_modified_timestamp
             .unwrap()
-            .to_rfc3339(),
-        "2025-05-07T08:51:21+00:00"
+            .to_string(),
+        "2025-05-07T08:51:21Z"
     );
     assert_eq!(rel.checksum_file_size_bytes, Some(187));
     assert_eq!(

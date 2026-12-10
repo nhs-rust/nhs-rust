@@ -1,7 +1,7 @@
 //! First acceptance test: load a GP practice export, then look up one open
 //! practice and one closed practice, and tell both apart from an unknown code.
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use nhs_ods::{Directory, Lookup, OrganisationKind, read_gp_practices};
 
 fn gp_directory() -> Directory {
@@ -13,7 +13,7 @@ fn gp_directory() -> Directory {
     read_gp_practices(file).unwrap().into_iter().collect()
 }
 
-fn date(s: &str) -> NaiveDate {
+fn date(s: &str) -> Date {
     s.parse().unwrap()
 }
 
