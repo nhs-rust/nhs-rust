@@ -35,7 +35,6 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 ## Release process
 
-- [ ] Add git tags for the older published versions (nhs 0.0.2, nhs-dmd 0.0.2, nhs-ods 0.0.1, nhs-epd 0.0.1, nhs-trud 0.0.1).
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).
 
 ## Translations
