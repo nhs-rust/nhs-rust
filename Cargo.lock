@@ -716,14 +716,14 @@ dependencies = [
 
 [[package]]
 name = "nhs"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "nhs-ods",
 ]
 
 [[package]]
 name = "nhs-dmd"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "criterion",
  "jiff",
@@ -735,7 +735,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-epd"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "criterion",
  "csv",
@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-ods"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "criterion",
  "csv",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-trud"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "criterion",
  "jiff",

@@ -1,6 +1,6 @@
 [package]
 name = "nhs-epd"
-version = "0.0.1"
+version = "0.0.2"
 description = "Streaming reader for the NHSBSA English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-epd"
@@ -17,7 +17,7 @@ autotests = false
 
 [dependencies]
 csv = "1.4.0"
-nhs-ods = { version = "0.0.1", path = "../nhs-ods" }
+nhs-ods = { version = "0.0.2", path = "../nhs-ods" }
 rust_decimal = { version = "1.43.0", default-features = false, features = ["std"] }
 thiserror = "2.0.21"
 
