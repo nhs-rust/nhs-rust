@@ -78,9 +78,26 @@ This repository contains code only. Download the data from its publishers:
 - `nhs-trud/`: the TRUD API client that downloads dm+d (and other TRUD items)
 - `locales/<code>/`: translated documentation; see `spec/locale/index.md`
 - `nhs-rust.github.io/`: the website source, published with `make publish`; see `spec/monorepo-github-pages/index.md`
-- `spec/`: project specs
+- `spec/`: project specs; see `spec/index.md`
+- `skills/`: agent skills for users (`nhs-rust-skill`) and maintainers (`nhs-rust-maintainer-skill`)
+- `bin/`: scripts behind the `make` targets
+- `AGENTS.md`: guidance for coding agents; `llms.txt` and `llms.json`: machine-readable summary
 - `tasks.md`: pending work
+
+## Development
+
+The toolchain is pinned in `rust-toolchain.toml` (Rust 1.100.1). The minimum supported Rust version is 1.98.
+
+```sh
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+make ci-minimum-supported-rust-version   # check with Rust 1.98 and 1.99
+make test-benchmarks                     # criterion benchmarks
+make test-coverage                       # cargo-llvm-cov report
+```
+
+See `CONTRIBUTING.md` before opening a pull request.
 
 ## License
 
-MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause
+MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause, at your choice. See `LICENSE.md`.

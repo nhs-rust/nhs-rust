@@ -1,0 +1,41 @@
+---
+name: nhs-rust-maintainer-skill
+description: Maintain the nhs-rust monorepo - toolchain and MSRV policy, checks, tests, benchmarks, coverage, translations in 11 locales, the GitHub Pages subtree, and the crates.io release order. Use when changing, releasing, or auditing the nhs-rust workspace itself.
+---
+
+# Maintaining nhs-rust
+
+Read `AGENTS.md` first; this skill is the release and upkeep checklist.
+
+## Policy
+
+- Rust N pinned in `rust-toolchain.toml`; MSRV N-2 in workspace `Cargo.toml` (`rust-version`). When Rust N moves, bump both, update `bin/make-ci-minimum-supported-rust-version` and `.github/workflows/ci.yml`, and run `make ci-minimum-supported-rust-version`.
+- Preferred crates: `jiff` (not chrono), `aws-lc-rs` (not ring), `croner` (not cron), `cargo-llvm-cov` (not tarpaulin), `criterion` for benches.
+- Dependencies must be at least 2 days old (cargo `global-min-publish-age`).
+- One integration test binary per crate (`tests/main.rs`, `autotests = false`).
+
+## Checks before any commit
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+make ci-minimum-supported-rust-version
+make test-benchmarks
+make test-coverage
+```
+
+## Release
+
+1. Bump versions in each changed crate's `Cargo.toml` and in the path-dependency `version` fields that point at it.
+2. Publish in dependency order: `nhs-ods`, `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs` (`cargo publish -p <crate>`).
+3. Tag each release (`<crate>-v<version>`) and push tags.
+4. If a publish login is missing or fails, stop and report; do not work around it.
+
+## Docs and site
+
+- Crate doc changes must reach all 11 locales (`spec/locale/index.md`).
+- Publish the site with `make publish`, after pushing `origin`; then `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io`.
+- Keep `llms.txt`, `llms.json`, `skills/`, and `spec/index.md` in step with the crates.
+- Pending work lives in `tasks.md`, in priority order.

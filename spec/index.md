@@ -1,0 +1,13 @@
+# Specifications
+
+Specs are the single source of truth for decisions that cut across crates, docs, and the website.
+
+- [locale](locale/index.md): status of the 11 translated locales, their topic slugs, and peer ids.
+- [locales-for-global-sharing-with-svelte](locales-for-global-sharing-with-svelte/index.md): how locale content is laid out and rendered, and the full list of 46 candidate languages (`locales.tsv`).
+- [monorepo-github-pages](monorepo-github-pages/index.md): publishing `nhs-rust.github.io/` from this monorepo with `git subtree`.
+
+Toolchain and build policy (see `AGENTS.md`):
+
+- Rust N pinned in `rust-toolchain.toml`; MSRV N-2 in `Cargo.toml`; `make ci-minimum-supported-rust-version` checks N-2 and N-1.
+- Dates with `jiff`; TLS with `aws-lc-rs`; benchmarks with `criterion`; coverage with `cargo-llvm-cov`.
+- One integration test binary per crate: `tests/main.rs`.

@@ -1,0 +1,32 @@
+---
+name: nhs-rust-skill
+description: Use the nhs-rust crates (nhs-ods, nhs-dmd, nhs-trud, nhs-epd) to work with NHS England data in Rust - look up ODS organisation codes, parse dm+d medicines releases, download from TRUD, and stream English Prescribing Dataset files. Use when a task involves NHS ODS codes, GP practices, NHS trusts, dm+d, SNOMED medicine codes, TRUD, or EPD prescribing costs in Rust.
+---
+
+# Using the nhs-rust crates
+
+Pick the crate by the question:
+
+| Question | Crate | Start with |
+|---|---|---|
+| Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` |
+| What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)` |
+| How do I download the latest dm+d? | `nhs-trud` | `Client::new(key).latest_release(24)`, then `download(&release, dir)` |
+| What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
+
+## Typical pipeline
+
+1. `nhs-trud`: download the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked.
+2. Unzip it; `nhs-dmd` parses the XML files.
+3. Download `epraccur.csv` from NHS England Digital; `nhs-ods` loads it.
+4. Stream an EPD month with `nhs-epd`; join `Row::practice_ods_code()` to the ODS `Directory` and `Row::snomed_code` to dm+d.
+
+## Things to know
+
+- Dates are `jiff::civil::Date`; TRUD timestamps are `jiff::Timestamp`.
+- EPD costs and quantities are `rust_decimal::Decimal`; sum them, never convert to `f64` first.
+- An EPD month is about 7 GB; the reader streams, so memory stays flat. Do not collect a whole month into a `Vec`.
+- dm+d needs a TRUD account, a subscription to item 24, and an API key. Never log or commit the key; `nhs-trud` redacts it in errors.
+- The crates hold code only; download data from its publishers.
+
+Docs: https://docs.rs/nhs-ods, https://docs.rs/nhs-dmd, https://docs.rs/nhs-trud, https://docs.rs/nhs-epd

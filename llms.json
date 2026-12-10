@@ -1,0 +1,86 @@
+{
+  "name": "nhs-rust",
+  "description": "Rust crates for the National Health Service (NHS) in England: ODS organisation codes, the dm+d medicines dictionary, the English Prescribing Dataset, and the TRUD download service.",
+  "homepage": "https://nhs-rust.github.io/",
+  "repository": "https://github.com/nhs-rust/nhs-rust",
+  "license": "MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause",
+  "language": "Rust",
+  "edition": "2024",
+  "rust_version": "1.98",
+  "crates": [
+    {
+      "name": "nhs",
+      "path": ".",
+      "docs": "https://docs.rs/nhs",
+      "summary": "Umbrella crate; re-exports nhs-ods as nhs::ods."
+    },
+    {
+      "name": "nhs-ods",
+      "path": "nhs-ods",
+      "docs": "https://docs.rs/nhs-ods",
+      "summary": "Offline ODS lookup for GP practices, NHS trusts, and Welsh local health boards.",
+      "entry_points": [
+        "read_gp_practices",
+        "read_nhs_trusts",
+        "read_local_health_boards",
+        "Directory::lookup"
+      ]
+    },
+    {
+      "name": "nhs-dmd",
+      "path": "nhs-dmd",
+      "docs": "https://docs.rs/nhs-dmd",
+      "summary": "Parsers for the dm+d weekly XML release.",
+      "entry_points": [
+        "Release::from_dir",
+        "from_str"
+      ]
+    },
+    {
+      "name": "nhs-trud",
+      "path": "nhs-trud",
+      "docs": "https://docs.rs/nhs-trud",
+      "summary": "TRUD API client: list releases, download, verify SHA-256.",
+      "entry_points": [
+        "Client::new",
+        "Client::latest_release",
+        "Client::download",
+        "parse_releases"
+      ]
+    },
+    {
+      "name": "nhs-epd",
+      "path": "nhs-epd",
+      "docs": "https://docs.rs/nhs-epd",
+      "summary": "Streaming English Prescribing Dataset CSV reader with exact decimals.",
+      "entry_points": [
+        "Reader::from_path",
+        "Reader::new"
+      ]
+    }
+  ],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "specs": "spec/index.md",
+    "tasks": "tasks.md",
+    "llms_txt": "llms.txt"
+  },
+  "skills": [
+    "skills/nhs-rust-skill/SKILL.md",
+    "skills/nhs-rust-maintainer-skill/SKILL.md"
+  ],
+  "locales": [
+    "en-us",
+    "en-001",
+    "en-gb",
+    "zh-cn",
+    "zh-001",
+    "hi-in",
+    "hi-001",
+    "cy-gb",
+    "cy-001",
+    "ar-eg",
+    "ar-001"
+  ]
+}
