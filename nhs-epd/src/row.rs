@@ -1,11 +1,12 @@
 use crate::{Decimal, OdsCode, YearMonth};
+use serde::{Deserialize, Serialize};
 
 /// One EPD row: what one practice prescribed of one presentation in one month,
 /// at one quantity per item.
 ///
 /// Rows are aggregates: `items` prescriptions of `quantity` each, so
 /// `total_quantity` is `items × quantity`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Row {
     /// Reporting month (`YEAR_MONTH`).
     pub year_month: YearMonth,

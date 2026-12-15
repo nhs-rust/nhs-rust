@@ -31,11 +31,19 @@
 //!
 //! ```no_run
 //! let release = nhs_dmd::Release::from_dir("path/to/unzipped/dmd/release")?;
+//! let index = release.index();
 //! for vmp in &release.vmp.vmps.items {
 //!     println!("{} {}", vmp.id, vmp.name);
 //! }
+//! let _ = index.resolve_concept(200000001); // O(1) lookup (including historic IDs)
 //! # Ok::<(), nhs_dmd::Error>(())
 //! ```
+//!
+//! Call [`Release::index`] to build an [`Index`] for O(1) lookups by typed
+//! identifier (`vmp`, `amp`, `vtm`, `vmpp`, `ampp`, `ingredient`), untyped
+//! SNOMED CT `u64` ([`Index::concept`] / [`Index::resolve_concept`]), GTIN
+//! barcode ([`Index::ampps_by_gtin`] / [`Index::ampps_by_gtin_on`]), or
+//! supplementary BNF code ([`Index::bnf_for_vmp`] / [`Index::vmps_by_bnf`]).
 //!
 //! ## Licensing of the data
 //!
@@ -50,6 +58,7 @@ mod error;
 pub mod gtin;
 pub mod history;
 mod ids;
+mod index;
 pub mod ingredient;
 pub mod lookup;
 mod release;
@@ -61,6 +70,7 @@ pub mod vtm_ingredient;
 
 pub use error::Error;
 pub use ids::*;
+pub use index::{Concept, Index};
 pub use release::{FileKind, Release};
 
 /// A date in a dm+d file (format `CCYY-MM-DD`).

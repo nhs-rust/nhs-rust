@@ -20,6 +20,15 @@ pub enum OrganisationKind {
 }
 
 impl OrganisationKind {
+    /// All organisation kinds supported by the 27-column readers.
+    pub const ALL: [OrganisationKind; 5] = [
+        Self::GpPractice,
+        Self::NhsTrust,
+        Self::LocalHealthBoard,
+        Self::SubIcbLocation,
+        Self::NhsEnglandRegion,
+    ];
+
     /// A display name, such as `"GP practice"`.
     pub fn name(self) -> &'static str {
         match self {

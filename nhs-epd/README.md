@@ -2,7 +2,7 @@
 
 A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
 
-Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny.
+Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny. `YearMonth` and `Row` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
 
 ## Dataset
 
@@ -66,7 +66,7 @@ On the first 100 MB of the September 2026 file (253,005 rows), it ran in 0.13 s 
 cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
 ```
 
-Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file, and product (VMP or AMP). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
+Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file (checked as of `row.year_month.last_day()` via `Directory::lookup_on`), and product (`nhs_dmd::Index::resolve_concept`, covering VMP, AMP, and historic SNOMED CT codes). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
 
 ## Tests
 

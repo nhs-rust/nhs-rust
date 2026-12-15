@@ -195,4 +195,9 @@ impl Release {
             trade_family: path(FileKind::TradeFamily)?.map(|p| load(p)).transpose()?,
         })
     }
+
+    /// Build zero-copy hash indexes over this release for fast SNOMED CT, GTIN, and BNF lookups.
+    pub fn index(&self) -> crate::Index<'_> {
+        crate::Index::new(self)
+    }
 }

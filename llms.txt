@@ -7,10 +7,10 @@ License: MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause. MSRV: Rust 1.9
 ## Crates
 
 - [nhs](https://crates.io/crates/nhs): umbrella crate; re-exports nhs-ods as nhs::ods.
-- [nhs-ods](https://crates.io/crates/nhs-ods): offline Organisation Data Service lookup. Read epraccur.csv (GP practices), etr.csv (NHS trusts), wlhb.csv (Welsh local health boards), eccg.csv (Sub-ICB locations), and eauth.csv (NHS England regions) into a Directory; Directory::lookup(code) and Directory::lookup_on(code, date) return Open, Closed, or Unknown.
-- [nhs-dmd](https://crates.io/crates/nhs-dmd): types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. Release::from_dir(path) parses an unzipped release. Dates are jiff::civil::Date.
+- [nhs-ods](https://crates.io/crates/nhs-ods): offline Organisation Data Service lookup. Read epraccur.csv (GP practices), etr.csv (NHS trusts), wlhb.csv (Welsh local health boards), eccg.csv (Sub-ICB locations), and eauth.csv (NHS England regions) into a Directory; lookup(code) and lookup_on(code, date) return Open, Closed, or Unknown, and by_kind / open_on filter entries.
+- [nhs-dmd](https://crates.io/crates/nhs-dmd): types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. Release::from_dir(path) parses an unzipped release, and Release::index() builds zero-copy O(1) indexes by typed ID, SNOMED CT u64 (with historic ID resolution), GTIN barcode, or BNF code. Dates are jiff::civil::Date.
 - [nhs-trud](https://crates.io/crates/nhs-trud): TRUD API client. Client::new(api_key).latest_release(item), then download(release, dir) or download_and_unzip(release, dir) verifies size and SHA-256 and optionally unzips archives; optional `pgp` feature verifies checksum-file PGP signatures via verify_checksum_signature / verify_checksum_signature_with_key / verify_pgp_signature.
-- [nhs-epd](https://crates.io/crates/nhs-epd): streaming reader for English Prescribing Dataset monthly CSV files, with exact rust_decimal costs. Reader::from_path(path) yields Row values.
+- [nhs-epd](https://crates.io/crates/nhs-epd): streaming reader for English Prescribing Dataset monthly CSV files, with exact rust_decimal costs, Serde support on Row and YearMonth, and Date month-boundary helpers (`first_day`, `last_day`, `contains`). Reader::from_path(path) yields Row values.
 
 ## Docs
 

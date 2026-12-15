@@ -1535,10 +1535,13 @@ version = "0.0.3"
 dependencies = [
  "criterion",
  "csv",
+ "jiff",
  "nhs-dmd",
  "nhs-ods",
  "proptest",
  "rust_decimal",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

@@ -1,0 +1,329 @@
+//! Zero-copy hash indexes over a loaded [`Release`].
+
+use crate::{
+    AmpId, AmppId, Date, IngredientId, Release, VmpId, VmppId, VtmId, amp::Amp, ampp::Ampp,
+    bnf::BnfVmp, gtin::Gtin, ingredient::Ingredient, vmp::Vmp, vmpp::Vmpp, vtm::Vtm,
+};
+use std::collections::HashMap;
+
+/// Any main dm+d concept or ingredient substance, borrowed from a [`Release`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Concept<'a> {
+    /// Virtual Therapeutic Moiety (`VTM`).
+    Vtm(&'a Vtm),
+    /// Virtual Medicinal Product (`VMP`).
+    Vmp(&'a Vmp),
+    /// Actual Medicinal Product (`AMP`).
+    Amp(&'a Amp),
+    /// Virtual Medicinal Product Pack (`VMPP`).
+    Vmpp(&'a Vmpp),
+    /// Actual Medicinal Product Pack (`AMPP`).
+    Ampp(&'a Ampp),
+    /// Ingredient substance (`ING`).
+    Ingredient(&'a Ingredient),
+}
+
+impl<'a> Concept<'a> {
+    /// The SNOMED CT identifier as a raw `u64`.
+    pub fn id(self) -> u64 {
+        match self {
+            Self::Vtm(v) => v.id.0,
+            Self::Vmp(v) => v.id.0,
+            Self::Amp(v) => v.id.0,
+            Self::Vmpp(v) => v.id.0,
+            Self::Ampp(v) => v.id.0,
+            Self::Ingredient(v) => v.id.0,
+        }
+    }
+
+    /// The preferred name (`NM`).
+    pub fn name(self) -> &'a str {
+        match self {
+            Self::Vtm(v) => &v.name,
+            Self::Vmp(v) => &v.name,
+            Self::Amp(v) => &v.name,
+            Self::Vmpp(v) => &v.name,
+            Self::Ampp(v) => &v.name,
+            Self::Ingredient(v) => &v.name,
+        }
+    }
+
+    /// The short concept kind name (`"VTM"`, `"VMP"`, `"AMP"`, `"VMPP"`, `"AMPP"`, or `"Ingredient"`).
+    pub fn kind_name(self) -> &'static str {
+        match self {
+            Self::Vtm(_) => "VTM",
+            Self::Vmp(_) => "VMP",
+            Self::Amp(_) => "AMP",
+            Self::Vmpp(_) => "VMPP",
+            Self::Ampp(_) => "AMPP",
+            Self::Ingredient(_) => "Ingredient",
+        }
+    }
+
+    /// True if the concept's `INVALID` flag is set.
+    pub fn is_invalid(self) -> bool {
+        match self {
+            Self::Vtm(v) => v.invalid,
+            Self::Vmp(v) => v.invalid,
+            Self::Amp(v) => v.invalid,
+            Self::Vmpp(v) => v.invalid,
+            Self::Ampp(v) => v.invalid,
+            Self::Ingredient(v) => v.invalid,
+        }
+    }
+
+    /// The associated parent [`Vmp`], traversing `AMPP -> AMP -> VMP` or `VMPP -> VMP`.
+    ///
+    /// Returns `None` for [`Concept::Vtm`] and [`Concept::Ingredient`].
+    pub fn vmp(self, index: &Index<'a>) -> Option<&'a Vmp> {
+        match self {
+            Self::Vmp(v) => Some(v),
+            Self::Amp(a) => index.vmp(a.vmp_id),
+            Self::Vmpp(p) => index.vmp(p.vmp_id),
+            Self::Ampp(p) => index.amp(p.amp_id).and_then(|a| index.vmp(a.vmp_id)),
+            Self::Vtm(_) | Self::Ingredient(_) => None,
+        }
+    }
+
+    /// The associated root [`Vtm`], traversing from any product or pack through its [`Vmp`].
+    ///
+    /// Returns `None` for [`Concept::Ingredient`] or if the `VMP` has no parent `VTM`.
+    pub fn vtm(self, index: &Index<'a>) -> Option<&'a Vtm> {
+        match self {
+            Self::Vtm(v) => Some(v),
+            Self::Ingredient(_) => None,
+            other => other
+                .vmp(index)
+                .and_then(|v| v.vtm_id)
+                .and_then(|id| index.vtm(id)),
+        }
+    }
+}
+
+/// Hash indexes over a [`Release`] for O(1) lookup by SNOMED CT code, historic code, GTIN, and BNF code.
+#[derive(Debug, Clone)]
+pub struct Index<'a> {
+    vtms: HashMap<VtmId, &'a Vtm>,
+    vmps: HashMap<VmpId, &'a Vmp>,
+    amps: HashMap<AmpId, &'a Amp>,
+    vmpps: HashMap<VmppId, &'a Vmpp>,
+    ampps: HashMap<AmppId, &'a Ampp>,
+    ingredients: HashMap<IngredientId, &'a Ingredient>,
+    prev_vtms: HashMap<VtmId, &'a Vtm>,
+    prev_vmps: HashMap<VmpId, &'a Vmp>,
+    prev_ingredients: HashMap<IngredientId, &'a Ingredient>,
+    gtins: HashMap<&'a str, Vec<(&'a Ampp, &'a Gtin)>>,
+    bnf_by_vmp: HashMap<VmpId, &'a BnfVmp>,
+    vmps_by_bnf: HashMap<&'a str, Vec<&'a Vmp>>,
+}
+
+impl<'a> Index<'a> {
+    /// Build hash indexes borrowing every concept, historic mapping, GTIN, and BNF entry from `release`.
+    pub fn new(release: &'a Release) -> Self {
+        let vtms: HashMap<VtmId, &'a Vtm> = release.vtm.items.iter().map(|v| (v.id, v)).collect();
+        let vmps: HashMap<VmpId, &'a Vmp> =
+            release.vmp.vmps.items.iter().map(|v| (v.id, v)).collect();
+        let amps: HashMap<AmpId, &'a Amp> =
+            release.amp.amps.items.iter().map(|a| (a.id, a)).collect();
+        let vmpps: HashMap<VmppId, &'a Vmpp> =
+            release.vmpp.vmpps.items.iter().map(|p| (p.id, p)).collect();
+        let ampps: HashMap<AmppId, &'a Ampp> =
+            release.ampp.ampps.items.iter().map(|p| (p.id, p)).collect();
+        let ingredients: HashMap<IngredientId, &'a Ingredient> =
+            release.ingredient.items.iter().map(|i| (i.id, i)).collect();
+
+        let mut prev_vtms: HashMap<VtmId, &'a Vtm> = release
+            .vtm
+            .items
+            .iter()
+            .filter_map(|v| v.id_previous.map(|prev| (prev, v)))
+            .collect();
+        let mut prev_vmps: HashMap<VmpId, &'a Vmp> = release
+            .vmp
+            .vmps
+            .items
+            .iter()
+            .filter_map(|v| v.id_previous.map(|prev| (prev, v)))
+            .collect();
+        let mut prev_ingredients: HashMap<IngredientId, &'a Ingredient> = release
+            .ingredient
+            .items
+            .iter()
+            .filter_map(|i| i.id_previous.map(|prev| (prev, i)))
+            .collect();
+
+        if let Some(history) = &release.history {
+            for entry in &history.vtms.items {
+                if let Some(&vtm) = vtms.get(&VtmId(entry.id_current)) {
+                    prev_vtms.entry(VtmId(entry.id_previous)).or_insert(vtm);
+                }
+            }
+            for entry in &history.vmps.items {
+                if let Some(&vmp) = vmps.get(&VmpId(entry.id_current)) {
+                    prev_vmps.entry(VmpId(entry.id_previous)).or_insert(vmp);
+                }
+            }
+            for entry in &history.ingredients.items {
+                if let Some(&ing) = ingredients.get(&IngredientId(entry.id_current)) {
+                    prev_ingredients
+                        .entry(IngredientId(entry.id_previous))
+                        .or_insert(ing);
+                }
+            }
+        }
+
+        let mut gtins: HashMap<&'a str, Vec<(&'a Ampp, &'a Gtin)>> = HashMap::new();
+        if let Some(gtin_file) = &release.gtin {
+            for item in &gtin_file.ampps.items {
+                if let Some(&ampp) = ampps.get(&item.ampp_id) {
+                    for g in &item.gtins {
+                        gtins.entry(g.gtin.trim()).or_default().push((ampp, g));
+                    }
+                }
+            }
+        }
+
+        let mut bnf_by_vmp: HashMap<VmpId, &'a BnfVmp> = HashMap::new();
+        let mut vmps_by_bnf: HashMap<&'a str, Vec<&'a Vmp>> = HashMap::new();
+        if let Some(bnf_file) = &release.bnf {
+            for entry in &bnf_file.vmps.items {
+                bnf_by_vmp.insert(entry.vmp_id, entry);
+                if let Some(code) = entry
+                    .bnf
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    && let Some(&vmp) = vmps.get(&entry.vmp_id)
+                {
+                    vmps_by_bnf.entry(code).or_default().push(vmp);
+                }
+            }
+        }
+
+        Self {
+            vtms,
+            vmps,
+            amps,
+            vmpps,
+            ampps,
+            ingredients,
+            prev_vtms,
+            prev_vmps,
+            prev_ingredients,
+            gtins,
+            bnf_by_vmp,
+            vmps_by_bnf,
+        }
+    }
+
+    /// Look up a `VTM` by its current identifier.
+    pub fn vtm(&self, id: VtmId) -> Option<&'a Vtm> {
+        self.vtms.get(&id).copied()
+    }
+
+    /// Look up a `VMP` by its current identifier.
+    pub fn vmp(&self, id: VmpId) -> Option<&'a Vmp> {
+        self.vmps.get(&id).copied()
+    }
+
+    /// Look up an `AMP` by its current identifier.
+    pub fn amp(&self, id: AmpId) -> Option<&'a Amp> {
+        self.amps.get(&id).copied()
+    }
+
+    /// Look up a `VMPP` by its current identifier.
+    pub fn vmpp(&self, id: VmppId) -> Option<&'a Vmpp> {
+        self.vmpps.get(&id).copied()
+    }
+
+    /// Look up an `AMPP` by its current identifier.
+    pub fn ampp(&self, id: AmppId) -> Option<&'a Ampp> {
+        self.ampps.get(&id).copied()
+    }
+
+    /// Look up an ingredient substance by its current identifier.
+    pub fn ingredient(&self, id: IngredientId) -> Option<&'a Ingredient> {
+        self.ingredients.get(&id).copied()
+    }
+
+    /// Look up a `VTM` by current or historic identifier (`VTMIDPREV` or supplementary `HISTORY`).
+    pub fn resolve_vtm(&self, id: VtmId) -> Option<&'a Vtm> {
+        self.vtm(id).or_else(|| self.prev_vtms.get(&id).copied())
+    }
+
+    /// Look up a `VMP` by current or historic identifier (`VPIDPREV` or supplementary `HISTORY`).
+    pub fn resolve_vmp(&self, id: VmpId) -> Option<&'a Vmp> {
+        self.vmp(id).or_else(|| self.prev_vmps.get(&id).copied())
+    }
+
+    /// Look up an ingredient substance by current or historic identifier (`ISIDPREV` or `HISTORY`).
+    pub fn resolve_ingredient(&self, id: IngredientId) -> Option<&'a Ingredient> {
+        self.ingredient(id)
+            .or_else(|| self.prev_ingredients.get(&id).copied())
+    }
+
+    /// Look up any concept by an untyped SNOMED CT `u64` identifier.
+    pub fn concept(&self, snomed_id: u64) -> Option<Concept<'a>> {
+        self.vmp(VmpId(snomed_id))
+            .map(Concept::Vmp)
+            .or_else(|| self.amp(AmpId(snomed_id)).map(Concept::Amp))
+            .or_else(|| self.vmpp(VmppId(snomed_id)).map(Concept::Vmpp))
+            .or_else(|| self.ampp(AmppId(snomed_id)).map(Concept::Ampp))
+            .or_else(|| self.vtm(VtmId(snomed_id)).map(Concept::Vtm))
+            .or_else(|| {
+                self.ingredient(IngredientId(snomed_id))
+                    .map(Concept::Ingredient)
+            })
+    }
+
+    /// Look up any concept by current or historic SNOMED CT `u64` identifier.
+    pub fn resolve_concept(&self, snomed_id: u64) -> Option<Concept<'a>> {
+        self.concept(snomed_id)
+            .or_else(|| self.resolve_vmp(VmpId(snomed_id)).map(Concept::Vmp))
+            .or_else(|| self.resolve_vtm(VtmId(snomed_id)).map(Concept::Vtm))
+            .or_else(|| {
+                self.resolve_ingredient(IngredientId(snomed_id))
+                    .map(Concept::Ingredient)
+            })
+    }
+
+    /// All `AMPP`s carrying barcode `gtin` (regardless of GTIN validity dates).
+    pub fn ampps_by_gtin(&self, gtin: &str) -> Vec<&'a Ampp> {
+        self.collect_ampps_by_gtin(gtin, |_| true)
+    }
+
+    /// All `AMPP`s carrying barcode `gtin` that are valid on `date` (see [`Gtin::is_valid_on`]).
+    pub fn ampps_by_gtin_on(&self, gtin: &str, date: Date) -> Vec<&'a Ampp> {
+        self.collect_ampps_by_gtin(gtin, |g| g.is_valid_on(date))
+    }
+
+    fn collect_ampps_by_gtin(
+        &self,
+        gtin: &str,
+        predicate: impl Fn(&Gtin) -> bool,
+    ) -> Vec<&'a Ampp> {
+        let Some(entries) = self.gtins.get(gtin.trim()) else {
+            return Vec::new();
+        };
+        let mut out: Vec<&'a Ampp> = Vec::new();
+        for &(ampp, g) in entries {
+            if predicate(g) && !out.iter().any(|existing| existing.id == ampp.id) {
+                out.push(ampp);
+            }
+        }
+        out
+    }
+
+    /// Supplementary BNF/ATC/DDD record for `VMP` `id`, if present.
+    pub fn bnf_for_vmp(&self, id: VmpId) -> Option<&'a BnfVmp> {
+        self.bnf_by_vmp.get(&id).copied()
+    }
+
+    /// All `VMP`s mapped to `bnf_code` in the supplementary BNF file.
+    pub fn vmps_by_bnf(&self, bnf_code: &str) -> Vec<&'a Vmp> {
+        self.vmps_by_bnf
+            .get(bnf_code.trim())
+            .cloned()
+            .unwrap_or_default()
+    }
+}

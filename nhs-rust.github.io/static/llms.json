@@ -26,16 +26,23 @@
         "read_sub_icb_locations",
         "read_nhs_england_regions",
         "Directory::lookup",
-        "Directory::lookup_on"
+        "Directory::lookup_on",
+        "Directory::by_kind",
+        "Directory::open_on"
       ]
     },
     {
       "name": "nhs-dmd",
       "path": "nhs-dmd",
       "docs": "https://docs.rs/nhs-dmd",
-      "summary": "Parsers for the dm+d weekly XML release.",
+      "summary": "Parsers and zero-copy O(1) lookup index for the dm+d weekly XML release.",
       "entry_points": [
         "Release::from_dir",
+        "Release::index",
+        "Index::concept",
+        "Index::resolve_concept",
+        "Index::ampps_by_gtin",
+        "Index::vmps_by_bnf",
         "from_str"
       ]
     },
@@ -60,10 +67,13 @@
       "name": "nhs-epd",
       "path": "nhs-epd",
       "docs": "https://docs.rs/nhs-epd",
-      "summary": "Streaming English Prescribing Dataset CSV reader with exact decimals.",
+      "summary": "Streaming English Prescribing Dataset CSV reader with exact decimals, Date month boundaries, and Serde support.",
       "entry_points": [
         "Reader::from_path",
-        "Reader::new"
+        "Reader::new",
+        "YearMonth::first_day",
+        "YearMonth::last_day",
+        "YearMonth::contains"
       ]
     }
   ],

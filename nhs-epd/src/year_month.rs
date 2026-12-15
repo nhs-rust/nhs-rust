@@ -1,4 +1,5 @@
-use crate::Error;
+use crate::{Date, Error};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::str::FromStr;
 
@@ -15,7 +16,8 @@ use std::str::FromStr;
 /// assert_eq!(a.to_string(), "2026-09");
 /// # Ok::<(), nhs_epd::Error>(())
 /// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct YearMonth {
     year: u16,
     month: u8,
@@ -35,6 +37,44 @@ impl YearMonth {
     /// The month, 1 to 12.
     pub fn month(self) -> u8 {
         self.month
+    }
+
+    /// The first calendar date in this reporting month, if the year is within `jiff`'s range (`<= 9999`).
+    pub fn first_day(self) -> Option<Date> {
+        let year = i16::try_from(self.year).ok()?;
+        Date::new(year, self.month as i8, 1).ok()
+    }
+
+    /// The last calendar date in this reporting month, if the year is within `jiff`'s range (`<= 9999`).
+    pub fn last_day(self) -> Option<Date> {
+        self.first_day().map(Date::last_of_month)
+    }
+
+    /// True if `date` falls within this reporting month.
+    pub fn contains(self, date: Date) -> bool {
+        u16::try_from(date.year()).ok() == Some(self.year) && date.month() as u8 == self.month
+    }
+}
+
+impl TryFrom<String> for YearMonth {
+    type Error = Error;
+    fn try_from(s: String) -> Result<Self, Error> {
+        s.parse()
+    }
+}
+
+impl From<YearMonth> for String {
+    fn from(ym: YearMonth) -> Self {
+        ym.to_string()
+    }
+}
+
+impl TryFrom<Date> for YearMonth {
+    type Error = Error;
+    fn try_from(date: Date) -> Result<Self, Error> {
+        let year =
+            u16::try_from(date.year()).map_err(|_| Error::InvalidYearMonth(date.to_string()))?;
+        Self::new(year, date.month() as u8).ok_or_else(|| Error::InvalidYearMonth(date.to_string()))
     }
 }
 

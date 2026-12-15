@@ -2,7 +2,7 @@
 
 NHSBSA **英格兰处方数据集**（English Prescribing Dataset，EPD）的流式 Rust 读取器。该数据集记录英格兰 NHS 初级保健处方者开具、并在社区配药的每一个处方项目，按月份、诊所和药品规格汇总。
 
-每个月的文件是一个约 1700 万行、7 GB 的 CSV。`Reader` 每次只保留一行，因此内存占用不会随文件大小增长；费用是精确的 `Decimal`，合计可以精确到便士。
+每个月的文件是一个约 1700 万行、7 GB 的 CSV。`Reader` 每次只保留一行，因此内存占用不会随文件大小增长；费用是精确的 `Decimal`，合计可以精确到便士。`Row` 和 `YearMonth` 均实现了 `serde::Serialize` 与 `serde::Deserialize`，且 `YearMonth::first_day`、`YearMonth::last_day` 和 `YearMonth::contains` 可在报告月份与 `Date`（`jiff::civil::Date`）之间转换。
 
 - Crate: https://crates.io/crates/nhs-epd
 - 文档: https://docs.rs/nhs-epd
@@ -44,6 +44,6 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
 ```
 
-请使用解压后的 dm+d 发布文件。报表按月份、所提供的 ODS 文件中的诊所状态和产品（VMP 或 AMP）汇总 NIC 和实际成本。未匹配的记录会保留并标为 `unknown`。如果缺少 SNOMED 代码，则使用 BNF 制剂代码。
+请使用解压后的 dm+d 发布文件。报表按月份、所提供的 ODS 文件中的诊所状态（使用 `row.year_month.last_day()` 和 `Directory::lookup_on` 按该月截至日期查询）和产品（使用 `nhs_dmd::Index::resolve_concept` 覆盖 VMP、AMP 及历史 SNOMED CT 代码）汇总 NIC 和实际成本。未匹配的记录会保留并标为 `unknown`。如果缺少 SNOMED 代码，则使用 BNF 制剂代码。
 
 翻译： [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

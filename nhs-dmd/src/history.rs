@@ -53,3 +53,10 @@ pub struct HistoryEntry {
     #[serde(rename = "ENDDT")]
     pub end_date: Option<Date>,
 }
+
+impl HistoryEntry {
+    /// True if this identifier mapping was valid on `date` (inclusive start and end dates).
+    pub fn is_valid_on(&self, date: Date) -> bool {
+        date >= self.start_date && self.end_date.is_none_or(|end| date <= end)
+    }
+}

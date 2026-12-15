@@ -218,3 +218,46 @@ fn skips_empty_records_without_skipping_minimal_rows() {
     assert_eq!(rows[0].open_date, None);
     assert_eq!(rows[0].status, None);
 }
+
+#[test]
+fn filters_by_kind_and_date_and_iterates_directory() {
+    let mut ods = Directory::new();
+    ods.extend(read_gp_practices(fixture("epraccur.csv")).unwrap());
+    ods.extend(read_nhs_trusts(fixture("etr.csv")).unwrap());
+    ods.extend(read_local_health_boards(fixture("wlhb.csv")).unwrap());
+    ods.extend(read_sub_icb_locations(fixture("eccg.csv")).unwrap());
+    ods.extend(read_nhs_england_regions(fixture("eauth.csv")).unwrap());
+
+    let mut non_empty_kinds = 0;
+    for kind in OrganisationKind::ALL {
+        let count = ods.by_kind(kind).count();
+        assert!(count > 0, "expected entries for {kind:?}");
+        assert!(ods.by_kind(kind).all(|o| o.kind == kind));
+        non_empty_kinds += 1;
+    }
+    assert_eq!(non_empty_kinds, 5);
+
+    let open_2019: Vec<_> = ods
+        .open_on(Date::constant(2019, 6, 1))
+        .map(|o| o.code.as_str())
+        .collect();
+    let open_2025: Vec<_> = ods
+        .open_on(Date::constant(2025, 6, 1))
+        .map(|o| o.code.as_str())
+        .collect();
+    assert!(open_2019.contains(&"Y99002"));
+    assert!(!open_2025.contains(&"Y99002"));
+
+    let mut via_ref = 0usize;
+    for _org in &ods {
+        via_ref += 1;
+    }
+    assert_eq!(via_ref, ods.len());
+
+    let total = ods.len();
+    let mut via_owned = 0usize;
+    for _org in ods {
+        via_owned += 1;
+    }
+    assert_eq!(via_owned, total);
+}

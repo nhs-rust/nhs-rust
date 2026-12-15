@@ -53,3 +53,41 @@ fn joins_both_product_types_and_keeps_unmatched_costs() {
 2026-09,unknown,999,,unknown,,2,1.8
 ");
 }
+
+#[test]
+fn uses_month_relative_ods_status_and_resolves_historic_dmd_codes() {
+    let practices = "Y99001,CLOSING SURGERY,,,,,,,,,19900101,20261031,C\n";
+    let directory = read_gp_practices(practices.as_bytes())
+        .unwrap()
+        .into_iter()
+        .collect();
+    let release = Release {
+        vmp: nhs_dmd::from_str(
+            "<VIRTUAL_MED_PRODUCTS><VMPS><VMP>
+                <VPID>200000001</VPID><VPIDPREV>200000000</VPIDPREV><NM>Examplamol 500mg tablets</NM>
+                <BASISCD>0001</BASISCD><PRES_STATCD>0001</PRES_STATCD>
+            </VMP></VMPS></VIRTUAL_MED_PRODUCTS>",
+        )
+        .unwrap(),
+        ..Release::default()
+    };
+    let input = "YEAR_MONTH,PRACTICE_CODE,BNF_PRESENTATION_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST,SNOMED_CODE
+2026-09,Y99001,X,1,1,1,1.00,0.90,200000000
+2026-11,Y99001,X,1,1,1,2.00,1.80,200000000
+";
+    let mut out = Vec::new();
+    report::write(
+        Reader::new(input.as_bytes()).unwrap(),
+        &directory,
+        &release,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        "YEAR_MONTH,PRACTICE_STATUS,SNOMED_CODE,BNF_FALLBACK,PRODUCT_TYPE,PRODUCT_NAME,NIC,ACTUAL_COST
+2026-09,open,200000000,,VMP,Examplamol 500mg tablets,1.00,0.90
+2026-11,closed,200000000,,VMP,Examplamol 500mg tablets,2.00,1.80
+"
+    );
+}

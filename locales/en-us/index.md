@@ -33,13 +33,13 @@ The `nhs` crate is the umbrella crate. It re-exports nhs-ods as `nhs::ods`. Use 
 
 Every NHS organization has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organizations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
 
-`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (or `lookup_on` checks as of a given date). It works offline. Download the exports from NHS England Digital.
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind` / `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
 
 ### [nhs-dmd](topics/nhs-dmd/): what is this medicine?
 
 The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of medicines and medical devices, with a code for each. It is UK-wide, and NHSBSA maintains it with NHS England. It describes each product at five levels, from the substance (for example, "paracetamol") down to a specific brand in a specific pack, and every code is a SNOMED CT identifier.
 
-`nhs-dmd` parses a weekly dm+d release (the unzipped XML files) into Rust types, with the lookup tables for its coded fields.
+`nhs-dmd` parses a weekly dm+d release (the unzipped XML files) into Rust types with the lookup tables for its coded fields, and provides `release.index()` for O(1) lookups by SNOMED CT code (including historic IDs), GTIN barcode, or supplementary BNF code.
 
 ### [nhs-trud](topics/nhs-trud/): getting the reference files
 
@@ -51,7 +51,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 The **English Prescribing Dataset (EPD)** lists every prescription item written in English primary care and dispensed in the community, by month, practice, and product: the number of items, the quantity, and the cost. NHSBSA publishes it monthly under the Open Government Licence. Each monthly file is about 17 million rows and 7 GB.
 
-`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row gives the practice's ODS code (look it up with `nhs-ods`) and, from July 2025, the product's dm+d code (look it up with `nhs-dmd`).
+`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
 
 ## Data
 

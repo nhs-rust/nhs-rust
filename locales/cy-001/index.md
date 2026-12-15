@@ -33,13 +33,13 @@ Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`. De
 
 Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddyg teulu god fel `A81001`, ac mae gan ymddiriedolaeth GIG god fel `RJ1`. Mae setiau data eraill y GIG yn enwi sefydliadau drwy'r codau hyn yn unig, felly i droi cod yn enw, math, a statws agored neu ar gau, mae angen ODS arnoch.
 
-Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (neu mae `lookup_on` yn gwirio ar ddyddiad penodol). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
+Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (mae `lookup_on` yn gwirio ar ddyddiad penodol, ac mae `by_kind` a `open_on` yn hidlo'r cyfeiriadur). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
 
 ### [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): pa feddyginiaeth yw hon?
 
 **Geiriadur Meddyginiaethau a Dyfeisiau (dm+d)** yw rhestr safonol y GIG o feddyginiaethau a dyfeisiau meddygol, gyda chod ar gyfer pob un. Mae'n cwmpasu'r DU gyfan, ac mae NHSBSA yn ei gynnal gyda NHS England. Mae'n disgrifio pob cynnyrch ar bum lefel, o'r sylwedd (er enghraifft, "paracetamol") i frand penodol mewn pecyn penodol, ac mae pob cod yn ddynodwr SNOMED CT.
 
-Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipio) yn fathau Rust, gyda'r tablau chwilio ar gyfer ei feysydd codedig.
+Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipio) yn fathau Rust gyda'r tablau chwilio ar gyfer ei feysydd codedig, ac mae `release.index()` yn adeiladu mynegai O(1) ar gyfer codau SNOMED CT (gan gynnwys codau hanesyddol), codau bar GTIN, a chodau BNF atodol.
 
 ### [nhs-trud](topics/nhs-cleient-trud/): cael y ffeiliau cyfeirio
 
@@ -51,7 +51,7 @@ Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, yn gwirio ei faint
 
 Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgrifennwyd ym maes gofal sylfaenol yn Lloegr ac a weinyddwyd yn y gymuned, fesul mis, practis, a chynnyrch: nifer yr eitemau, y swm, a'r gost. Mae NHSBSA yn ei chyhoeddi bob mis o dan y Drwydded Llywodraeth Agored. Mae pob ffeil fisol tua 17 miliwn o resi a 7 GB.
 
-Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae pob rhes yn rhoi cod ODS y practis (chwiliwch amdano gyda `nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (chwiliwch amdano gyda `nhs-dmd`).
+Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`).
 
 ## Data
 

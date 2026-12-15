@@ -28,4 +28,16 @@ proptest! {
             prop_assert!(reader.next().is_none());
         }
     }
+
+    #[test]
+    fn year_month_first_and_last_day_round_trip(year in 0..=9999u16, month in 1..=12u8) {
+        let ym = YearMonth::new(year, month).unwrap();
+        let first = ym.first_day().unwrap();
+        let last = ym.last_day().unwrap();
+        prop_assert!(first <= last);
+        prop_assert!(ym.contains(first));
+        prop_assert!(ym.contains(last));
+        prop_assert_eq!(YearMonth::try_from(first).unwrap(), ym);
+        prop_assert_eq!(YearMonth::try_from(last).unwrap(), ym);
+    }
 }

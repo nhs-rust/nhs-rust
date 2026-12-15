@@ -1,7 +1,7 @@
 use nhs_dmd::Release;
 use nhs_epd::{Decimal, Reader};
 use nhs_ods::{Directory, Lookup};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
 
 #[derive(Default)]
@@ -16,19 +16,18 @@ pub fn write(
     release: &Release,
     output: impl Write,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // Index both product types by SNOMED code, borrowing names from the release.
-    let mut products = HashMap::new();
-    for vmp in &release.vmp.vmps.items {
-        products.insert(vmp.id.0, ("VMP", vmp.name.as_str()));
-    }
-    for amp in &release.amp.amps.items {
-        products.insert(amp.id.0, ("AMP", amp.name.as_str()));
-    }
+    // Borrow O(1) SNOMED CT lookups (including historic codes) from the release.
+    let index = release.index();
 
     let mut totals = BTreeMap::new();
     for row in rows {
         let row = row?;
-        let status = match row.practice_ods_code().map(|code| directory.lookup(code)) {
+        let status = match row
+            .practice_ods_code()
+            .map(|code| match row.year_month.last_day() {
+                Some(day) => directory.lookup_on(code, day),
+                None => directory.lookup(code),
+            }) {
             Some(Lookup::Open(_)) => "open",
             Some(Lookup::Closed(_)) => "closed",
             Some(Lookup::Unknown) | None => "unknown",
@@ -57,8 +56,8 @@ pub fn write(
     ])?;
     for ((month, status, code, bnf), costs) in totals {
         let (kind, name) = code
-            .and_then(|id| products.get(&id).copied())
-            .unwrap_or(("unknown", ""));
+            .and_then(|id| index.resolve_concept(id))
+            .map_or(("unknown", ""), |c| (c.kind_name(), c.name()));
         csv.write_record([
             &month.to_string(),
             status,

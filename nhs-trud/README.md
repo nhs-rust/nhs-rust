@@ -37,7 +37,10 @@ With the default `unzip` Cargo feature enabled, `download_and_unzip` (and `nhs_t
 
 ```sh
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
+TRUD_API_KEY=... cargo run -p nhs-trud --features pgp --example download_dmd -- downloads
 ```
+
+The example downloads, verifies SHA-256, and unzips the latest weekly dm+d release by default (and verifies the checksum file's PGP signature first when built with `--features pgp`).
 
 ## Item numbers
 

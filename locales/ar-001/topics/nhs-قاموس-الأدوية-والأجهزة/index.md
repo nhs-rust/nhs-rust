@@ -32,7 +32,7 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-تتعرّف `Release::from_dir` على كل ملف XML من عنصره الجذري، لا من اسمه. ويمكنك أيضًا تحليل ملف واحد باستخدام `nhs_dmd::from_str` أو `nhs_dmd::from_reader`.
+تتعرّف `Release::from_dir` على كل ملف XML من عنصره الجذري، لا من اسمه. استدعِ `release.index()` لبناء `Index` للبحث بسرعة O(1) حسب المعرّف المخصّص، أو رمز SNOMED CT ‏`u64` (بما في ذلك المعرّفات التاريخية من `V*IDPREV` و`HISTORY`)، أو رمز GTIN (`ampps_by_gtin` و`ampps_by_gtin_on`)، أو رمز BNF التكميلي (`bnf_for_vmp` و`vmps_by_bnf`). ويمكنك أيضًا تحليل ملف واحد باستخدام `nhs_dmd::from_str` أو `nhs_dmd::from_reader`.
 
 ## ترخيص البيانات
 

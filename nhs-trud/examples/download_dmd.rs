@@ -1,9 +1,10 @@
-//! Download the latest weekly dm+d release from TRUD and verify it.
+//! Download the latest weekly dm+d release from TRUD, verify it, and extract it.
 //!
 //!     TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- [DIR]
+//!     TRUD_API_KEY=... cargo run -p nhs-trud --features pgp --example download_dmd -- [DIR]
 //!
-//! Your TRUD account must be subscribed to "NHSBSA dm+d" (item 24). Unzip the
-//! archive, then parse it with `nhs_dmd::Release::from_dir`.
+//! Your TRUD account must be subscribed to "NHSBSA dm+d" (item 24).
+//! Parse the extracted directory with `nhs_dmd::Release::from_dir`.
 
 use nhs_trud::{Client, items};
 
@@ -25,9 +26,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let latest = releases.first().ok_or("no releases")?;
-    println!("downloading {} ...", latest.archive_file_name);
-    let path = client.download(latest, &dir)?;
-    println!("verified SHA-256 {}", latest.archive_file_sha256);
-    println!("saved {}", path.display());
+
+    #[cfg(feature = "pgp")]
+    if latest.signature_file_url.is_some() {
+        let checksum = client.verify_checksum_signature(latest)?;
+        println!(
+            "verified PGP signature on checksum file ({} bytes)",
+            checksum.len()
+        );
+    }
+
+    #[cfg(feature = "unzip")]
+    {
+        println!("downloading and unzipping {} ...", latest.archive_file_name);
+        let extracted = client.download_and_unzip(latest, &dir)?;
+        println!("verified SHA-256 {}", latest.archive_file_sha256);
+        println!("extracted {}", extracted.display());
+    }
+    #[cfg(not(feature = "unzip"))]
+    {
+        println!("downloading {} ...", latest.archive_file_name);
+        let path = client.download(latest, &dir)?;
+        println!("verified SHA-256 {}", latest.archive_file_sha256);
+        println!("saved {}", path.display());
+    }
+
     Ok(())
 }

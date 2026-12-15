@@ -107,6 +107,34 @@ impl Directory {
     pub fn iter(&self) -> impl Iterator<Item = &Organisation> {
         self.by_code.values()
     }
+
+    /// Organisations matching `kind`, in no particular order.
+    pub fn by_kind(&self, kind: crate::OrganisationKind) -> impl Iterator<Item = &Organisation> {
+        self.by_code.values().filter(move |o| o.kind == kind)
+    }
+
+    /// Organisations open on `date` (see [`Organisation::is_open_on`]), in no particular order.
+    pub fn open_on(&self, date: Date) -> impl Iterator<Item = &Organisation> {
+        self.by_code.values().filter(move |o| o.is_open_on(date))
+    }
+}
+
+impl<'a> IntoIterator for &'a Directory {
+    type Item = &'a Organisation;
+    type IntoIter = std::collections::hash_map::Values<'a, OdsCode, Organisation>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.by_code.values()
+    }
+}
+
+impl IntoIterator for Directory {
+    type Item = Organisation;
+    type IntoIter = std::collections::hash_map::IntoValues<OdsCode, Organisation>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.by_code.into_values()
+    }
 }
 
 impl FromIterator<Organisation> for Directory {

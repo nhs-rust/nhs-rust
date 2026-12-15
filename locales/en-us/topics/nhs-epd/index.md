@@ -2,7 +2,7 @@
 
 A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
 
-Each monthly file is a CSV of about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny.
+Each monthly file is a CSV of about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny. `Row` and `YearMonth` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
 
 - Crate: https://crates.io/crates/nhs-epd
 - Documentation: https://docs.rs/nhs-epd
@@ -44,6 +44,6 @@ Memory grows with the number of practices, not rows. On the first 100 MB of the 
 cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
 ```
 
-Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file, and product (VMP or AMP). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
+Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file (checked as of `row.year_month.last_day()` via `Directory::lookup_on`), and product (`nhs_dmd::Index::resolve_concept`, covering VMP, AMP, and historic SNOMED CT codes). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
 
 Translations: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

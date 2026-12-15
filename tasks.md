@@ -27,6 +27,7 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 ## Release process
 
+- [ ] Remote mirrors: `origin` pushes to GitHub, GitLab, and Codefloe, while `codeberg.org:nhs-rust/nhs-rust.git` fails with `Forgejo: Cannot find repository: nhs-rust/nhs-rust`. Create the repository on Codeberg or remove its `pushurl` from `.git/config`.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).
 
 ## Translations

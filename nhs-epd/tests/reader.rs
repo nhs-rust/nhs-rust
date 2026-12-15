@@ -172,3 +172,53 @@ fn scientific_notation_is_exact_or_rejected() {
         Some(Err(Error::InvalidValue { column: "NIC", .. }))
     ));
 }
+
+#[test]
+fn year_month_date_conversions_and_serde_preserve_boundaries_and_decimals() {
+    let leap_feb = YearMonth::new(2024, 2).unwrap();
+    assert_eq!(leap_feb.first_day(), Some(Date::constant(2024, 2, 1)));
+    assert_eq!(leap_feb.last_day(), Some(Date::constant(2024, 2, 29)));
+    assert!(leap_feb.contains(Date::constant(2024, 2, 29)));
+    assert!(!leap_feb.contains(Date::constant(2024, 3, 1)));
+    assert!(!leap_feb.contains(Date::constant(2025, 2, 1)));
+
+    let std_feb = YearMonth::new(2026, 2).unwrap();
+    assert_eq!(std_feb.last_day(), Some(Date::constant(2026, 2, 28)));
+
+    let sep = YearMonth::new(2026, 9).unwrap();
+    assert_eq!(sep.first_day(), Some(Date::constant(2026, 9, 1)));
+    assert_eq!(sep.last_day(), Some(Date::constant(2026, 9, 30)));
+    assert_eq!(
+        YearMonth::try_from(Date::constant(2026, 9, 15)).unwrap(),
+        sep
+    );
+
+    // Extreme and negative dates.
+    let zero = YearMonth::new(0, 1).unwrap();
+    assert_eq!(zero.first_day(), Some(Date::constant(0, 1, 1)));
+    assert_eq!(YearMonth::try_from(Date::constant(0, 1, 31)).unwrap(), zero);
+    let max_year = YearMonth::new(9999, 12).unwrap();
+    assert_eq!(max_year.last_day(), Some(Date::constant(9999, 12, 31)));
+    assert_eq!(YearMonth::new(10000, 1).unwrap().first_day(), None);
+    assert_eq!(YearMonth::new(40000, 1).unwrap().first_day(), None);
+
+    let bce = Date::constant(-1, 2, 15);
+    assert!(!std_feb.contains(bce));
+    assert!(YearMonth::try_from(bce).is_err());
+
+    // Serde round-trip for YearMonth and Row.
+    let parsed_retired: YearMonth = serde_json::from_str("\"202609\"").unwrap();
+    assert_eq!(parsed_retired, sep);
+    assert_eq!(
+        serde_json::to_string(&parsed_retired).unwrap(),
+        "\"2026-09\""
+    );
+    assert!(serde_json::from_str::<YearMonth>("\"2026-13\"").is_err());
+
+    let mut rows = Reader::new(SNOMED.as_bytes()).unwrap();
+    let row = rows.next().unwrap().unwrap();
+    let json = serde_json::to_string(&row).unwrap();
+    assert!(json.contains("\"year_month\":\"2026-09\""));
+    let decoded: Row = serde_json::from_str(&json).unwrap();
+    assert_eq!(decoded, row);
+}

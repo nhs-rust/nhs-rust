@@ -33,6 +33,7 @@
 //! assert!(matches!(ods.lookup("Y99002"), Lookup::Closed(_)));
 //! assert!(matches!(ods.lookup_on("Y99002", Date::constant(2020, 3, 31)), Lookup::Open(_)));
 //! assert!(matches!(ods.lookup("Y99999"), Lookup::Unknown));
+//! assert_eq!(ods.open_on(Date::constant(2020, 3, 31)).count(), 2);
 //! # Ok::<(), nhs_ods::Error>(())
 //! ```
 //!

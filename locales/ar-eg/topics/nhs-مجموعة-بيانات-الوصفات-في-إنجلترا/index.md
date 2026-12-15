@@ -2,7 +2,7 @@
 
 قارئ متدفق بلغة Rust لـ **مجموعة بيانات الوصفات الطبية في إنجلترا** الصادرة عن NHSBSA ‏(English Prescribing Dataset، EPD): كل بند وصفة كتبه واصفو الرعاية الأولية في NHS بإنجلترا وصُرف في المجتمع، مجمّعًا حسب الشهر والعيادة والمستحضر.
 
-كل ملف شهري هو ملف CSV يضم نحو 17 مليون صف بحجم 7 GB. يحتفظ `Reader` بصف واحد في كل مرة، لذلك لا يزداد استهلاك الذاكرة مع حجم الملف، والتكاليف قيم `Decimal` دقيقة، فتأتي المجاميع صحيحة حتى آخر بنس.
+كل ملف شهري هو ملف CSV يضم نحو 17 مليون صف بحجم 7 GB. يحتفظ `Reader` بصف واحد في كل مرة، لذلك لا يزداد استهلاك الذاكرة مع حجم الملف، والتكاليف قيم `Decimal` دقيقة، فتأتي المجاميع صحيحة حتى آخر بنس. ويدعم `Row` و`YearMonth` التسلسل عبر `serde::Serialize` و`serde::Deserialize`، كما تحوّل الدوال `YearMonth::first_day` و`YearMonth::last_day` و`YearMonth::contains` بين شهر التقرير و`Date` ‏(`jiff::civil::Date`).
 
 - الحزمة: https://crates.io/crates/nhs-epd
 - التوثيق: https://docs.rs/nhs-epd
@@ -44,6 +44,6 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
 ```
 
-استخدم إصدار dm+d بعد فك ضغطه. يجمع التقرير صافي تكلفة المكونات (NIC) والتكلفة الفعلية حسب الشهر وحالة العيادة في ملف ODS المقدَّم والمنتج (VMP أو AMP). يحتفظ بالصفوف التي لا يجد لها تطابقًا ويصنّفها ضمن `unknown`، ويستخدم رمز المستحضر في BNF عند غياب رمز SNOMED.
+استخدم إصدار dm+d بعد فك ضغطه. يجمع التقرير صافي تكلفة المكونات (NIC) والتكلفة الفعلية حسب الشهر وحالة العيادة في ملف ODS المقدَّم (بالتحقق في تاريخ `row.year_month.last_day()` عبر `Directory::lookup_on`) والمنتج (عبر `nhs_dmd::Index::resolve_concept` ليشمل VMP وAMP ورموز SNOMED CT التاريخية). يحتفظ بالصفوف التي لا يجد لها تطابقًا ويصنّفها ضمن `unknown`، ويستخدم رمز المستحضر في BNF عند غياب رمز SNOMED.
 
 الترجمات: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

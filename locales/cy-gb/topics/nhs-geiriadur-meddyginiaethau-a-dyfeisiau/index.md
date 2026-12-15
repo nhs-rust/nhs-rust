@@ -32,7 +32,7 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-Mae `Release::from_dir` yn adnabod pob ffeil XML yn ôl ei helfen wraidd, nid yn ôl enw'r ffeil. Gallwch hefyd ddosrannu un ffeil gyda `nhs_dmd::from_str` neu `nhs_dmd::from_reader`.
+Mae `Release::from_dir` yn adnabod pob ffeil XML yn ôl ei helfen wraidd, nid yn ôl enw'r ffeil. Galwch `release.index()` i adeiladu `Index` ar gyfer chwiliadau O(1) yn ôl dynodydd wedi'i deipio, cod SNOMED CT `u64` (gan gynnwys codau hanesyddol o `V*IDPREV` a `HISTORY`), cod bar GTIN (`ampps_by_gtin` a `ampps_by_gtin_on`), neu god BNF atodol (`bnf_for_vmp` a `vmps_by_bnf`). Gallwch hefyd ddosrannu un ffeil gyda `nhs_dmd::from_str` neu `nhs_dmd::from_reader`.
 
 ## Trwydded data
 

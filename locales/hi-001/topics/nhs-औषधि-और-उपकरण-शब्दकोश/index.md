@@ -32,7 +32,7 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-`Release::from_dir` हर XML फ़ाइल को उसके नाम से नहीं, बल्कि उसके रूट एलिमेंट से पहचानता है। आप `nhs_dmd::from_str` या `nhs_dmd::from_reader` से किसी एक फ़ाइल को भी पार्स कर सकते हैं।
+`Release::from_dir` हर XML फ़ाइल को उसके नाम से नहीं, बल्कि उसके रूट एलिमेंट से पहचानता है। टाइप की गई ID, SNOMED CT `u64` (`V*IDPREV` और पूरक `HISTORY` की ऐतिहासिक ID सहित), GTIN बारकोड (`ampps_by_gtin` और `ampps_by_gtin_on`) या पूरक BNF कोड (`bnf_for_vmp` और `vmps_by_bnf`) से O(1) खोज के लिए `release.index()` से `Index` बनाएँ। आप `nhs_dmd::from_str` या `nhs_dmd::from_reader` से किसी एक फ़ाइल को भी पार्स कर सकते हैं।
 
 ## डेटा लाइसेंस
 

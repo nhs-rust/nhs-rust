@@ -9,17 +9,17 @@ Pick the crate by the question:
 
 | Question | Crate | Start with |
 |---|---|---|
-| Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` |
-| What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)` |
+| Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` or `lookup_on(code, date)` |
+| What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)`, then `.index().resolve_concept(id)` |
 | How do I download the latest dm+d? | `nhs-trud` | `Client::new(key).latest_release(24)`, then `download_and_unzip(&release, dir)` |
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
 
 ## Typical pipeline
 
 1. `nhs-trud`: download and unzip the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked, `download_and_unzip` extracts nested archives too, and the optional `pgp` feature verifies the checksum file's detached PGP signature.
-2. `nhs-dmd`: parse the extracted XML files with `Release::from_dir`.
+2. `nhs-dmd`: parse the extracted XML files with `Release::from_dir`, and build an $O(1)$ lookup index with `release.index()` (for current/historic SNOMED CT codes, GTIN barcodes, and BNF codes).
 3. Download `epraccur.csv` from NHS England Digital; `nhs-ods` loads it.
-4. Stream an EPD month with `nhs-epd`; join `Row::practice_ods_code()` to the ODS `Directory` and `Row::snomed_code` to dm+d.
+4. Stream an EPD month with `nhs-epd`; check practice status as of `row.year_month.last_day()` via `directory.lookup_on(code, day)` and resolve `row.snomed_code` via `index.resolve_concept(id)`.
 
 ## Things to know
 

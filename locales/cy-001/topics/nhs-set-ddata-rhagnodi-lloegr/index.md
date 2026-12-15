@@ -2,7 +2,7 @@
 
 Darllenydd Rust ffrydio ar gyfer **Set Ddata Rhagnodi Lloegr** NHSBSA (English Prescribing Dataset, EPD): pob eitem bresgripsiwn a ysgrifennwyd gan ragnodwyr gofal sylfaenol y GIG yn Lloegr ac a weinyddwyd yn y gymuned, wedi'i chrynhoi fesul mis, practis, a chyflwyniad.
 
-Mae pob ffeil fisol yn CSV o tua 17 miliwn o resi a 7 GB. Mae `Reader` yn dal un rhes ar y tro, felly nid yw'r defnydd o'r cof yn tyfu gyda'r ffeil, ac mae'r costau'n werthoedd `Decimal` union, felly mae'r cyfansymiau'n gywir i'r geiniog.
+Mae pob ffeil fisol yn CSV o tua 17 miliwn o resi a 7 GB. Mae `Reader` yn dal un rhes ar y tro, felly nid yw'r defnydd o'r cof yn tyfu gyda'r ffeil, ac mae'r costau'n werthoedd `Decimal` union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae `Row` a `YearMonth` yn gweithredu `serde::Serialize` a `serde::Deserialize`, ac mae `YearMonth::first_day`, `YearMonth::last_day`, a `YearMonth::contains` yn trosi i ac o `Date` (`jiff::civil::Date`).
 
 - Crate: https://crates.io/crates/nhs-epd
 - Dogfennaeth: https://docs.rs/nhs-epd
@@ -44,6 +44,6 @@ Mae'r cof yn tyfu gyda nifer y practisau, nid nifer y rhesi. Ar 100 MB cyntaf ff
 cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
 ```
 
-Defnyddiwch ffeiliau dm+d wedi’u dadsipio. Mae’r adroddiad yn adio’r NIC a’r gost wirioneddol yn ôl mis, statws y practis yn y ffeil ODS a ddarparwyd a’r cynnyrch (VMP neu AMP). Mae’n cadw rhesi heb gyfatebiaeth fel `unknown` ac yn defnyddio cod cyflwyniad BNF pan fo’r cod SNOMED ar goll.
+Defnyddiwch ffeiliau dm+d wedi’u dadsipio. Mae’r adroddiad yn adio’r NIC a’r gost wirioneddol yn ôl mis, statws y practis yn y ffeil ODS a ddarparwyd (wedi'i wirio ar `row.year_month.last_day()` drwy `Directory::lookup_on`), a’r cynnyrch (`nhs_dmd::Index::resolve_concept`, yn cynnwys VMP, AMP, a chodau SNOMED CT hanesyddol). Mae’n cadw rhesi heb gyfatebiaeth fel `unknown` ac yn defnyddio cod cyflwyniad BNF pan fo’r cod SNOMED ar goll.
 
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

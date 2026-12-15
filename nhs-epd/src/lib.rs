@@ -6,7 +6,9 @@
 //!
 //! [`Reader`] reads one row at a time, so memory use does not grow with the
 //! file. Costs and quantities are exact [`Decimal`]s, so totals add up to the
-//! penny.
+//! penny. [`YearMonth`] and [`Row`] implement `serde::Serialize` and
+//! `serde::Deserialize`, and [`YearMonth::first_day`], [`YearMonth::last_day`],
+//! and [`YearMonth::contains`] convert to and from [`Date`] (`jiff::civil::Date`).
 //!
 //! ## Example: total net ingredient cost by practice
 //!
@@ -43,6 +45,9 @@ mod error;
 mod reader;
 mod row;
 mod year_month;
+
+/// A calendar date for month-boundary conversions and ODS date lookups.
+pub type Date = jiff::civil::Date;
 
 pub use error::Error;
 pub use nhs_ods::OdsCode;
