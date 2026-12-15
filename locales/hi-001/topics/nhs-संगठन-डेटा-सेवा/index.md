@@ -16,11 +16,13 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 | GP प्रैक्टिस | `epraccur.csv` | `read_gp_practices` |
 | NHS ट्रस्ट | `etr.csv` | `read_nhs_trusts` |
 | वेल्स के स्थानीय स्वास्थ्य बोर्ड | `wlhb.csv` | `read_local_health_boards` |
+| Sub-ICB स्थान | `eccg.csv` | `read_sub_icb_locations` |
+| NHS England क्षेत्र | `eauth.csv` | `read_nhs_england_regions` |
 
 ## उपयोग
 
 ```rust
-use nhs_ods::{Directory, Lookup, read_gp_practices};
+use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 
 let mut ods = Directory::new();
 ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
@@ -29,9 +31,10 @@ match ods.lookup("A81001") {
     Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
     Lookup::Unknown => println!("?"),
 }
+let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-`lookup` कोड के आसपास की खाली जगह हटाता है और उसे बड़े अक्षरों में बदलता है। किसी संगठन को बंद माना जाता है अगर उसकी बंद होने की तारीख है, या (GP प्रैक्टिस के लिए) स्थिति कोड `C` है। जो स्ट्रिंग मान्य ODS कोड नहीं है, वह `Unknown` होती है।
+`lookup` कोड के आसपास की खाली जगह हटाता है और उसे बड़े अक्षरों में बदलता है। किसी संगठन को बंद माना जाता है अगर उसकी बंद होने की तारीख है, या (GP प्रैक्टिस के लिए) स्थिति कोड `C` है। `lookup_on(code, date)` खुलने और बंद होने की तारीखों को शामिल करते हुए किसी दी गई तारीख़ पर स्थिति बताता है। जो स्ट्रिंग मान्य ODS कोड नहीं है, वह `Unknown` होती है। ODS निर्यात NHS England Digital द्वारा ओपन गवर्नमेंट लाइसेंस v3.0 के तहत प्रकाशित किए जाते हैं।
 
 ## परीक्षण
 

@@ -12,7 +12,7 @@ Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly m
 
 Y sefydliadau y tu ôl i'r data:
 
-- **Yr Adran Iechyd a Gofal Cymdeithasol (DHSC)**: adran y llywodraeth sy'n gyfrifol am y GIG yn Lloegr. Ym mis Mawrth 2025 cyhoeddodd y llywodraeth y byddai NHS England yn cael ei uno â'r DHSC.
+- **Yr Adran Iechyd a Gofal Cymdeithasol (DHSC)**: adran y llywodraeth sy'n gyfrifol am y GIG yn Lloegr. Ym mis Mawrth 2025 cyhoeddodd y llywodraeth y byddai NHS England yn cael ei uno â'r DHSC, gyda'r bwriad o gwblhau hynny yn 2027.
 - **NHS England**: yn rhedeg y GIG yn Lloegr o ddydd i ddydd, ac yn gosod ei safonau data.
 - **NHS England Digital** (NHS Digital gynt): yn cyhoeddi'r Gwasanaeth Data Sefydliadau (ODS) ac yn rhedeg TRUD, y gwasanaeth sy'n dosbarthu terminolegau'r GIG.
 - **Awdurdod Gwasanaethau Busnes y GIG (NHSBSA)**: yn talu fferyllfeydd am y presgripsiynau y maent yn eu gweinyddu, yn cynnal y Geiriadur Meddyginiaethau a Dyfeisiau (dm+d), ac yn cyhoeddi data rhagnodi fel Set Ddata Rhagnodi Lloegr.
@@ -33,7 +33,7 @@ Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`. De
 
 Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddyg teulu god fel `A81001`, ac mae gan ymddiriedolaeth GIG god fel `RJ1`. Mae setiau data eraill y GIG yn enwi sefydliadau drwy'r codau hyn yn unig, felly i droi cod yn enw, math, a statws agored neu ar gau, mae angen ODS arnoch.
 
-Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys. Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
+Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (neu mae `lookup_on` yn gwirio ar ddyddiad penodol). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
 
 ### [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): pa feddyginiaeth yw hon?
 
@@ -45,7 +45,7 @@ Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipi
 
 **TRUD** (Technology Reference Update Distribution) yw'r ffordd y mae NHS England Digital yn dosbarthu terminolegau fel dm+d ac Argraffiad DU SNOMED CT. Mae angen cyfrif TRUD arnoch, tanysgrifiad i bob eitem (gan dderbyn ei thrwydded), ac allwedd API.
 
-Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, ac yn gwirio ei faint a'i swm gwirio SHA-256 cyn cadw'r ffeil. Mae'n gydymaith i `nhs-dmd`: lawrlwythwch archif dm+d gyda `nhs-trud`, dadsipiwch hi, yna dosrannwch hi gyda `nhs-dmd`.
+Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, yn gwirio ei faint a'i swm gwirio SHA-256 cyn cadw'r ffeil, yn gallu gwirio llofnod PGP y ffeil swm gwirio (drwy'r nodwedd ddewisol `pgp`), a gall ddadsipio'r archif (`download_and_unzip`, drwy'r nodwedd ddiofyn `unzip`). Mae'n gydymaith i `nhs-dmd`: lawrlwythwch a dadsipiwch archif dm+d gyda `nhs-trud`, yna dosrannwch hi gyda `nhs-dmd`.
 
 ### [nhs-epd](topics/nhs-set-ddata-rhagnodi-lloegr/): beth a ragnodwyd, ble, ac am ba gost?
 
@@ -57,7 +57,7 @@ Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn 
 
 Cod yn unig sydd yn y crates hyn. Lawrlwythwch y data gan ei gyhoeddwyr:
 
-- Allforion ODS: NHS England Digital
+- Allforion ODS: NHS England Digital, o dan y Drwydded Llywodraeth Agored v3.0
 - dm+d: NHS TRUD, o dan ei thrwydded
 - EPD: Porth Data Agored NHSBSA, o dan y Drwydded Llywodraeth Agored v3.0
 

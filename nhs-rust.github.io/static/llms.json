@@ -18,12 +18,15 @@
       "name": "nhs-ods",
       "path": "nhs-ods",
       "docs": "https://docs.rs/nhs-ods",
-      "summary": "Offline ODS lookup for GP practices, NHS trusts, and Welsh local health boards.",
+      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, and Welsh local health boards.",
       "entry_points": [
         "read_gp_practices",
         "read_nhs_trusts",
         "read_local_health_boards",
-        "Directory::lookup"
+        "read_sub_icb_locations",
+        "read_nhs_england_regions",
+        "Directory::lookup",
+        "Directory::lookup_on"
       ]
     },
     {
@@ -40,11 +43,16 @@
       "name": "nhs-trud",
       "path": "nhs-trud",
       "docs": "https://docs.rs/nhs-trud",
-      "summary": "TRUD API client: list releases, download, verify SHA-256.",
+      "summary": "TRUD API client: list releases, download, verify SHA-256, optional PGP verification, and unzip archives.",
       "entry_points": [
         "Client::new",
         "Client::latest_release",
         "Client::download",
+        "Client::download_and_unzip",
+        "Client::verify_checksum_signature",
+        "Client::verify_checksum_signature_with_key",
+        "unzip",
+        "verify_pgp_signature",
         "parse_releases"
       ]
     },

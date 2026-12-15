@@ -12,7 +12,7 @@
 
 数据背后的机构：
 
-- **卫生和社会保障部（DHSC）**：负责英格兰 NHS 的政府部门。2025 年 3 月，政府宣布 NHS England 将并入 DHSC。
+- **卫生和社会保障部（DHSC）**：负责英格兰 NHS 的政府部门。2025 年 3 月，政府宣布 NHS England 将并入 DHSC，计划于 2027 年完成。
 - **NHS England**：负责英格兰 NHS 的日常运营，并制定其数据标准。
 - **NHS England Digital**（原 NHS Digital）：发布机构数据服务（ODS），并运营分发 NHS 术语的服务 TRUD。
 - **NHS 商业服务管理局（NHSBSA）**：向药房支付其配发处方的费用，维护药品与器械字典（dm+d），并发布英格兰处方数据集等处方数据。
@@ -33,7 +33,7 @@
 
 每个 NHS 机构都有一个 **ODS 代码**：例如，全科诊所的代码形如 `A81001`，NHS 信托的代码形如 `RJ1`。其他 NHS 数据集只用这些代码来指代机构，因此要把代码转换为名称、类型以及开业或关闭状态，就需要 ODS。
 
-`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知。它可以离线工作。导出文件可从 NHS England Digital 下载。
+`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（或用 `lookup_on` 按指定日期查询）。它可以离线工作。导出文件可从 NHS England Digital 下载。
 
 ### [nhs-dmd](topics/nhs-药品与器械字典/)：这是什么药品？
 
@@ -45,7 +45,7 @@
 
 **TRUD**（Technology Reference Update Distribution，技术参考更新分发）是 NHS England Digital 分发 dm+d、SNOMED CT 英国版等术语的服务。你需要一个 TRUD 账户、对每个条目的订阅（并接受其许可）以及一个 API 密钥。
 
-`nhs-trud` 列出某个条目的发布版本、下载其中一个，并在保留文件之前校验其大小和 SHA-256 校验和。它是 `nhs-dmd` 的配套工具：用 `nhs-trud` 获取 dm+d 压缩包，解压后再用 `nhs-dmd` 解析。
+`nhs-trud` 列出某个条目的发布版本、下载其中一个、在保留文件之前校验其大小和 SHA-256 校验和，并可通过可选的 `pgp` 功能校验校验和文件的 PGP 签名，以及自动解压压缩包（通过默认启用的 `unzip` 功能提供 `download_and_unzip`）。它是 `nhs-dmd` 的配套工具：用 `nhs-trud` 获取并解压 dm+d 压缩包，再用 `nhs-dmd` 解析。
 
 ### [nhs-epd](topics/nhs-英格兰处方数据集/)：开了什么药、在哪里开、花费多少？
 
@@ -57,7 +57,7 @@
 
 这些 crate 只包含代码。请从发布方下载数据：
 
-- ODS 导出文件：NHS England Digital
+- ODS 导出文件：NHS England Digital，遵循开放政府许可 v3.0
 - dm+d：NHS TRUD，遵循其许可
 - EPD：NHSBSA 开放数据门户，遵循开放政府许可 v3.0
 

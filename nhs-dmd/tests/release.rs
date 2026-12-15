@@ -213,3 +213,22 @@ fn required_files_alone_form_a_release() {
     assert!(release.trade_family.is_none());
     assert!(release.vtm_ingredient.is_none());
 }
+
+#[test]
+fn ignores_macos_resource_fork_xml_files() {
+    let dir = tempfile::tempdir().unwrap();
+    for entry in std::fs::read_dir("tests/fixtures/release").unwrap() {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        if path.is_file() {
+            std::fs::copy(&path, dir.path().join(entry.file_name())).unwrap();
+        }
+    }
+    let macosx = dir.path().join("__MACOSX");
+    std::fs::create_dir(&macosx).unwrap();
+    let junk = b"\x00\x05\x16\x07<broken\xff";
+    std::fs::write(macosx.join("._f_vtm2_3011226.xml"), junk).unwrap();
+    std::fs::write(macosx.join("f_vtm2_3011226.xml"), junk).unwrap();
+    std::fs::write(dir.path().join("._f_lookup2_3011226.xml"), junk).unwrap();
+    assert!(Release::from_dir(dir.path()).is_ok());
+}

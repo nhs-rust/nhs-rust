@@ -31,7 +31,9 @@ fn reads_trusts_and_health_boards_into_one_directory() {
     ods.extend(read_gp_practices(fixture("epraccur.csv")).unwrap());
     ods.extend(read_nhs_trusts(fixture("etr.csv")).unwrap());
     ods.extend(read_local_health_boards(fixture("wlhb.csv")).unwrap());
-    assert_eq!(ods.len(), 6);
+    ods.extend(read_sub_icb_locations(fixture("eccg.csv")).unwrap());
+    ods.extend(read_nhs_england_regions(fixture("eauth.csv")).unwrap());
+    assert_eq!(ods.len(), 9);
 
     let trust = ods.lookup("rzz").organisation().unwrap();
     assert_eq!(trust.kind, OrganisationKind::NhsTrust);
@@ -44,6 +46,21 @@ fn reads_trusts_and_health_boards_into_one_directory() {
     assert_eq!(
         board.organisation().unwrap().kind.to_string(),
         "local health board"
+    );
+
+    let sub_icb = ods.lookup("99z");
+    assert!(sub_icb.is_open());
+    assert_eq!(
+        sub_icb.organisation().unwrap().kind,
+        OrganisationKind::SubIcbLocation
+    );
+    assert!(ods.lookup("99Y").is_closed());
+
+    let region = ods.lookup("y99");
+    assert!(region.is_open());
+    assert_eq!(
+        region.organisation().unwrap().kind,
+        OrganisationKind::NhsEnglandRegion
     );
 }
 
@@ -134,10 +151,62 @@ fn directory_replaces_an_organisation_with_the_same_code() {
 fn kind_names_and_practice_status_codes() {
     assert_eq!(OrganisationKind::GpPractice.name(), "GP practice");
     assert_eq!(OrganisationKind::NhsTrust.name(), "NHS trust");
+    assert_eq!(
+        OrganisationKind::LocalHealthBoard.name(),
+        "local health board"
+    );
+    assert_eq!(OrganisationKind::SubIcbLocation.name(), "Sub-ICB location");
+    assert_eq!(
+        OrganisationKind::NhsEnglandRegion.name(),
+        "NHS England region"
+    );
     assert_eq!(Status::from_code(""), None);
     assert_eq!(Status::from_code("D"), Some(Status::Dormant));
     assert_eq!(Status::from_code("P"), Some(Status::Proposed));
     assert_eq!(Status::from_code("Z"), Some(Status::Other("Z".to_owned())));
+}
+
+#[test]
+fn date_relative_lookups_respect_inclusive_open_and_close_dates() {
+    let mut ods = Directory::new();
+    ods.extend(read_gp_practices(fixture("epraccur.csv")).unwrap());
+    // Y99002: open 1974-04-01, close 2020-03-31, status C.
+    assert!(
+        ods.lookup_on("Y99002", Date::constant(1974, 3, 31))
+            .is_closed()
+    );
+    assert!(
+        ods.lookup_on("Y99002", Date::constant(1974, 4, 1))
+            .is_open()
+    );
+    assert!(
+        ods.lookup_on("Y99002", Date::constant(2019, 12, 1))
+            .is_open()
+    );
+    assert!(
+        ods.lookup_on("Y99002", Date::constant(2020, 3, 31))
+            .is_open()
+    );
+    assert!(
+        ods.lookup_on("Y99002", Date::constant(2020, 4, 1))
+            .is_closed()
+    );
+    assert!(
+        ods.lookup_on("MISSING", Date::constant(2020, 3, 31))
+            .is_unknown()
+    );
+    assert!(
+        ods.lookup_on("bad-code", Date::constant(2020, 3, 31))
+            .is_unknown()
+    );
+
+    let mut org = ods.lookup("Y99001").organisation().unwrap().clone();
+    assert!(org.is_open_on(Date::constant(2025, 1, 1)));
+    assert!(!org.is_closed_on(Date::constant(2025, 1, 1)));
+    org.close_date = None;
+    org.status = Some(Status::Closed);
+    assert!(!org.is_open_on(Date::constant(2025, 1, 1)));
+    assert!(org.is_closed_on(Date::constant(2025, 1, 1)));
 }
 
 #[test]

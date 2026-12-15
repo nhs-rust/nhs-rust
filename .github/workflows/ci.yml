@@ -38,13 +38,16 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy (warnings are errors)
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --workspace --all-features
+
+      - name: Check nhs-trud without default features
+        run: cargo test -p nhs-trud --lib --no-default-features && cargo check -p nhs-trud --all-targets --no-default-features
 
       - name: Docs (warnings are errors)
-        run: cargo doc --workspace --no-deps
+        run: cargo doc --workspace --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
 

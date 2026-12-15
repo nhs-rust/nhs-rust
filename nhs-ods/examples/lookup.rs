@@ -2,10 +2,13 @@
 //!
 //!     cargo run -p nhs-ods --example lookup -- DIR CODE...
 //!
-//! DIR holds any of epraccur.csv, etr.csv, and wlhb.csv, unzipped from the ODS
-//! CSV downloads.
+//! DIR holds any of epraccur.csv, etr.csv, wlhb.csv, eccg.csv, and eauth.csv,
+//! unzipped from the ODS CSV downloads.
 
-use nhs_ods::{Directory, Lookup, read_gp_practices, read_local_health_boards, read_nhs_trusts};
+use nhs_ods::{
+    Directory, Lookup, read_gp_practices, read_local_health_boards, read_nhs_england_regions,
+    read_nhs_trusts, read_sub_icb_locations,
+};
 use std::path::Path;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -17,6 +20,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("epraccur.csv", read_gp_practices as fn(std::fs::File) -> _),
         ("etr.csv", read_nhs_trusts),
         ("wlhb.csv", read_local_health_boards),
+        ("eccg.csv", read_sub_icb_locations),
+        ("eauth.csv", read_nhs_england_regions),
     ] {
         let path = dir.join(file);
         if path.is_file() {

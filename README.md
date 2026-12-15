@@ -11,7 +11,7 @@ The UK has no single NHS. Health is devolved, so each UK nation runs its own hea
 
 The organisations behind the data:
 
-- **Department of Health and Social Care (DHSC)**: the government department responsible for the NHS in England. In March 2025 the government announced that NHS England would be merged into DHSC.
+- **Department of Health and Social Care (DHSC)**: the government department responsible for the NHS in England. In March 2025 the government announced that NHS England would be merged into DHSC, with completion planned for 2027.
 - **NHS England**: runs the NHS in England day to day, and sets its data standards.
 - **NHS England Digital** (formerly NHS Digital): publishes the Organisation Data Service (ODS) and runs TRUD, the service that distributes NHS terminologies.
 - **NHS Business Services Authority (NHSBSA)**: pays pharmacies for the prescriptions they dispense, maintains the Dictionary of Medicines and Devices (dm+d), and publishes prescribing data such as the English Prescribing Dataset.
@@ -29,9 +29,9 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | Crate | Purpose |
 |---|---|
 | [`nhs`](https://crates.io/crates/nhs) | Umbrella crate. Re-exports `nhs-ods` as `nhs::ods`. |
-| [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts and Welsh local health boards by ODS code. |
+| [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts, Sub-ICB locations, NHS England regions, and Welsh local health boards by ODS code. |
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
-| [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, and verify its SHA-256 checksum. |
+| [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
 
 ### nhs
@@ -42,7 +42,7 @@ The umbrella crate. Today it re-exports one crate, `nhs-ods`, as `nhs::ods`. Use
 
 Every NHS organisation has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organisations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
 
-`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown. It works offline. Download the exports from NHS England Digital.
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (or `lookup_on` checks as of a given date). It works offline. Download the exports from NHS England Digital.
 
 ### nhs-dmd: what is this medicine?
 
@@ -54,7 +54,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 **TRUD** (Technology Reference Update Distribution) is how NHS England Digital distributes terminologies such as dm+d and SNOMED CT UK Edition. You need a TRUD account, a subscription to each item (accepting its licence), and an API key.
 
-`nhs-trud` lists an item's releases, downloads one, and verifies its size and SHA-256 checksum before keeping the file. It is the companion to `nhs-dmd`: fetch the dm+d archive with `nhs-trud`, unzip it, then parse it with `nhs-dmd`.
+`nhs-trud` lists an item's releases, downloads one, verifies its size and SHA-256 checksum before keeping the file, can verify the checksum file's PGP signature (via the optional `pgp` feature), and can unzip the archive (via the default `unzip` feature, including `download_and_unzip`). It is the companion to `nhs-dmd`: fetch and unzip the dm+d archive with `nhs-trud`, then parse it with `nhs-dmd`.
 
 ### nhs-epd: what was prescribed, where, and at what cost?
 
@@ -66,7 +66,7 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 This repository contains code only. Download the data from its publishers:
 
-- ODS exports: NHS England Digital
+- ODS exports: NHS England Digital, under the Open Government Licence v3.0
 - dm+d: NHS TRUD, under its licence
 - EPD: the NHSBSA Open Data Portal, under the Open Government Licence v3.0
 

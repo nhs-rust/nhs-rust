@@ -20,10 +20,10 @@ use nhs_trud::{Client, items};
 
 let client = Client::new(std::env::var("TRUD_API_KEY")?);
 let latest = client.latest_release(items::DMD)?;
-let path = client.download(&latest, "downloads")?;
+let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-تكتب الدالة `download` الملف باسم `<name>.part` ولا تعيد تسميته إلا بعد تطابق الحجم وقيمة SHA-256 مع بيانات الإصدار، لذلك لا يترك التنزيل الفاشل أي ملف بالاسم النهائي. وإذا كان هناك ملف تم التحقق منه مسبقًا، فلا يُنزَّل مرة أخرى.
+تكتب الدالة `download` الملف باسم `<name>.part` ولا تعيد تسميته إلا بعد تطابق الحجم وقيمة SHA-256 مع بيانات الإصدار، لذلك لا يترك التنزيل الفاشل أي ملف بالاسم النهائي. وإذا كان هناك ملف تم التحقق منه مسبقًا، فلا يُنزَّل مرة أخرى. ومع تفعيل الميزة الافتراضية `unzip`، تفك `download_and_unzip` و`nhs_trud::unzip` ضغط الأرشيف (بما في ذلك ملفات `.zip` المتداخلة في المستوى الأعلى) مع رفض مسارات الاجتياز والروابط الرمزية.
 
 ## مثال
 
@@ -44,9 +44,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 
 مفتاح API جزء من كل عنوان URL في TRUD. تُخفي هذه الحزمة المفتاح في مخرجات `Debug` وفي رسائل الخطأ.
 
-## غير مشمول
+## التحقق من توقيع PGP
 
-- التحقق من توقيع PGP لملف مجموع التحقق.
-- فك ضغط الأرشيفات.
+فعّل ميزة Cargo الاختيارية `pgp` للتحقق من توقيع PGP المنفصل على ملف مجموع التحقق للإصدار (`verify_checksum_signature` و`verify_checksum_signature_with_key` و`verify_pgp_signature`). ويُغني تثبيت المفتاح العام لـ TRUD خارجيًا عن الثقة في `publicKeyFileUrl` الوارد في استجابة HTTP نفسها.
 
 الترجمات: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

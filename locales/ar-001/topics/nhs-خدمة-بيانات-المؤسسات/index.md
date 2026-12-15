@@ -16,11 +16,13 @@
 | عيادات الأطباء العامين | `epraccur.csv` | `read_gp_practices` |
 | صناديق NHS ‏(NHS trusts) | `etr.csv` | `read_nhs_trusts` |
 | مجالس الصحة المحلية في ويلز | `wlhb.csv` | `read_local_health_boards` |
+| مواقع Sub-ICB | `eccg.csv` | `read_sub_icb_locations` |
+| مناطق NHS England | `eauth.csv` | `read_nhs_england_regions` |
 
 ## الاستخدام
 
 ```rust
-use nhs_ods::{Directory, Lookup, read_gp_practices};
+use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 
 let mut ods = Directory::new();
 ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
@@ -29,9 +31,10 @@ match ods.lookup("A81001") {
     Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
     Lookup::Unknown => println!("?"),
 }
+let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-تزيل الدالة `lookup` المسافات من طرفي الرمز وتحوّله إلى أحرف كبيرة. تُعدّ المؤسسة مغلقة إذا كان لها تاريخ إغلاق، أو (بالنسبة إلى عيادات الأطباء العامين) إذا كان رمز حالتها `C`. والنص الذي ليس رمز ODS صالحًا يُعدّ `Unknown`.
+تزيل الدالة `lookup` المسافات من طرفي الرمز وتحوّله إلى أحرف كبيرة. تُعدّ المؤسسة مغلقة إذا كان لها تاريخ إغلاق، أو (بالنسبة إلى عيادات الأطباء العامين) إذا كان رمز حالتها `C`. وتتعامل `lookup_on(code, date)` مع تاريخي الافتتاح والإغلاق بوصفهما تاريخين شاملين. والنص الذي ليس رمز ODS صالحًا يُعدّ `Unknown`. وتنشر NHS England Digital ملفات ODS بموجب رخصة الحكومة المفتوحة v3.0.
 
 ## الاختبارات
 

@@ -119,6 +119,126 @@ impl Client {
         }
     }
 
+    /// Download a release's archive into `dir`, verify its size and SHA-256, and
+    /// extract it into a subdirectory of `dir`.
+    ///
+    /// Nested `.zip` files (such as dm+d's GTIN sub-archive) are also extracted
+    /// one level deep, so the returned directory can be passed straight to
+    /// `nhs_dmd::Release::from_dir`.
+    #[cfg(feature = "unzip")]
+    pub fn download_and_unzip(
+        &self,
+        release: &Release,
+        dir: impl AsRef<Path>,
+    ) -> Result<PathBuf, Error> {
+        let dir = dir.as_ref();
+        let archive = self.download(release, dir)?;
+        let name = release.safe_file_name()?;
+        let path = Path::new(name);
+        let subdir = match path
+            .extension()
+            .and(path.file_stem())
+            .and_then(|s| s.to_str())
+        {
+            Some(stem) => stem.to_owned(),
+            None => format!("{name}_extracted"),
+        };
+        crate::unzip(&archive, dir.join(subdir))
+    }
+
+    /// Download a release's checksum file, detached PGP signature, and public key
+    /// from the release metadata URLs, verify the signature, and return the
+    /// verified checksum file bytes.
+    ///
+    /// For stronger authenticity, pin the TRUD public key out-of-band and call
+    /// [`Client::verify_checksum_signature_with_key`] instead.
+    #[cfg(feature = "pgp")]
+    pub fn verify_checksum_signature(&self, release: &Release) -> Result<Vec<u8>, Error> {
+        let key_url = release
+            .public_key_file_url
+            .as_deref()
+            .ok_or(Error::MissingMetadata("publicKeyFileUrl"))?;
+        let key_label = release
+            .public_key_file_name
+            .as_deref()
+            .unwrap_or("publicKeyFileUrl");
+        let public_key =
+            self.fetch_bytes(key_url, key_label, release.public_key_file_size_bytes)?;
+        self.verify_checksum_signature_with_key(release, &public_key)
+    }
+
+    /// Download a release's checksum file and detached PGP signature, verify the
+    /// signature against a caller-supplied `public_key` (armored or binary),
+    /// and return the verified checksum file bytes.
+    #[cfg(feature = "pgp")]
+    pub fn verify_checksum_signature_with_key(
+        &self,
+        release: &Release,
+        public_key: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        let checksum_url = release
+            .checksum_file_url
+            .as_deref()
+            .ok_or(Error::MissingMetadata("checksumFileUrl"))?;
+        let sig_url = release
+            .signature_file_url
+            .as_deref()
+            .ok_or(Error::MissingMetadata("signatureFileUrl"))?;
+        let checksum_label = release
+            .checksum_file_name
+            .as_deref()
+            .unwrap_or("checksumFileUrl");
+        let sig_label = release
+            .signature_file_name
+            .as_deref()
+            .unwrap_or("signatureFileUrl");
+        let checksum = self.fetch_bytes(
+            checksum_url,
+            checksum_label,
+            release.checksum_file_size_bytes,
+        )?;
+        let signature = self.fetch_bytes(sig_url, sig_label, release.signature_file_size_bytes)?;
+        crate::verify_pgp_signature(&checksum, &signature, public_key)?;
+        Ok(checksum)
+    }
+
+    #[cfg(feature = "pgp")]
+    fn fetch_bytes(
+        &self,
+        url: &str,
+        file_label: &str,
+        expected_size: Option<u64>,
+    ) -> Result<Vec<u8>, Error> {
+        let mut response = self
+            .agent
+            .get(url)
+            .call()
+            .map_err(|e| Error::Http(self.redact(&e.to_string())))?;
+        let status = response.status().as_u16();
+        if !(200..300).contains(&status) {
+            return Err(Error::Download {
+                status,
+                url: self.redact(url),
+            });
+        }
+        let mut bytes = Vec::new();
+        response
+            .body_mut()
+            .as_reader()
+            .read_to_end(&mut bytes)
+            .map_err(|e| Error::Http(self.redact(&e.to_string())))?;
+        if let Some(expected) = expected_size
+            && bytes.len() as u64 != expected
+        {
+            return Err(Error::SizeMismatch {
+                file: file_label.to_owned(),
+                expected,
+                actual: bytes.len() as u64,
+            });
+        }
+        Ok(bytes)
+    }
+
     fn download_to(&self, release: &Release, part: &Path) -> Result<(), Error> {
         let url = &release.archive_file_url;
         let mut response = self

@@ -11,11 +11,13 @@
 //! | GP practices | `epraccur.csv` | [`read_gp_practices`] | [`OrganisationKind::GpPractice`] |
 //! | NHS trusts | `etr.csv` | [`read_nhs_trusts`] | [`OrganisationKind::NhsTrust`] |
 //! | Local health boards (Wales) | `wlhb.csv` | [`read_local_health_boards`] | [`OrganisationKind::LocalHealthBoard`] |
+//! | Sub-ICB locations | `eccg.csv` | [`read_sub_icb_locations`] | [`OrganisationKind::SubIcbLocation`] |
+//! | NHS England regions | `eauth.csv` | [`read_nhs_england_regions`] | [`OrganisationKind::NhsEnglandRegion`] |
 //!
 //! ## Example
 //!
 //! ```
-//! use nhs_ods::{Directory, Lookup, read_gp_practices};
+//! use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 //!
 //! let csv = "\
 //! Y99001,EXAMPLE SURGERY,Y56,QWE,1 HIGH STREET,,TOWN,,,AB1 2CD,19740401,,A,B,99A,20130401,,01234 567890,,,,0,,Y99,,4,
@@ -29,9 +31,15 @@
 //!     other => panic!("{other:?}"),
 //! }
 //! assert!(matches!(ods.lookup("Y99002"), Lookup::Closed(_)));
+//! assert!(matches!(ods.lookup_on("Y99002", Date::constant(2020, 3, 31)), Lookup::Open(_)));
 //! assert!(matches!(ods.lookup("Y99999"), Lookup::Unknown));
 //! # Ok::<(), nhs_ods::Error>(())
 //! ```
+//!
+//! ## Licensing of the data
+//!
+//! This crate contains no ODS data. NHS England Digital publishes the ODS CSV
+//! exports under the Open Government Licence v3.0.
 
 mod code;
 mod directory;
@@ -39,8 +47,14 @@ mod error;
 mod organisation;
 mod reader;
 
+/// A calendar date in an ODS export (`YYYYMMDD`).
+pub type Date = jiff::civil::Date;
+
 pub use code::OdsCode;
 pub use directory::{Directory, Lookup};
 pub use error::Error;
 pub use organisation::{Organisation, OrganisationKind, Status};
-pub use reader::{read_gp_practices, read_local_health_boards, read_nhs_trusts, read_standard};
+pub use reader::{
+    read_gp_practices, read_local_health_boards, read_nhs_england_regions, read_nhs_trusts,
+    read_standard, read_sub_icb_locations,
+};

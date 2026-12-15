@@ -1,7 +1,7 @@
 [package]
 name = "nhs-trud"
 version = "0.0.3"
-description = "Client for the NHS TRUD API: list an item's releases, download a release, and verify its SHA-256 checksum."
+description = "Client for the NHS TRUD API: list releases, download and verify SHA-256 checksums, optionally verify PGP signatures, and unzip archives."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"
 keywords = ["nhs", "trud", "dmd", "snomed", "healthcare"]
@@ -15,16 +15,28 @@ rust-version.workspace = true
 # One integration test binary: tests/main.rs declares the modules.
 autotests = false
 
+[features]
+default = ["unzip"]
+pgp = ["dep:pgp"]
+unzip = ["dep:flate2", "dep:zip"]
+
 [dependencies]
+flate2 = { version = "1.1.11", optional = true }
 jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
+pgp = { version = "0.22", optional = true, default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.3"
 thiserror = "2.0.21"
 ureq = { version = "3.6.0", features = ["json"] }
+zip = { version = "9", optional = true, default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
+nhs-dmd = { version = ">=0.0.3, <=0.0.4", path = "../nhs-dmd" }
+proptest.workspace = true
+rand = "0.8"
+tempfile = "3"
 
 [[test]]
 name = "main"

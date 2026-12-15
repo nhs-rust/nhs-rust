@@ -20,10 +20,10 @@ use nhs_trud::{Client, items};
 
 let client = Client::new(std::env::var("TRUD_API_KEY")?);
 let latest = client.latest_release(items::DMD)?;
-let path = client.download(&latest, "downloads")?;
+let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-`download` writes `<name>.part` and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again.
+`download` writes `<name>.part` and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again. With the default `unzip` feature enabled, `download_and_unzip` and `nhs_trud::unzip` extract the archive (including top-level nested `.zip` files) while rejecting path traversal and symlinks.
 
 ## Example
 
@@ -44,9 +44,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 
 The API key is part of every TRUD URL. This crate redacts it in `Debug` output and error messages.
 
-## Not included
+## PGP signature verification
 
-- Verifying the PGP signature of the checksum file.
-- Unzipping archives.
+Enable the optional `pgp` Cargo feature to verify the release's detached PGP signature over its checksum file (`verify_checksum_signature`, `verify_checksum_signature_with_key`, and `verify_pgp_signature`). Pinning the TRUD public key out-of-band avoids trusting `publicKeyFileUrl` from the same HTTP response.
 
 Translations: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

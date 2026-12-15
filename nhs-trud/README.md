@@ -22,14 +22,16 @@ for release in client.releases(items::DMD)? {
     println!("{} {}", release.release_date, release.name);
 }
 
-// Download the latest release and verify its size and SHA-256.
+// Download the latest release, verify its size and SHA-256, and unzip it.
 let latest = client.latest_release(items::DMD)?;
-let path = client.download(&latest, "downloads")?;
-println!("saved {}", path.display());
+let dir = client.download_and_unzip(&latest, "downloads")?;
+println!("extracted to {}", dir.display());
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 `download` writes `<name>.part` and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again.
+
+With the default `unzip` Cargo feature enabled, `download_and_unzip` (and `nhs_trud::unzip(archive, dir)`) extracts the archive and any top-level nested `.zip` sub-archives (such as dm+d's GTIN zip), rejecting path traversal entries and symlinks. Disable default features (`default-features = false`) if you only want to download and verify archives without `zip`.
 
 ## Example
 
@@ -63,10 +65,31 @@ TRUD asks automated downloads to run on weekdays between 8am and 6pm, or between
 
 The API key is part of every TRUD URL, including each release's download URLs. This crate redacts it in `Debug` output and error messages (`redact_url` does the same for your own logs).
 
-## Not included
+## PGP signature verification
 
-- Verifying the PGP signature of the checksum file (`signatureFileUrl`, `publicKeyFileUrl`). The release JSON's `archiveFileSha256` is what this crate checks.
-- Unzipping archives.
+Enable the optional `pgp` Cargo feature to verify the release's detached PGP signature over its checksum file using pure-Rust OpenPGP (`pgp`):
+
+```toml
+nhs-trud = { version = "0.0.3", features = ["pgp"] }
+```
+
+```rust,no_run
+use nhs_trud::{Client, items};
+
+let client = Client::new(std::env::var("TRUD_API_KEY")?);
+let latest = client.latest_release(items::DMD)?;
+
+// Fetch checksum, signature, and public key from the release URLs:
+let checksum_xml = client.verify_checksum_signature(&latest)?;
+
+// Or verify against an out-of-band pinned TRUD public key:
+let pinned_key = std::fs::read("trud-public-key.pgp")?;
+let checksum_xml = client.verify_checksum_signature_with_key(&latest, &pinned_key)?;
+# let _ = checksum_xml;
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Pinning the TRUD public key out-of-band avoids trusting `publicKeyFileUrl` from the same HTTP response. `nhs_trud::verify_pgp_signature(data, signature, public_key)` is also available for offline verification.
 
 ## Tests
 

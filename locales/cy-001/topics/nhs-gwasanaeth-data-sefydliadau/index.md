@@ -16,11 +16,13 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, heb res bennawd a gyd
 | Practisau meddygon teulu | `epraccur.csv` | `read_gp_practices` |
 | Ymddiriedolaethau'r GIG | `etr.csv` | `read_nhs_trusts` |
 | Byrddau iechyd lleol Cymru | `wlhb.csv` | `read_local_health_boards` |
+| Lleoliadau Sub-ICB | `eccg.csv` | `read_sub_icb_locations` |
+| Rhanbarthau NHS England | `eauth.csv` | `read_nhs_england_regions` |
 
 ## Defnydd
 
 ```rust
-use nhs_ods::{Directory, Lookup, read_gp_practices};
+use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 
 let mut ods = Directory::new();
 ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
@@ -29,9 +31,10 @@ match ods.lookup("A81001") {
     Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
     Lookup::Unknown => println!("?"),
 }
+let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-Mae `lookup` yn tocio'r cod ac yn ei droi'n briflythrennau. Mae sefydliad ar gau os oes ganddo ddyddiad cau, neu (ar gyfer practisau meddygon teulu) god statws `C`. Mae llinyn nad yw'n god ODS dilys yn `Unknown`.
+Mae `lookup` yn tocio'r cod ac yn ei droi'n briflythrennau. Mae sefydliad ar gau os oes ganddo ddyddiad cau, neu (ar gyfer practisau meddygon teulu) god statws `C`. Mae `lookup_on(code, date)` yn trin dyddiadau agor a chau fel rhai cynhwysol. Mae llinyn nad yw'n god ODS dilys yn `Unknown`. Cyhoeddir allforion ODS gan NHS England Digital o dan y Drwydded Llywodraeth Agored v3.0.
 
 ## Profion
 

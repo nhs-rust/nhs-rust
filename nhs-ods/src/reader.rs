@@ -51,6 +51,16 @@ pub fn read_local_health_boards<R: Read>(reader: R) -> Result<Vec<Organisation>,
     read_standard(reader, OrganisationKind::LocalHealthBoard)
 }
 
+/// Read a Sub-ICB location export (`eccg.csv`).
+pub fn read_sub_icb_locations<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::SubIcbLocation)
+}
+
+/// Read an NHS England region export (`eauth.csv`).
+pub fn read_nhs_england_regions<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::NhsEnglandRegion)
+}
+
 /// Read any export in the ODS standard layout, labelling each row with `kind`.
 pub fn read_standard<R: Read>(
     reader: R,

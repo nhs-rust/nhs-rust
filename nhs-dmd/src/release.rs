@@ -141,7 +141,13 @@ impl Release {
         let mut stack = vec![dir.as_ref().to_path_buf()];
         while let Some(d) = stack.pop() {
             for entry in std::fs::read_dir(&d)? {
-                let path = entry?.path();
+                let entry = entry?;
+                let name = entry.file_name();
+                let bytes = name.as_encoded_bytes();
+                if bytes == b"__MACOSX" || bytes.starts_with(b"._") {
+                    continue;
+                }
+                let path = entry.path();
                 if path.is_dir() {
                     stack.push(path);
                 } else if path

@@ -2,9 +2,9 @@
 
 Source for the [nhs-rust](https://github.com/nhs-rust) organization's GitHub
 Pages site, https://nhs-rust.github.io/: a landing page for the
-[`nhs-rust`](https://github.com/nhs-rust/nhs-rust) Rust workspace (UK NHS
-crates, starting with `nhs-dmd` for the NHS Dictionary of Medicines and
-Devices), plus every translated locale under `/locales/<code>/`.
+[`nhs-rust`](https://github.com/nhs-rust/nhs-rust) Rust workspace (`nhs`,
+`nhs-ods`, `nhs-dmd`, `nhs-trud`, and `nhs-epd`), plus every translated locale
+under `/locales/<code>/`.
 
 > [!NOTE]
 > **If you're reading this on the standalone

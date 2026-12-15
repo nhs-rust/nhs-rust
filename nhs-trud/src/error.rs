@@ -44,12 +44,23 @@ pub enum Error {
     /// The release's file name is not a plain file name (it contains a path).
     #[error("unsafe file name in release: {0:?}")]
     UnsafeFileName(String),
+    /// A release lacks an optional metadata URL needed for verification.
+    #[error("release is missing {0}")]
+    MissingMetadata(&'static str),
+    /// A PGP key or detached signature could not be parsed or verified.
+    #[cfg(feature = "pgp")]
+    #[error("PGP error: {0}")]
+    Pgp(#[from] ::pgp::errors::Error),
     /// An HTTP transport error (with the API key redacted).
     #[error("HTTP error: {0}")]
     Http(String),
     /// A JSON error.
     #[error("JSON error: {0}")]
     Json(#[from] serde_json::Error),
+    /// A ZIP archive could not be extracted.
+    #[cfg(feature = "unzip")]
+    #[error("ZIP error: {0}")]
+    Zip(#[from] zip::result::ZipError),
     /// An I/O error.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),

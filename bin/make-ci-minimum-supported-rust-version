@@ -8,6 +8,6 @@
 set -eu
 
 for toolchain in 1.98 1.99; do
-    echo "==> cargo +$toolchain check --workspace --all-targets"
-    cargo "+$toolchain" check --workspace --all-targets
+    echo "==> cargo +$toolchain check --workspace --all-targets --all-features"
+    cargo "+$toolchain" check --workspace --all-targets --all-features
 done

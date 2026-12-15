@@ -22,16 +22,20 @@
 	const ordered = homeOrder(codes, defaultLocale);
 	const endonym = (code: string) => localeLabel(code).split('(')[0].trim();
 
-	const quickStart = `let release = nhs_dmd::Release::from_dir("path/to/unzipped/release")?;
-for vmp in &release.vmp.vmps.items {
-    println!("{} {}", vmp.id, vmp.name);
-}`;
+	const quickStart = `let client = nhs_trud::Client::new(std::env::var("TRUD_API_KEY")?);
+let release = client.latest_release(nhs_trud::items::DMD)?;
+let dmd_dir = client.download_and_unzip(&release, "downloads")?;
+let dmd = nhs_dmd::Release::from_dir(&dmd_dir)?;
+
+let mut ods = nhs_ods::Directory::new();
+ods.extend(nhs_ods::read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
+let epd = nhs_epd::Reader::from_path("epd_snomed_202609.csv")?;`;
 </script>
 
 <svelte:head>
 	<meta
 		name="description"
-		content="Rust crates for United Kingdom (UK) National Health Service (NHS) data and standards, including nhs-dmd for the NHS Dictionary of Medicines and Devices (dm+d)."
+		content="Rust crates for National Health Service (NHS) data in England: ODS organisation lookups, the dm+d medicines dictionary, TRUD reference downloads, and the English Prescribing Dataset."
 	/>
 </svelte:head>
 
@@ -49,10 +53,11 @@ for vmp in &release.vmp.vmps.items {
 				<h1>UK NHS crates for Rust</h1>
 				<p class="subheadline">Typed, tested Rust for United Kingdom National Health Service data and standards.</p>
 				<p>
-					nhs-rust is a Rust workspace for working with UK National Health Service (NHS) data. Its first
-					crate, <code>nhs-dmd</code>, parses the weekly XML release of the NHS Dictionary of Medicines and
-					Devices (dm+d): every virtual and actual medicinal product and pack, with ingredients, lookups,
-					prices, GTINs, and the supplementary BNF/ATC, history, and Trade Family files.
+					nhs-rust is a Rust workspace for working with NHS England data: <code>nhs-ods</code> looks up
+					ODS organisation codes offline, <code>nhs-dmd</code> parses the weekly dm+d medicines and
+					devices XML release, <code>nhs-trud</code> downloads and verifies TRUD reference archives, and
+					<code>nhs-epd</code> streams monthly English Prescribing Dataset CSVs with exact decimals,
+					alongside the <code>nhs</code> umbrella crate.
 				</p>
 				<p class="translations">
 					Translations:
@@ -61,7 +66,7 @@ for vmp in &release.vmp.vmps.items {
 				</p>
 				<div class="cta-row">
 					<ActionLink href="https://github.com/nhs-rust/nhs-rust">View on GitHub</ActionLink>
-					<ActionLink class="secondary" href="https://docs.rs/nhs-dmd">Read the nhs-dmd docs</ActionLink>
+					<ActionLink class="secondary" href="/locales/en-001/">Read the documentation</ActionLink>
 				</div>
 			</HeroHeadline>
 		</div>
@@ -72,8 +77,10 @@ for vmp in &release.vmp.vmps.items {
 			<h2 id="data-note-heading" class="visually-hidden">Data note</h2>
 			<Alert type="warning" heading="Data note">
 				<p>
-					This repository contains <strong>code only</strong>. dm+d data is distributed by NHS TRUD under
-					its own licence; download it from TRUD yourself. Never commit release files here.
+					This repository contains <strong>code only</strong> and no NHS data. Download ODS exports from NHS
+					England Digital (Open Government Licence v3.0), dm+d from NHS TRUD (under its licence), and EPD
+					from the NHSBSA Open Data Portal (Open Government Licence v3.0). Never commit downloaded data or
+					API keys here.
 				</p>
 			</Alert>
 		</div>

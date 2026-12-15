@@ -16,11 +16,13 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | 全科诊所（GP practices） | `epraccur.csv` | `read_gp_practices` |
 | NHS 信托（NHS trusts） | `etr.csv` | `read_nhs_trusts` |
 | 威尔士地方卫生委员会 | `wlhb.csv` | `read_local_health_boards` |
+| Sub-ICB 机构（Sub-ICB locations） | `eccg.csv` | `read_sub_icb_locations` |
+| NHS England 区域 | `eauth.csv` | `read_nhs_england_regions` |
 
 ## 用法
 
 ```rust
-use nhs_ods::{Directory, Lookup, read_gp_practices};
+use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 
 let mut ods = Directory::new();
 ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
@@ -29,9 +31,10 @@ match ods.lookup("A81001") {
     Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
     Lookup::Unknown => println!("?"),
 }
+let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-`lookup` 会去除代码两端的空白并转为大写。如果机构有关闭日期，或（对全科诊所而言）状态代码为 `C`，则视为已关闭。不是有效 ODS 代码的字符串返回 `Unknown`。
+`lookup` 会去除代码两端的空白并转为大写。如果机构有关闭日期，或（对全科诊所而言）状态代码为 `C`，则视为已关闭。`lookup_on(code, date)` 按包含开业与关闭日期当天的方式判断指定日期的状态。不是有效 ODS 代码的字符串返回 `Unknown`。ODS 导出文件由 NHS England Digital 依据开放政府许可（Open Government Licence）v3.0 发布。
 
 ## 测试
 

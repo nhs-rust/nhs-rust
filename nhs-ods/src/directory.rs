@@ -1,6 +1,6 @@
 //! The lookup.
 
-use crate::{OdsCode, Organisation};
+use crate::{Date, OdsCode, Organisation};
 use std::collections::HashMap;
 
 /// An in-memory index of organisations by ODS code.
@@ -73,6 +73,22 @@ impl Directory {
         {
             Some(o) if o.is_closed() => Lookup::Closed(o),
             Some(o) => Lookup::Open(o),
+            None => Lookup::Unknown,
+        }
+    }
+
+    /// Look a code up as of `date`, trimming and uppercasing the code first.
+    ///
+    /// Uses [`Organisation::is_open_on`], so an organisation that closed after
+    /// `date` is [`Lookup::Open`] and one that had not yet opened on `date` is
+    /// [`Lookup::Closed`].
+    pub fn lookup_on(&self, code: impl AsRef<str>, date: Date) -> Lookup<'_> {
+        match OdsCode::new(code.as_ref())
+            .ok()
+            .and_then(|c| self.by_code.get(&c))
+        {
+            Some(o) if o.is_open_on(date) => Lookup::Open(o),
+            Some(o) => Lookup::Closed(o),
             None => Lookup::Unknown,
         }
     }

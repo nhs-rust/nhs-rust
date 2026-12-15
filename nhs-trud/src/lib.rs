@@ -25,7 +25,13 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! Unzip the archive and pass the directory to `nhs_dmd::Release::from_dir`.
+//! Or call [`Client::download_and_unzip`] (enabled by the default `unzip`
+//! Cargo feature) to download, verify, and extract the archive (including
+//! nested `.zip` files) into a directory ready for `nhs_dmd::Release::from_dir`.
+//! Enable the optional `pgp` feature to verify the release's detached PGP
+//! signature over its checksum file via [`Client::verify_checksum_signature`],
+//! [`Client::verify_checksum_signature_with_key`], and
+//! [`verify_pgp_signature`].
 //!
 //! ## Security
 //!
@@ -35,13 +41,21 @@
 
 mod client;
 mod error;
+#[cfg(feature = "pgp")]
+mod pgp_verify;
 mod release;
 mod sha256;
+#[cfg(feature = "unzip")]
+mod unzip;
 
 pub use client::{Client, DEFAULT_BASE_URL};
 pub use error::Error;
+#[cfg(feature = "pgp")]
+pub use pgp_verify::verify_pgp_signature;
 pub use release::{Release, ReleasesResponse, parse_releases};
 pub use sha256::{sha256_file, sha256_hex, sha256_reader};
+#[cfg(feature = "unzip")]
+pub use unzip::unzip;
 
 /// TRUD item numbers. An item's number is in its releases page URL, such as
 /// `.../categories/6/items/24/releases`.

@@ -330,3 +330,502 @@ fn transport_errors_hide_keys_and_leave_no_partial_downloads() {
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
+
+#[cfg(feature = "unzip")]
+#[test]
+fn downloads_unzips_nested_gtin_and_parses_dmd_release() {
+    use std::io::{Cursor, Write};
+    use zip::write::SimpleFileOptions;
+
+    let dmd_dir = std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../nhs-dmd/tests/fixtures/release"
+    ));
+
+    // Build nested f_gtin2_0011226.zip first, matching real weekly dm+d layout.
+    let mut gtin_buf = Cursor::new(Vec::new());
+    {
+        let mut zw = zip::ZipWriter::new(&mut gtin_buf);
+        zw.start_file("f_gtin2_0011226.xml", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(&std::fs::read(dmd_dir.join("f_gtin2_0011226.xml")).unwrap())
+            .unwrap();
+        zw.finish().unwrap();
+    }
+
+    let mut outer_buf = Cursor::new(Vec::new());
+    {
+        let mut zw = zip::ZipWriter::new(&mut outer_buf);
+        for name in [
+            "f_vtm2_3011226.xml",
+            "f_vmp2_3011226.xml",
+            "f_amp2_3011226.xml",
+            "f_vmpp2_3011226.xml",
+            "f_ampp2_3011226.xml",
+            "f_ingredient2_3011226.xml",
+            "f_lookup2_3011226.xml",
+        ] {
+            zw.start_file(name, SimpleFileOptions::default()).unwrap();
+            zw.write_all(&std::fs::read(dmd_dir.join(name)).unwrap())
+                .unwrap();
+        }
+        zw.start_file("f_gtin2_0011226.zip", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(&gtin_buf.into_inner()).unwrap();
+        zw.finish().unwrap();
+    }
+    let archive_bytes = outer_buf.into_inner();
+
+    let (base, _) = serve(vec![(
+        "/download/api/v1/keys/k3y/content/items/24/nhsbsa_dmd_test.zip".into(),
+        200,
+        archive_bytes.clone(),
+    )]);
+    let client = Client::with_base_url("k3y", format!("{base}/trud/api/v1"));
+    let release = release_for(&base, "nhsbsa_dmd_test.zip", &archive_bytes);
+    let dir = tempfile::tempdir().unwrap();
+    let extracted = client.download_and_unzip(&release, dir.path()).unwrap();
+    assert_eq!(extracted, dir.path().join("nhsbsa_dmd_test"));
+
+    let dmd = nhs_dmd::Release::from_dir(&extracted).unwrap();
+    assert!(!dmd.vtm.items.is_empty());
+    assert!(dmd.gtin.is_some());
+}
+
+#[cfg(feature = "unzip")]
+#[test]
+fn unzip_rejects_path_traversal_and_symlinks() {
+    use std::io::{Cursor, Write};
+    use zip::write::SimpleFileOptions;
+
+    let parent = tempfile::tempdir().unwrap();
+    let out_dir = parent.path().join("out");
+
+    // Path traversal entry.
+    let traversal_zip = parent.path().join("traversal.zip");
+    {
+        let mut buf = Cursor::new(Vec::new());
+        let mut zw = zip::ZipWriter::new(&mut buf);
+        zw.start_file("../evil.xml", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(b"<EVIL/>").unwrap();
+        zw.finish().unwrap();
+        std::fs::write(&traversal_zip, buf.into_inner()).unwrap();
+    }
+    assert!(matches!(
+        nhs_trud::unzip(&traversal_zip, &out_dir),
+        Err(Error::UnsafeFileName(name)) if name == "../evil.xml"
+    ));
+    assert!(!parent.path().join("evil.xml").exists());
+
+    // Symlink entry.
+    let symlink_zip = parent.path().join("symlink.zip");
+    {
+        let mut buf = Cursor::new(Vec::new());
+        let mut zw = zip::ZipWriter::new(&mut buf);
+        zw.add_symlink("link.xml", "/etc/passwd", SimpleFileOptions::default())
+            .unwrap();
+        zw.finish().unwrap();
+        std::fs::write(&symlink_zip, buf.into_inner()).unwrap();
+    }
+    assert!(matches!(
+        nhs_trud::unzip(&symlink_zip, &out_dir),
+        Err(Error::UnsafeFileName(name)) if name == "link.xml"
+    ));
+}
+
+#[cfg(feature = "unzip")]
+#[test]
+fn download_and_unzip_handles_extensionless_archives_and_one_nested_level() {
+    use std::io::{Cursor, Write};
+    use zip::write::SimpleFileOptions;
+
+    // Second-level zip contains invalid bytes to prove unzip stops after one nested level.
+    let mut inner_buf = Cursor::new(Vec::new());
+    {
+        let mut zw = zip::ZipWriter::new(&mut inner_buf);
+        zw.start_file("sub.xml", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(b"<SUB/>").unwrap();
+        zw.start_file("deeper.zip", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(b"not-a-zip").unwrap();
+        zw.finish().unwrap();
+    }
+
+    let mut outer_buf = Cursor::new(Vec::new());
+    {
+        let mut zw = zip::ZipWriter::new(&mut outer_buf);
+        zw.start_file("sub", SimpleFileOptions::default()).unwrap();
+        zw.write_all(b"blocker-file").unwrap();
+        zw.start_file("sub.zip", SimpleFileOptions::default())
+            .unwrap();
+        zw.write_all(&inner_buf.into_inner()).unwrap();
+        zw.finish().unwrap();
+    }
+    let archive_bytes = outer_buf.into_inner();
+
+    let (base, _) = serve(vec![(
+        "/download/api/v1/keys/k3y/content/items/24/dmd_bundle".into(),
+        200,
+        archive_bytes.clone(),
+    )]);
+    let client = Client::with_base_url("k3y", format!("{base}/trud/api/v1"));
+    let release = release_for(&base, "dmd_bundle", &archive_bytes);
+    let dir = tempfile::tempdir().unwrap();
+    let extracted = client.download_and_unzip(&release, dir.path()).unwrap();
+    assert_eq!(extracted, dir.path().join("dmd_bundle_extracted"));
+    assert_eq!(
+        std::fs::read(extracted.join("sub")).unwrap(),
+        b"blocker-file"
+    );
+    assert_eq!(
+        std::fs::read(extracted.join("sub_extracted/sub.xml")).unwrap(),
+        b"<SUB/>"
+    );
+    assert!(!extracted.join("sub_extracted/deeper").exists());
+}
+
+#[cfg(feature = "pgp")]
+fn make_test_pgp_key(with_signing_subkey: bool) -> pgp::composed::SignedSecretKey {
+    use pgp::composed::{KeyType, SecretKeyParamsBuilder, SubkeyParamsBuilder};
+
+    let mut builder = SecretKeyParamsBuilder::default();
+    builder
+        .key_type(KeyType::Ed25519Legacy)
+        .can_certify(true)
+        .can_sign(true)
+        .primary_user_id("TRUD Test <trud@example.test>".to_owned());
+    if with_signing_subkey {
+        let sub = SubkeyParamsBuilder::default()
+            .key_type(KeyType::Ed25519Legacy)
+            .can_sign(true)
+            .build()
+            .unwrap();
+        builder.subkey(sub);
+    }
+    let params = builder.build().unwrap();
+    params.generate(rand::thread_rng()).unwrap()
+}
+
+#[cfg(feature = "pgp")]
+#[test]
+fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
+    use pgp::composed::{DetachedSignature, KeyType, SecretKeyParamsBuilder, SubkeyParamsBuilder};
+    use pgp::crypto::hash::HashAlgorithm;
+    use pgp::packet::{SignatureConfig, SignatureType, Subpacket, SubpacketData};
+    use pgp::ser::Serialize;
+    use pgp::types::{KeyDetails, Password, Timestamp};
+
+    let checksum = b"<FileHash><file>nhs.zip</file></FileHash>";
+    let primary_sec = make_test_pgp_key(false);
+    let primary_sig = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &primary_sec.primary_key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_bytes()
+    .unwrap();
+
+    let sub_sec = make_test_pgp_key(true);
+    let sub_sig = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &sub_sec.secret_subkeys[0].key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_bytes()
+    .unwrap();
+
+    // 1. Forged/unbound subkey attached to an unrelated primary key fails binding check.
+    let mut forged_cert = primary_sec.to_public_key();
+    forged_cert
+        .public_subkeys
+        .push(sub_sec.to_public_key().public_subkeys[0].clone());
+    let forged_pub = forged_cert.to_bytes().unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &sub_sig, &forged_pub),
+        Err(Error::Pgp(_))
+    ));
+
+    // 2. Revoked primary key is rejected even with a valid data signature.
+    let mut revoked_primary = primary_sec.to_public_key();
+    let mut rev_cfg = SignatureConfig::from_key(
+        rand::thread_rng(),
+        &primary_sec.primary_key,
+        SignatureType::KeyRevocation,
+    )
+    .unwrap();
+    rev_cfg
+        .hashed_subpackets
+        .push(Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::now())).unwrap());
+    rev_cfg.hashed_subpackets.push(
+        Subpacket::regular(SubpacketData::IssuerFingerprint(
+            primary_sec.primary_key.fingerprint(),
+        ))
+        .unwrap(),
+    );
+    let rev_sig = rev_cfg
+        .sign_key(
+            &primary_sec.primary_key,
+            &Password::empty(),
+            primary_sec.primary_key.public_key(),
+        )
+        .unwrap();
+    revoked_primary.details.revocation_signatures.push(rev_sig);
+    let revoked_primary_pub = revoked_primary.to_bytes().unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &primary_sig, &revoked_primary_pub),
+        Err(Error::Pgp(_))
+    ));
+
+    // 3. Revoked signing subkey is rejected.
+    let mut revoked_sub = sub_sec.to_public_key();
+    let mut sub_rev_cfg = SignatureConfig::from_key(
+        rand::thread_rng(),
+        &sub_sec.primary_key,
+        SignatureType::SubkeyRevocation,
+    )
+    .unwrap();
+    sub_rev_cfg
+        .hashed_subpackets
+        .push(Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::now())).unwrap());
+    sub_rev_cfg.hashed_subpackets.push(
+        Subpacket::regular(SubpacketData::IssuerFingerprint(
+            sub_sec.primary_key.fingerprint(),
+        ))
+        .unwrap(),
+    );
+    let sub_rev_sig = sub_rev_cfg
+        .sign_subkey_binding(
+            &sub_sec.primary_key,
+            sub_sec.primary_key.public_key(),
+            &Password::empty(),
+            &revoked_sub.public_subkeys[0].key,
+        )
+        .unwrap();
+    revoked_sub.public_subkeys[0].signatures.push(sub_rev_sig);
+    let revoked_sub_pub = revoked_sub.to_bytes().unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &sub_sig, &revoked_sub_pub),
+        Err(Error::Pgp(_))
+    ));
+
+    // 4. Non-signing subkey (authentication-only) cannot verify data signatures.
+    let mut auth_builder = SecretKeyParamsBuilder::default();
+    auth_builder
+        .key_type(KeyType::Ed25519Legacy)
+        .can_certify(true)
+        .can_sign(true)
+        .primary_user_id("TRUD Auth Test <trud@example.test>".to_owned())
+        .subkey(
+            SubkeyParamsBuilder::default()
+                .key_type(KeyType::Ed25519Legacy)
+                .can_sign(false)
+                .can_authenticate(true)
+                .build()
+                .unwrap(),
+        );
+    let auth_sec = auth_builder
+        .build()
+        .unwrap()
+        .generate(rand::thread_rng())
+        .unwrap();
+    let auth_pub = auth_sec.to_public_key().to_bytes().unwrap();
+    let auth_sig = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &auth_sec.secret_subkeys[0].key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_bytes()
+    .unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &auth_sig, &auth_pub),
+        Err(Error::Pgp(_))
+    ));
+}
+
+#[cfg(feature = "pgp")]
+#[test]
+fn verifies_armored_primary_and_binary_subkey_pgp_signatures() {
+    use pgp::composed::{ArmorOptions, DetachedSignature};
+    use pgp::crypto::hash::HashAlgorithm;
+    use pgp::ser::Serialize;
+    use pgp::types::Password;
+
+    let checksum = b"<FileHash><file>nhs.zip</file></FileHash>";
+
+    // 1. Primary key, ASCII-armored public key and detached .asc signature.
+    let primary_sec = make_test_pgp_key(false);
+    let primary_pub = primary_sec
+        .to_public_key()
+        .to_armored_bytes(ArmorOptions::default())
+        .unwrap();
+    let primary_sig = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &primary_sec.primary_key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_armored_bytes(ArmorOptions::default())
+    .unwrap();
+    nhs_trud::verify_pgp_signature(checksum, &primary_sig, &primary_pub).unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(b"tampered", &primary_sig, &primary_pub),
+        Err(Error::Pgp(_))
+    ));
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, b"bad sig", &primary_pub),
+        Err(Error::Pgp(_))
+    ));
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &primary_sig, b"bad key"),
+        Err(Error::Pgp(_))
+    ));
+
+    // 2. Bound signing subkey, binary OpenPGP public key and detached .sig signature.
+    let sub_sec = make_test_pgp_key(true);
+    let sub_pub = sub_sec.to_public_key().to_bytes().unwrap();
+    let sub_sig = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &sub_sec.secret_subkeys[0].key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_bytes()
+    .unwrap();
+    nhs_trud::verify_pgp_signature(checksum, &sub_sig, &sub_pub).unwrap();
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(b"tampered", &sub_sig, &sub_pub),
+        Err(Error::Pgp(_))
+    ));
+    // Wrong public key rejects signature.
+    assert!(matches!(
+        nhs_trud::verify_pgp_signature(checksum, &sub_sig, &primary_pub),
+        Err(Error::Pgp(_))
+    ));
+}
+
+#[cfg(feature = "pgp")]
+#[test]
+fn verifies_checksum_signature_over_http_and_checks_metadata() {
+    use pgp::composed::{ArmorOptions, DetachedSignature};
+    use pgp::crypto::hash::HashAlgorithm;
+    use pgp::types::Password;
+
+    let sec = make_test_pgp_key(false);
+    let pub_bytes = sec
+        .to_public_key()
+        .to_armored_bytes(ArmorOptions::default())
+        .unwrap();
+    let checksum = b"<FileHash><sha256>ABCD</sha256></FileHash>".to_vec();
+    let sig_bytes = DetachedSignature::sign_binary_data(
+        rand::thread_rng(),
+        &sec.primary_key,
+        &Password::empty(),
+        HashAlgorithm::Sha256,
+        &checksum[..],
+    )
+    .unwrap()
+    .to_armored_bytes(ArmorOptions::default())
+    .unwrap();
+
+    let (base, _) = serve(vec![
+        (
+            "/download/api/v1/keys/k3y/content/items/24/checksum.xml.asc".into(),
+            200,
+            sig_bytes.clone(),
+        ),
+        (
+            "/download/api/v1/keys/k3y/content/items/24/checksum.xml".into(),
+            200,
+            checksum.clone(),
+        ),
+        (
+            "/download/api/v1/keys/k3y/content/public-keys/trud.pgp".into(),
+            200,
+            pub_bytes.clone(),
+        ),
+    ]);
+    let client = Client::with_base_url("k3y", format!("{base}/trud/api/v1"));
+    let mut release = release_for(&base, "release.zip", b"zip");
+    release.checksum_file_url = Some(format!(
+        "{base}/download/api/v1/keys/k3y/content/items/24/checksum.xml"
+    ));
+    release.checksum_file_name = Some("checksum.xml".to_owned());
+    release.checksum_file_size_bytes = Some(checksum.len() as u64);
+    release.signature_file_url = Some(format!(
+        "{base}/download/api/v1/keys/k3y/content/items/24/checksum.xml.asc"
+    ));
+    release.signature_file_name = Some("checksum.xml.asc".to_owned());
+    release.signature_file_size_bytes = Some(sig_bytes.len() as u64);
+    release.public_key_file_url = Some(format!(
+        "{base}/download/api/v1/keys/k3y/content/public-keys/trud.pgp"
+    ));
+    release.public_key_file_name = Some("trud.pgp".to_owned());
+    release.public_key_file_size_bytes = Some(pub_bytes.len() as u64);
+
+    assert_eq!(
+        client.verify_checksum_signature(&release).unwrap(),
+        checksum
+    );
+    assert_eq!(
+        client
+            .verify_checksum_signature_with_key(&release, &pub_bytes)
+            .unwrap(),
+        checksum
+    );
+
+    // Size mismatch on checksum file.
+    let mut wrong_size = release.clone();
+    wrong_size.checksum_file_size_bytes = Some(checksum.len() as u64 + 1);
+    assert!(matches!(
+        client.verify_checksum_signature_with_key(&wrong_size, &pub_bytes),
+        Err(Error::SizeMismatch { .. })
+    ));
+
+    // HTTP 404 redacts key.
+    let mut missing_remote = release.clone();
+    missing_remote.checksum_file_url = Some(format!(
+        "{base}/download/api/v1/keys/k3y/content/items/24/missing.xml"
+    ));
+    match client.verify_checksum_signature_with_key(&missing_remote, &pub_bytes) {
+        Err(Error::Download { status: 404, url }) => {
+            assert!(!url.contains("k3y"), "{url}");
+            assert!(url.contains("/keys/***/"), "{url}");
+        }
+        other => panic!("{other:?}"),
+    }
+
+    // Missing metadata URLs report MissingMetadata.
+    let mut no_key = release.clone();
+    no_key.public_key_file_url = None;
+    assert!(matches!(
+        client.verify_checksum_signature(&no_key),
+        Err(Error::MissingMetadata("publicKeyFileUrl"))
+    ));
+    let mut no_sig = release.clone();
+    no_sig.signature_file_url = None;
+    assert!(matches!(
+        client.verify_checksum_signature_with_key(&no_sig, &pub_bytes),
+        Err(Error::MissingMetadata("signatureFileUrl"))
+    ));
+    let mut no_chk = release;
+    no_chk.checksum_file_url = None;
+    assert!(matches!(
+        client.verify_checksum_signature_with_key(&no_chk, &pub_bytes),
+        Err(Error::MissingMetadata("checksumFileUrl"))
+    ));
+}

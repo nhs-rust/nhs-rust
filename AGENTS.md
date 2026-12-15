@@ -9,9 +9,9 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | Crate | Path | What it does |
 |---|---|---|
 | `nhs` | `src/` | Umbrella crate; re-exports `nhs-ods` as `nhs::ods`. |
-| `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`) and an offline `Directory` lookup. |
+| `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`) and an offline `Directory` lookup. |
 | `nhs-dmd` | `nhs-dmd/` | dm+d weekly XML release parser (`Release::from_dir`). |
-| `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256. |
+| `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256, optional PGP verification, and unzip archives. |
 | `nhs-epd` | `nhs-epd/` | Streaming English Prescribing Dataset CSV reader with exact decimals. |
 
 Dependency order (for publishing): `nhs-ods`, then `nhs-epd`, `nhs-dmd`, `nhs-trud`, then `nhs`.

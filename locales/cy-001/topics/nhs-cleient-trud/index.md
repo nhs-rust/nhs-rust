@@ -20,10 +20,10 @@ use nhs_trud::{Client, items};
 
 let client = Client::new(std::env::var("TRUD_API_KEY")?);
 let latest = client.latest_release(items::DMD)?;
-let path = client.download(&latest, "downloads")?;
+let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-Mae `download` yn ysgrifennu `<name>.part` ac yn ei ailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto.
+Mae `download` yn ysgrifennu `<name>.part` ac yn ei ailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto. Gyda'r nodwedd ddiofyn `unzip` wedi'i galluogi, mae `download_and_unzip` a `nhs_trud::unzip` yn dadsipio'r archif (gan gynnwys ffeiliau `.zip` nythol ar y lefel uchaf) gan wrthod llwybrau croesi a dolenni symbolaidd.
 
 ## Enghraifft
 
@@ -44,9 +44,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 
 Mae'r allwedd API yn rhan o bob URL TRUD. Mae'r crate hwn yn ei chuddio yn allbwn `Debug` ac mewn negeseuon gwall.
 
-## Heb ei gynnwys
+## Gwirio llofnod PGP
 
-- Gwirio llofnod PGP y ffeil swm gwirio.
-- Dadsipio archifau.
+Galluogwch y nodwedd Cargo ddewisol `pgp` i wirio llofnod PGP datgysylltiedig y rhyddhad dros ei ffeil swm gwirio (`verify_checksum_signature`, `verify_checksum_signature_with_key`, a `verify_pgp_signature`). Mae pinio allwedd gyhoeddus TRUD y tu allan i'r un sianel yn osgoi gorfod ymddiried yn `publicKeyFileUrl` o'r un ymateb HTTP.
 
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

@@ -16,11 +16,13 @@ All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD`
 | GP practices | `epraccur.csv` | `read_gp_practices` |
 | NHS trusts | `etr.csv` | `read_nhs_trusts` |
 | Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
+| Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
+| NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 
 ## Usage
 
 ```rust
-use nhs_ods::{Directory, Lookup, read_gp_practices};
+use nhs_ods::{Date, Directory, Lookup, read_gp_practices};
 
 let mut ods = Directory::new();
 ods.extend(read_gp_practices(std::fs::File::open("epraccur.csv")?)?);
@@ -29,9 +31,10 @@ match ods.lookup("A81001") {
     Lookup::Closed(org) => println!("{} {:?}", org.name, org.close_date),
     Lookup::Unknown => println!("?"),
 }
+let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status code `C`. A string that is not a valid ODS code is `Unknown`.
+`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status code `C`. `lookup_on(code, date)` treats open and close dates as inclusive. A string that is not a valid ODS code is `Unknown`. ODS exports are published by NHS England Digital under the Open Government Licence v3.0.
 
 ## Tests
 

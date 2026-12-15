@@ -20,10 +20,10 @@ use nhs_trud::{Client, items};
 
 let client = Client::new(std::env::var("TRUD_API_KEY")?);
 let latest = client.latest_release(items::DMD)?;
-let path = client.download(&latest, "downloads")?;
+let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-`download` पहले `<name>.part` लिखता है और आकार तथा SHA-256 के रिलीज़ से मेल खाने के बाद ही उसका नाम बदलता है, इसलिए विफल डाउनलोड अंतिम नाम से कोई फ़ाइल नहीं छोड़ता। अगर जाँची हुई फ़ाइल पहले से मौजूद है, तो उसे दोबारा डाउनलोड नहीं किया जाता।
+`download` पहले `<name>.part` लिखता है और आकार तथा SHA-256 के रिलीज़ से मेल खाने के बाद ही उसका नाम बदलता है, इसलिए विफल डाउनलोड अंतिम नाम से कोई फ़ाइल नहीं छोड़ता। अगर जाँची हुई फ़ाइल पहले से मौजूद है, तो उसे दोबारा डाउनलोड नहीं किया जाता। डिफ़ॉल्ट `unzip` फ़ीचर सक्षम होने पर `download_and_unzip` और `nhs_trud::unzip` आर्काइव (शीर्ष स्तर की नेस्टेड `.zip` फ़ाइलों सहित) को अनज़िप करते हैं और पाथ ट्रैवर्सल तथा सिमलिंक को अस्वीकार करते हैं।
 
 ## उदाहरण
 
@@ -44,9 +44,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 
 API कुंजी हर TRUD URL का हिस्सा होती है। यह crate `Debug` आउटपुट और त्रुटि संदेशों में उसे छिपा देता है।
 
-## शामिल नहीं
+## PGP हस्ताक्षर सत्यापन
 
-- चेकसम फ़ाइल के PGP हस्ताक्षर की जाँच।
-- आर्काइव को अनज़िप करना।
+रिलीज़ की चेकसम फ़ाइल पर अलग PGP हस्ताक्षर सत्यापित करने के लिए वैकल्पिक `pgp` Cargo फ़ीचर सक्षम करें (`verify_checksum_signature`, `verify_checksum_signature_with_key`, और `verify_pgp_signature`)। TRUD की सार्वजनिक कुंजी को अलग से पिन करने से उसी HTTP प्रतिक्रिया में मिले `publicKeyFileUrl` पर निर्भर नहीं रहना पड़ता।
 
 अनुवाद: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

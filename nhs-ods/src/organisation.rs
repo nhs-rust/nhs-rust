@@ -13,6 +13,10 @@ pub enum OrganisationKind {
     NhsTrust,
     /// A Welsh local health board (`wlhb`).
     LocalHealthBoard,
+    /// A Sub-ICB location, formerly a CCG (`eccg`).
+    SubIcbLocation,
+    /// An NHS England region (`eauth`).
+    NhsEnglandRegion,
 }
 
 impl OrganisationKind {
@@ -22,6 +26,8 @@ impl OrganisationKind {
             Self::GpPractice => "GP practice",
             Self::NhsTrust => "NHS trust",
             Self::LocalHealthBoard => "local health board",
+            Self::SubIcbLocation => "Sub-ICB location",
+            Self::NhsEnglandRegion => "NHS England region",
         }
     }
 }
@@ -99,5 +105,26 @@ impl Organisation {
     /// True if the organisation is not closed.
     pub fn is_open(&self) -> bool {
         !self.is_closed()
+    }
+
+    /// True if the organisation was open on `date`.
+    ///
+    /// Open and close dates are inclusive: an organisation with close date
+    /// `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020.
+    /// When a close date is present, it takes precedence over the snapshot
+    /// [`Status::Closed`] flag.
+    pub fn is_open_on(&self, date: Date) -> bool {
+        if self.open_date.is_some_and(|open| date < open) {
+            return false;
+        }
+        match self.close_date {
+            Some(close) => date <= close,
+            None => self.status != Some(Status::Closed),
+        }
+    }
+
+    /// True if the organisation was not open on `date` (not yet opened, or already closed).
+    pub fn is_closed_on(&self, date: Date) -> bool {
+        !self.is_open_on(date)
     }
 }

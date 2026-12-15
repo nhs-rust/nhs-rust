@@ -10,23 +10,20 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 ## Data validation (needs the maintainer's accounts or downloads)
 
 - [ ] nhs-dmd: parse a real weekly dm+d release from TRUD (item 24) and fix any schema mismatches. Today's fixtures are synthetic.
-- [ ] nhs-trud: run `examples/download_dmd` against the live TRUD API with a real `TRUD_API_KEY`.
-- [ ] nhs-ods: confirm the 27-column layout against a real `epraccur.csv`, `etr.csv`, and `wlhb.csv` download, especially the GP-only columns (status, prescribing setting) and the trust and health board files. The layout came from two third-party parsers, because digital.nhs.uk blocks automated fetches.
-- [ ] nhs-ods: confirm the ODS data licence and state it in the README.
+- [ ] nhs-trud: run `examples/download_dmd` and `verify_checksum_signature` against the live TRUD API with a real `TRUD_API_KEY`, confirming compatibility with TRUD's live PGP public key and signature.
+- [ ] nhs-ods: confirm the 27-column layout against real `epraccur.csv`, `etr.csv`, `eccg.csv`, `eauth.csv`, and `wlhb.csv` downloads, especially the GP-only columns (status, prescribing setting) and the trust, Sub-ICB, region, and health board files. The layout came from two third-party parsers, because digital.nhs.uk blocks automated fetches.
 - [ ] nhs-epd: run `examples/nic_by_practice` on a full monthly file (about 7.7 GB). So far only the first 100 MB of September 2026 was tested; its totals matched an independent sum exactly.
 - [ ] nhs-epd: NHSBSA flagged a data-quality issue in the September 2026 EPD (about 50k items, about £2m NIC, overstated as unidentified). Re-run the check when the corrected file is published.
 
 ## Features
 
-- [ ] nhs-trud: optional PGP signature verification of the checksum file (`signatureFileUrl`, `publicKeyFileUrl`).
-- [ ] nhs-trud: optional unzip helper, so a download goes straight to `nhs_dmd::Release::from_dir`.
-- [ ] nhs-ods: more exports (for example Scottish health boards, ICBs, PCNs) and date-relative lookups (open on a given date).
+- [ ] nhs-ods: non-standard ODS datasets (for example PCNs via DSE/`epcn`, full ICB role reports, and Scotland's ODS API/XML feed).
 - [ ] nhs: decide whether to re-export nhs-dmd, nhs-epd, and nhs-trud as `nhs::dmd`, `nhs::epd`, `nhs::trud` (only `nhs::ods` today).
 
 ## Documentation
 
-- [ ] README and locale home pages: confirm the status of the NHS England merger into DHSC (announced March 2025) and update the sentence if it has progressed.
-- [ ] Have native speakers review the home pages, Welsh health board terminology and prescribing example in zh-cn, hi-in, cy-gb, and ar-eg.
+- [ ] README and locale home pages: revisit the NHS England merger into DHSC once the planned 2027 transition completes.
+- [ ] Have native speakers review the home pages, Welsh health board terminology, ODS/TRUD updates, and prescribing example in zh-cn, hi-in, cy-gb, and ar-eg.
 
 ## Release process
 
