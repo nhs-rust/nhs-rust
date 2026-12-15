@@ -1,13 +1,10 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-10.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-15.
 
-## Quality (from the 2026-12-10 update)
+## Quality
 
-- [ ] Raise test coverage (86% of lines overall, `make test-coverage`). Lowest: `nhs-dmd/src/ids.rs` (20%), `nhs-dmd/src/lib.rs` (62%), `nhs-ods/src/organisation.rs` (62%), `nhs-ods/src/code.rs` (67%), `nhs-epd/src/year_month.rs` (71%), `nhs-ods/src/directory.rs` (79%).
-- [ ] Add property or fuzz tests for the parsers (ODS CSV, dm+d XML, EPD CSV); there are no fuzz targets yet.
-- [ ] Try `cargo mutants --profile mutants` (the profile exists in `Cargo.toml`) and fix surviving mutants.
-- [ ] Website: TypeScript 7.0 is out (the site is on 6.0.3). Upgrade once `svelte-check` supports it.
+- [ ] Upgrade the site to TypeScript 7 when supported. The installed `svelte-check` 4.7.9 lists TypeScript 5 and 6 as peers.
 - [ ] Decide whether to add a `CODE_OF_CONDUCT.md`.
 
 ## Data validation (needs the maintainer's accounts or downloads)
@@ -21,7 +18,6 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 ## Features
 
-- [ ] Prescribing example: join EPD rows to ODS (`Row::practice_ods_code` + `Directory::lookup`) and dm+d (`Row::snomed_code`) to report cost by open/closed practice and product.
 - [ ] nhs-trud: optional PGP signature verification of the checksum file (`signatureFileUrl`, `publicKeyFileUrl`).
 - [ ] nhs-trud: optional unzip helper, so a download goes straight to `nhs_dmd::Release::from_dir`.
 - [ ] nhs-ods: more exports (for example Scottish health boards, ICBs, PCNs) and date-relative lookups (open on a given date).
@@ -30,8 +26,7 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 ## Documentation
 
 - [ ] README and locale home pages: confirm the status of the NHS England merger into DHSC (announced March 2025) and update the sentence if it has progressed.
-- [ ] nhs-ods: the crate README and code still cover the Welsh local health boards export (`wlhb.csv`, `read_local_health_boards`), but the workspace README and locale pages no longer mention it. Decide whether to keep it in the crate or remove it.
-- [ ] Have native speakers review the new home-page sections (NHS in England, crate explanations) in zh-cn, hi-in, cy-gb, and ar-eg.
+- [ ] Have native speakers review the home pages, Welsh health board terminology and prescribing example in zh-cn, hi-in, cy-gb, and ar-eg.
 
 ## Release process
 

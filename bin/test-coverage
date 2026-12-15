@@ -9,6 +9,11 @@
 
 set -eu
 
+# kache remaps source paths, which makes llvm-cov count some files twice.
+case "${RUSTC_WRAPPER:-}" in
+    kache|*/kache) export RUSTC_WRAPPER= ;;
+esac
+
 cargo llvm-cov clean --workspace
 cargo llvm-cov --workspace --no-report
 # `report` needs --workspace too, or it covers only the root crate.

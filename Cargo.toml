@@ -2,6 +2,9 @@
 members = ["nhs-dmd", "nhs-epd", "nhs-ods", "nhs-trud"]
 resolver = "3"
 
+[workspace.dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+
 [workspace.package]
 edition = "2024"
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
@@ -13,7 +16,7 @@ rust-version = "1.98"
 [package]
 name = "nhs"
 version = "0.0.3"
-description = "United Kingdom (UK) National Health Service (NHS) — umbrella crate for NHS data, standards, and identifiers (placeholder)."
+description = "Umbrella crate for NHS data in Rust. Re-exports nhs-ods as nhs::ods for offline organisation lookups."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"

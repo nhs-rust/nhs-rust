@@ -38,4 +38,12 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 内存占用随诊所数量增长，而不是随行数增长。在 2026 年 9 月文件的前 100 MB（253,005 行）上，合计结果与独立计算的结果完全一致。
 
+## 按诊所状态和产品汇总成本
+
+```sh
+cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
+```
+
+请使用解压后的 dm+d 发布文件。报表按月份、所提供的 ODS 文件中的诊所状态和产品（VMP 或 AMP）汇总 NIC 和实际成本。未匹配的记录会保留并标为 `unknown`。如果缺少 SNOMED 代码，则使用 BNF 制剂代码。
+
 翻译： [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

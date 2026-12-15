@@ -134,3 +134,82 @@ fn missing_required_file() {
         Err(Error::MissingFile(FileKind::Vtm))
     ));
 }
+
+#[test]
+fn detection_skips_comments_and_processing_instructions() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("file.xml");
+    std::fs::write(&path, "<!-- no root -->").unwrap();
+    assert_eq!(FileKind::detect(&path).unwrap(), None);
+    for comment in ["<LOOKUP/>".to_owned(), "x".repeat(5000)] {
+        let xml = format!("<?xml version=\"1.0\"?>\n<!--{comment}--><?test attr?><HISTORY/>");
+        std::fs::write(&path, xml).unwrap();
+        assert_eq!(FileKind::detect(&path).unwrap(), Some(FileKind::History));
+    }
+    std::fs::write(&path, "<UNKNOWN><LOOKUP/></UNKNOWN>").unwrap();
+    assert_eq!(FileKind::detect(&path).unwrap(), None);
+}
+
+#[test]
+fn duplicate_roots_in_nested_directories_are_ambiguous() {
+    let dir = tempfile::tempdir().unwrap();
+    let nested = dir.path().join("nested");
+    std::fs::create_dir(&nested).unwrap();
+    let first = dir.path().join("first.xml");
+    let second = nested.join("second.XML");
+    for path in [&first, &second] {
+        std::fs::write(path, "<VIRTUAL_THERAPEUTIC_MOIETIES/>").unwrap();
+    }
+    let Err(Error::AmbiguousFile(FileKind::Vtm, paths)) = Release::from_dir(dir.path()) else {
+        panic!("expected duplicate VTM files");
+    };
+    assert_eq!(paths.len(), 2);
+    assert!(paths.contains(&first) && paths.contains(&second));
+}
+
+#[test]
+fn identifiers_round_trip_and_lookup_codes_keep_leading_zeros() {
+    let id = VmpId::from(u64::MAX);
+    assert_eq!(format!(" {id} ").parse::<VmpId>().unwrap(), id);
+    for invalid in ["", "-1", "1.2", "18446744073709551616"] {
+        assert!(invalid.parse::<VmpId>().is_err());
+    }
+    assert_eq!(Code::from("0001").to_string(), "0001");
+}
+
+#[test]
+fn invalid_xml_values_fail_for_both_readers() {
+    for field in [
+        "<VTMID>bad</VTMID>",
+        "<VTMID>1</VTMID><VTMIDDT>2025-02-29</VTMIDDT>",
+    ] {
+        let xml = format!(
+            "<VIRTUAL_THERAPEUTIC_MOIETIES><VTM>{field}<NM>X</NM></VTM></VIRTUAL_THERAPEUTIC_MOIETIES>"
+        );
+        assert!(matches!(from_str::<vtm::VtmFile>(&xml), Err(Error::Xml(_))));
+        assert!(matches!(
+            from_reader::<vtm::VtmFile, _>(xml.as_bytes()),
+            Err(Error::Xml(_))
+        ));
+    }
+}
+
+#[test]
+fn required_files_alone_form_a_release() {
+    let dir = tempfile::tempdir().unwrap();
+    for entry in std::fs::read_dir("tests/fixtures/release").unwrap() {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        if path.is_file() && FileKind::detect(&path).unwrap() != Some(FileKind::Gtin) {
+            std::fs::copy(&path, dir.path().join(entry.file_name())).unwrap();
+        }
+    }
+    std::fs::write(dir.path().join("other.xml"), "<UNRELATED/>").unwrap();
+    std::fs::write(dir.path().join("notes.txt"), "<LOOKUP/>").unwrap();
+    let release = Release::from_dir(dir.path()).unwrap();
+    assert!(release.gtin.is_none());
+    assert!(release.history.is_none());
+    assert!(release.bnf.is_none());
+    assert!(release.trade_family.is_none());
+    assert!(release.vtm_ingredient.is_none());
+}

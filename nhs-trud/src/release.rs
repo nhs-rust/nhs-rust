@@ -1,6 +1,6 @@
 //! The release list response.
 
-use crate::{Error, redact_url};
+use crate::{Error, redact, redact_url};
 use jiff::{Timestamp, civil::Date};
 use serde::{Deserialize, Serialize};
 
@@ -137,12 +137,19 @@ impl Release {
 ///
 /// `api_key`, if given, is redacted from any error message.
 pub fn parse_releases(json: &str, api_key: Option<&str>) -> Result<ReleasesResponse, Error> {
-    let response: ReleasesResponse = serde_json::from_str(json)?;
+    let response: ReleasesResponse =
+        serde_json::from_str(json).map_err(|error: serde_json::Error| {
+            // Serde may include the rejected field value in a type error.
+            let message = error.to_string();
+            let safe = redact(&message, api_key);
+            if safe == message {
+                error
+            } else {
+                serde::de::Error::custom(safe)
+            }
+        })?;
     if !(200..300).contains(&response.http_status) {
-        let message = match api_key {
-            Some(key) if !key.is_empty() => response.message.replace(key, "***"),
-            _ => response.message,
-        };
+        let message = redact(&response.message, api_key);
         return Err(Error::Api {
             status: response.http_status,
             message,

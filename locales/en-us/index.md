@@ -1,12 +1,14 @@
 # nhs
 
-Rust crates for the National Health Service (NHS) in England: its organization codes, its medicines dictionary, its prescribing data, and the service that distributes its reference files.
+Rust crates for the National Health Service (NHS) in England.
+
+Look up a GP practice by its ODS code, find a medicine in the dm+d dictionary, or read monthly prescribing data. The TRUD client downloads reference files.
 
 Translations: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
 ## The NHS in England
 
-The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates are about NHS England's data; the other nations' health services are out of scope, except where a dataset is UK-wide.
+The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards.
 
 The organizations behind the data:
 
@@ -31,7 +33,7 @@ The `nhs` crate is the umbrella crate. It re-exports nhs-ods as `nhs::ods`. Use 
 
 Every NHS organization has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organizations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
 
-`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown. It works offline. Download the exports from NHS England Digital.
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown. It works offline. Download the exports from NHS England Digital.
 
 ### [nhs-dmd](topics/nhs-dmd/): what is this medicine?
 

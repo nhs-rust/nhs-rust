@@ -41,20 +41,20 @@ impl YearMonth {
 impl FromStr for YearMonth {
     type Err = Error;
     fn from_str(s: &str) -> Result<Self, Error> {
-        let t = s.trim();
-        let (y, m) = match t.len() {
-            7 if t.as_bytes()[4] == b'-' => (&t[..4], &t[5..]),
-            6 => (&t[..4], &t[4..]),
-            _ => return Err(Error::InvalidYearMonth(s.to_owned())),
-        };
-        let digits = |x: &str| x.bytes().all(|b| b.is_ascii_digit());
-        if !digits(y) || !digits(m) {
-            return Err(Error::InvalidYearMonth(s.to_owned()));
+        let invalid = || Error::InvalidYearMonth(s.to_owned());
+        let (year, rest) = s.trim().split_at_checked(4).ok_or_else(invalid)?;
+        let month = rest.strip_prefix('-').unwrap_or(rest);
+        if month.len() != 2
+            || !year
+                .bytes()
+                .chain(month.bytes())
+                .all(|b| b.is_ascii_digit())
+        {
+            return Err(invalid());
         }
-        let (Ok(y), Ok(m)) = (y.parse(), m.parse()) else {
-            return Err(Error::InvalidYearMonth(s.to_owned()));
-        };
-        Self::new(y, m).ok_or_else(|| Error::InvalidYearMonth(s.to_owned()))
+        let year = year.parse().map_err(|_| invalid())?;
+        let month = month.parse().map_err(|_| invalid())?;
+        Self::new(year, month).ok_or_else(invalid)
     }
 }
 

@@ -1,6 +1,6 @@
 //! The HTTP client.
 
-use crate::{Error, Release, parse_releases, redact_url, sha256::hex};
+use crate::{Error, Release, parse_releases, redact, sha256::hex};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -23,7 +23,7 @@ impl std::fmt::Debug for Client {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Client")
             .field("api_key", &"***")
-            .field("base_url", &self.base_url)
+            .field("base_url", &self.redact(&self.base_url))
             .finish_non_exhaustive()
     }
 }
@@ -60,12 +60,7 @@ impl Client {
     }
 
     fn redact(&self, s: &str) -> String {
-        let s = if self.api_key.is_empty() {
-            s.to_owned()
-        } else {
-            s.replace(&self.api_key, "***")
-        };
-        redact_url(&s)
+        redact(s, Some(&self.api_key))
     }
 
     fn get_releases(&self, item: u32, latest: bool) -> Result<Vec<Release>, Error> {

@@ -75,14 +75,17 @@ function home(dir) {
 	const firstH2 = body.findIndex((t) => t.type === 'heading' && t.depth === 2);
 	const hero = body.slice(h1 + 1, firstH2 === -1 ? body.length : firstH2);
 	const paras = hero.filter((t) => t.type === 'paragraph');
+	if (paras.length !== 3) {
+		throw new Error(`${dir}/index.md needs a subheadline, introduction and translations before the first section`);
+	}
 	const rest = firstH2 === -1 ? [] : body.slice(firstH2);
 	rest.links = tokens.links;
 	return {
 		peer: peerOf(dir),
 		title: body[h1]?.text ?? '',
-		subheadline: paras[0] ? inline(paras[0].text) : '',
-		intro: paras[1] ? inline(paras[1].text) : '',
-		translations: paras[2] ? inline(paras[2].text) : '',
+		subheadline: inline(paras[0].text),
+		intro: inline(paras[1].text),
+		translations: inline(paras[2].text),
 		bodyHtml: html(rest)
 	};
 }

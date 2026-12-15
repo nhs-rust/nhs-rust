@@ -60,6 +60,14 @@ It prints `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC` per practice, plus 
 
 On the first 100 MB of the September 2026 file (253,005 rows), it ran in 0.13 s with 3.5 MB peak memory, and its totals matched an independent Python `Decimal` sum exactly: 229 practices, 1,384,736 items, NIC £13,215,711.16.
 
+## Costs by practice status and product
+
+```sh
+cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
+```
+
+Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file, and product (VMP or AMP). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
+
 ## Tests
 
 The fixtures in `tests/fixtures/` use the published header rows and quoting (for example `"60."` quantities), with made-up practices and costs.

@@ -5,7 +5,8 @@ use crate::{
     ingredient::IngredientFile, lookup::LookupFile, trade_family::TradeFamilyFile, vmp::VmpFile,
     vmpp::VmppFile, vtm::VtmFile, vtm_ingredient::VtmIngredientFile,
 };
-use std::io::{BufReader, Read};
+use quick_xml::events::Event;
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
 /// The kinds of dm+d XML file, identified by root element.
@@ -79,27 +80,26 @@ impl FileKind {
 
     /// Identify an XML file by reading its root element.
     pub fn detect(path: impl AsRef<Path>) -> Result<Option<Self>, Error> {
-        let mut head = String::new();
-        BufReader::new(std::fs::File::open(path)?)
-            .take(4096)
-            .read_to_string(&mut head)
-            .ok();
-        Ok(root_element_name(&head).and_then(Self::from_root_element))
-    }
-}
-
-/// The name of the first element that is not a declaration, comment, or processing instruction.
-fn root_element_name(head: &str) -> Option<&str> {
-    let mut rest = head;
-    while let Some(i) = rest.find('<') {
-        rest = &rest[i + 1..];
-        if rest.starts_with(['?', '!']) {
-            continue;
+        let file = BufReader::new(std::fs::File::open(path)?);
+        let mut reader = quick_xml::Reader::from_reader(file);
+        let mut buf = Vec::new();
+        loop {
+            match reader
+                .read_event_into(&mut buf)
+                .map_err(quick_xml::DeError::from)?
+            {
+                Event::Start(tag) | Event::Empty(tag) => {
+                    return Ok(Self::from_root_element(tag.name().as_ref()));
+                }
+                Event::Decl(_)
+                | Event::Comment(_)
+                | Event::PI(_)
+                | Event::DocType(_)
+                | Event::Text(_) => buf.clear(),
+                _ => return Ok(None),
+            }
         }
-        let end = rest.find(|c: char| c.is_whitespace() || c == '>' || c == '/')?;
-        return Some(&rest[..end]);
     }
-    None
 }
 
 /// A whole dm+d release: the main weekly files and, when present, the supplementary files.

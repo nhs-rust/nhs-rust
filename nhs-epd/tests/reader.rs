@@ -113,6 +113,62 @@ fn errors() {
 fn year_month() {
     assert!("2026-00".parse::<YearMonth>().is_err());
     assert!("2026/09".parse::<YearMonth>().is_err());
-    assert!("26-09".parse::<YearMonth>().is_err());
+    for invalid in ["26-09", "2026-9", "2026009", "2026+9", "+02609", "202609x"] {
+        assert!(invalid.parse::<YearMonth>().is_err(), "{invalid}");
+    }
     assert!(YearMonth::new(2026, 9) < YearMonth::new(2026, 10));
+}
+
+#[test]
+fn malformed_fields_report_the_column_and_allow_the_next_row() {
+    for (column, value) in [
+        ("YEAR_MONTH", "202é9"),
+        ("ITEMS", "1.5"),
+        ("SNOMED_CODE", "18446744073709551616"),
+        ("ADQ_USAGE", "unknown"),
+        ("NIC", "0.00000000000000000000000000001"),
+    ] {
+        let header = "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST,SNOMED_CODE,ADQ_USAGE";
+        let good = "202609,Y99001,X,2,1,2,0.20,0.18,123,0.";
+        let mut fields: Vec<_> = good.split(',').collect();
+        fields[header.split(',').position(|c| c == column).unwrap()] = value;
+        let input = format!("{header}\n{}\n, ,\n{good}\n", fields.join(","));
+        let mut rows = Reader::new(input.as_bytes()).unwrap();
+        match rows.read_row() {
+            Err(Error::InvalidValue {
+                line: 2,
+                column: c,
+                value: v,
+            }) => {
+                assert_eq!(c, column);
+                assert_eq!(v, value);
+            }
+            other => panic!("{column}: {other:?}"),
+        }
+        assert_eq!(rows.read_row().unwrap().unwrap().nic, d("0.20"));
+        assert_eq!(rows.read_row().unwrap(), None);
+    }
+}
+
+#[test]
+fn file_reader_preserves_headers() {
+    let mut reader = Reader::from_path("tests/fixtures/epd_snomed_sample.csv").unwrap();
+    assert_eq!(
+        reader.headers().unwrap().iter().next_back(),
+        Some("SNOMED_CODE")
+    );
+    assert_eq!(reader.next().unwrap().unwrap().practice_code, "Y99001");
+}
+
+#[test]
+fn scientific_notation_is_exact_or_rejected() {
+    let input = "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST
+202609,Y99001,X,1,1,1,2.5E-1,0.2
+202609,Y99001,X,1,1,1,1e-29,0.2";
+    let mut rows = Reader::new(input.as_bytes()).unwrap();
+    assert_eq!(rows.next().unwrap().unwrap().nic, d("0.25"));
+    assert!(matches!(
+        rows.next(),
+        Some(Err(Error::InvalidValue { column: "NIC", .. }))
+    ));
 }

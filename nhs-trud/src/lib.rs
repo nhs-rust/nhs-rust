@@ -67,13 +67,20 @@ pub mod items {
 pub fn redact_url(url: &str) -> String {
     let mut out = String::with_capacity(url.len());
     let mut rest = url;
-    while let Some(i) = rest.find("/keys/") {
-        let start = i + "/keys/".len();
-        out.push_str(&rest[..start]);
-        out.push_str("***");
-        rest = &rest[start..];
-        rest = &rest[rest.find(['/', '?', '#']).unwrap_or(rest.len())..];
+    while let Some((prefix, after)) = rest.split_once("/keys/") {
+        out.push_str(prefix);
+        out.push_str("/keys/***");
+        rest = &after[after.find(['/', '?', '#']).unwrap_or(after.len())..];
     }
     out.push_str(rest);
     out
+}
+
+// TRUD errors can quote either a whole URL or the API key on its own.
+fn redact(message: &str, api_key: Option<&str>) -> String {
+    let message = redact_url(message);
+    match api_key {
+        Some(key) if !key.is_empty() => message.replace(key, "***"),
+        _ => message,
+    }
 }

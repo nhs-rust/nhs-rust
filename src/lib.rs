@@ -2,9 +2,8 @@
 //!
 //! United Kingdom (UK) National Health Service (NHS) umbrella crate.
 //!
-//! This version is a placeholder. Planned subcrates include:
-//!
-//! * `nhs-dmd` — NHS Dictionary of Medicines and Devices (dm+d).
+//! Use [`ods`] to look up NHS organisations offline. The other workspace
+//! crates (`nhs-dmd`, `nhs-epd` and `nhs-trud`) are available separately.
 
 /// NHS Organisation Data Service (ODS): an offline lookup of GP practices,
 /// NHS trusts, and local health boards by ODS code. Re-exports [`nhs_ods`].

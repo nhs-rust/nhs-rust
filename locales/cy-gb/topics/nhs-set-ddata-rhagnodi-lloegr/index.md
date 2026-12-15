@@ -38,4 +38,12 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 Mae'r cof yn tyfu gyda nifer y practisau, nid nifer y rhesi. Ar 100 MB cyntaf ffeil Medi 2026 (253,005 o resi), roedd y cyfansymiau'n cyfateb yn union i gyfrifiad annibynnol.
 
+## Costau yn ôl statws y practis a’r cynnyrch
+
+```sh
+cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
+```
+
+Defnyddiwch ffeiliau dm+d wedi’u dadsipio. Mae’r adroddiad yn adio’r NIC a’r gost wirioneddol yn ôl mis, statws y practis yn y ffeil ODS a ddarparwyd a’r cynnyrch (VMP neu AMP). Mae’n cadw rhesi heb gyfatebiaeth fel `unknown` ac yn defnyddio cod cyflwyniad BNF pan fo’r cod SNOMED ar goll.
+
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

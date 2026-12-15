@@ -89,3 +89,63 @@ fn ods_code_parsing() {
     assert!(OdsCode::new("AB").is_err());
     assert!(OdsCode::new("ABCDEFGHIJK").is_err());
 }
+
+#[test]
+fn dates_need_eight_digits_and_a_valid_calendar_date() {
+    for invalid in ["2024011", "20230229", "20240101x", "2024 101"] {
+        let input = format!("Y99001,X,,,,,,,,,20240229,{invalid}\n");
+        assert!(
+            matches!(
+                read_gp_practices(input.as_bytes()),
+                Err(Error::InvalidDate { line: 1, column: "close date", value }) if value == invalid
+            ),
+            "{invalid}"
+        );
+    }
+}
+
+#[test]
+fn directory_replaces_an_organisation_with_the_same_code() {
+    let mut ods = Directory::new();
+    assert!(ods.is_empty());
+    let unknown = ods.lookup("Y99001");
+    assert_eq!(unknown.organisation(), None);
+    assert!(!unknown.is_open() && !unknown.is_closed());
+
+    let mut practice = read_gp_practices(fixture("epraccur.csv"))
+        .unwrap()
+        .remove(0);
+    let code = OdsCode::try_from(" y99001 ".to_owned()).unwrap();
+    ods.extend([practice.clone()]);
+    assert!(!ods.is_empty());
+    assert_eq!(ods.get(&code), Some(&practice));
+    assert!(practice.is_open());
+    assert!(!ods.lookup(&code).is_unknown());
+
+    practice.status = Some(Status::Closed);
+    assert!(!practice.is_open());
+    ods.extend([practice.clone()]);
+    assert_eq!(ods.iter().collect::<Vec<_>>(), [&practice]);
+    assert_eq!(ods.lookup(&code), Lookup::Closed(&practice));
+    assert_eq!(String::from(code), "Y99001");
+}
+
+#[test]
+fn kind_names_and_practice_status_codes() {
+    assert_eq!(OrganisationKind::GpPractice.name(), "GP practice");
+    assert_eq!(OrganisationKind::NhsTrust.name(), "NHS trust");
+    assert_eq!(Status::from_code(""), None);
+    assert_eq!(Status::from_code("D"), Some(Status::Dormant));
+    assert_eq!(Status::from_code("P"), Some(Status::Proposed));
+    assert_eq!(Status::from_code("Z"), Some(Status::Other("Z".to_owned())));
+}
+
+#[test]
+fn skips_empty_records_without_skipping_minimal_rows() {
+    let input = ", ,\nABC,X,,,,,,,,,,\n , , \n";
+    let rows = read_gp_practices(input.as_bytes()).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].code.as_str(), "ABC");
+    assert_eq!(rows[0].open_date, None);
+    assert_eq!(rows[0].status, None);
+}

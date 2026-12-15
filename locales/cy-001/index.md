@@ -1,12 +1,14 @@
 # nhs
 
-Crates Rust ar gyfer y Gwasanaeth Iechyd Gwladol (GIG) yn Lloegr: ei godau sefydliadau, ei eiriadur meddyginiaethau, ei ddata rhagnodi, a'r gwasanaeth sy'n dosbarthu ei ffeiliau cyfeirio.
+Crates Rust ar gyfer data’r Gwasanaeth Iechyd Gwladol (GIG) yn Lloegr.
+
+Chwiliwch am bractis meddyg teulu yn ôl ei god ODS, dewch o hyd i feddyginiaeth yn y geiriadur dm+d neu darllenwch ddata rhagnodi misol. Defnyddiwch y cleient TRUD i lawrlwytho ffeiliau cyfeirio.
 
 Cyfieithiadau: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
 ## Y GIG yn Lloegr
 
-Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o wledydd y DU yn rhedeg ei gwasanaeth iechyd ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun. Mae'r crates hyn yn ymwneud â data NHS England; mae gwasanaethau iechyd y gwledydd eraill y tu allan i'r cwmpas, ac eithrio lle mae set ddata yn cwmpasu'r DU gyfan.
+Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o wledydd y DU yn rhedeg ei gwasanaeth iechyd ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun. Mae’r crates hyn yn canolbwyntio ar ddata o Loegr. Maent hefyd yn cefnogi geiriadur dm+d y DU gyfan ac allforiad ODS ar gyfer byrddau iechyd lleol Cymru.
 
 Y sefydliadau y tu ôl i'r data:
 
@@ -31,7 +33,7 @@ Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`. De
 
 Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddyg teulu god fel `A81001`, ac mae gan ymddiriedolaeth GIG god fel `RJ1`. Mae setiau data eraill y GIG yn enwi sefydliadau drwy'r codau hyn yn unig, felly i droi cod yn enw, math, a statws agored neu ar gau, mae angen ODS arnoch.
 
-Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys. Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
+Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys. Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
 
 ### [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): pa feddyginiaeth yw hon?
 

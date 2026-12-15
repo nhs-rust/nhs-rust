@@ -3,7 +3,6 @@ use csv::StringRecord;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
-use std::str::FromStr;
 
 /// Column positions, found from the header row.
 #[derive(Debug, Clone)]
@@ -113,7 +112,7 @@ impl<R: Read> Reader<R> {
         };
         let dec = |i: usize, column: &'static str| {
             let v = get(i);
-            Decimal::from_str(v).map_err(|_| invalid(column, v))
+            parse_decimal(v).map_err(|_| invalid(column, v))
         };
         let ym = get(c.year_month);
         let items_s = get(c.items);
@@ -135,13 +134,22 @@ impl<R: Read> Reader<R> {
             total_quantity: dec(c.total_quantity, "TOTAL_QUANTITY")?,
             adq_usage: match c.adq_usage.map(get) {
                 None | Some("") => None,
-                Some(v) => Some(Decimal::from_str(v).map_err(|_| invalid("ADQ_USAGE", v))?),
+                Some(v) => Some(parse_decimal(v).map_err(|_| invalid("ADQ_USAGE", v))?),
             },
             nic: dec(c.nic, "NIC")?,
             actual_cost: dec(c.actual_cost, "ACTUAL_COST")?,
             unidentified: opt(c.unidentified).eq_ignore_ascii_case("Y"),
         }))
     }
+}
+
+// Decimal's FromStr rounds excess precision. Report it as a bad field instead.
+fn parse_decimal(value: &str) -> Result<Decimal, rust_decimal::Error> {
+    Decimal::from_str_exact(value).or_else(|error| {
+        let (base, _) = value.split_once(['e', 'E']).ok_or(error)?;
+        Decimal::from_str_exact(base)?;
+        Decimal::from_scientific(value)
+    })
 }
 
 /// A whole number, allowing a trailing `.` or `.0` as the EPD sometimes writes.

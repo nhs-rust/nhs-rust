@@ -38,4 +38,12 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 Memory grows with the number of practices, not rows. On the first 100 MB of the September 2026 file (253,005 rows), the totals matched an independent sum exactly.
 
+## Costs by practice status and product
+
+```sh
+cargo run --release -p nhs-epd --example cost_by_product -- epd.csv epraccur.csv dmd/ > costs.csv
+```
+
+Use an unzipped dm+d release. The report totals NIC and actual cost by month, practice status in the supplied ODS file, and product (VMP or AMP). It keeps unmatched rows as `unknown` and uses the BNF presentation code when the SNOMED code is missing.
+
 Translations: [العربية](../../../ar-001/topics/nhs-مجموعة-بيانات-الوصفات-في-إنجلترا/), [Cymraeg](../../../cy-001/topics/nhs-set-ddata-rhagnodi-lloegr/), [English](../../../en-001/topics/nhs-epd/), [हिन्दी](../../../hi-001/topics/nhs-इंग्लैंड-प्रिस्क्रिप्शन-डेटासेट/), [中文](../../../zh-001/topics/nhs-英格兰处方数据集/)

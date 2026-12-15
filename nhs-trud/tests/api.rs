@@ -78,6 +78,10 @@ fn debug_redacts_api_key() {
     assert!(debug.contains("/keys/***/content/items/58/"));
     let client = format!("{:?}", Client::new("deadc0de"));
     assert!(!client.contains("deadc0de"), "{client}");
+    assert!(client.contains(DEFAULT_BASE_URL));
+    assert!(client.contains("***"));
+    let custom = Client::with_base_url("deadc0de", "https://example.test/keys/deadc0de");
+    assert!(!format!("{custom:?}").contains("deadc0de"));
 }
 
 #[test]
@@ -88,6 +92,10 @@ fn redact_url_handles_query_and_end() {
     );
     assert_eq!(redact_url("https://x/keys/abc"), "https://x/keys/***");
     assert_eq!(redact_url("https://x/no-key"), "https://x/no-key");
+    assert_eq!(
+        redact_url("/keys/one/items/keys/two#part"),
+        "/keys/***/items/keys/***#part"
+    );
 }
 
 #[test]
@@ -104,6 +112,14 @@ fn sha256_helpers() {
 /// Serve canned responses on 127.0.0.1. Each route is (path prefix, status, body).
 /// Returns the base URL and a log of request paths.
 fn serve(routes: Vec<(String, u16, Vec<u8>)>) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+    serve_with_length_adjustment(routes, 0)
+}
+
+// A positive adjustment simulates an interrupted response body.
+fn serve_with_length_adjustment(
+    routes: Vec<(String, u16, Vec<u8>)>,
+    extra_bytes: usize,
+) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let log = Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -129,7 +145,7 @@ fn serve(routes: Vec<(String, u16, Vec<u8>)>) -> (String, Arc<std::sync::Mutex<V
                 .unwrap_or((404, b"not found".to_vec()));
             let head = format!(
                 "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
+                body.len() + extra_bytes
             );
             let _ = stream.write_all(head.as_bytes());
             let _ = stream.write_all(&body);
@@ -193,6 +209,20 @@ fn downloads_and_verifies() {
     // A second download finds the verified file and skips the request.
     client.download(&release, &dir).unwrap();
     assert_eq!(log.lock().unwrap().len(), 1);
+    // A cached file needs both a matching size and a matching digest.
+    std::fs::write(&path, b"short").unwrap();
+    assert!(matches!(
+        release.verify_file(&path),
+        Err(Error::SizeMismatch { actual: 5, .. })
+    ));
+    std::fs::write(&path, vec![0; body.len()]).unwrap();
+    assert!(matches!(
+        release.verify_file(&path),
+        Err(Error::ChecksumMismatch { .. })
+    ));
+    assert_eq!(client.download(&release, &dir).unwrap(), path);
+    assert_eq!(std::fs::read(&path).unwrap(), body);
+    assert_eq!(log.lock().unwrap().len(), 2);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -258,5 +288,45 @@ fn rejects_unsafe_file_names() {
             ),
             "{bad}"
         );
+    }
+}
+
+#[test]
+fn errors_redact_keys_in_malformed_responses_and_leave_empty_keys_alone() {
+    let malformed = OK.replace("12728891", r#""deadc0de""#);
+    let error = parse_releases(&malformed, Some("deadc0de")).unwrap_err();
+    assert!(matches!(error, Error::Json(_)));
+    assert!(!format!("{error:?} {error}").contains("deadc0de"));
+
+    let json_error = parse_releases("{", None).unwrap_err();
+    assert!(matches!(json_error, Error::Json(e) if e.is_eof()));
+
+    let error = parse_releases(INVALID_KEY, Some("")).unwrap_err();
+    assert!(matches!(error, Error::Api { message, .. } if message == "BAD REQUEST"));
+
+    let url = INVALID_KEY.replace("BAD REQUEST", "/keys/deadc0de/items");
+    let error = parse_releases(&url, None).unwrap_err();
+    assert!(matches!(error, Error::Api { message, .. } if message == "/keys/***/items"));
+}
+
+#[test]
+fn transport_errors_hide_keys_and_leave_no_partial_downloads() {
+    let (truncated, _) =
+        serve_with_length_adjustment(vec![("/".into(), 200, b"partial".to_vec())], 10);
+    for base in ["http://invalid host", &truncated] {
+        let client = Client::with_base_url("k3y", base);
+        let release = release_for(base, "partial.zip", b"complete");
+        let dir = temp_dir("interrupted");
+        let errors = [
+            client.releases(24).unwrap_err(),
+            client.download(&release, &dir).unwrap_err(),
+        ];
+        for error in errors {
+            assert!(matches!(error, Error::Http(_)), "{error:?}");
+            assert!(!format!("{error:?}").contains("k3y"));
+        }
+        assert!(!dir.join("partial.zip").exists());
+        assert!(!dir.join("partial.zip.part").exists());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

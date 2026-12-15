@@ -23,6 +23,8 @@ thiserror = "2.0.21"
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
+nhs-dmd = { version = "0.0.3", path = "../nhs-dmd" }
+proptest.workspace = true
 
 [[test]]
 name = "main"

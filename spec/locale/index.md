@@ -1,6 +1,6 @@
 # Locale status
 
-Updated 2026-12-08. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
+Updated 2026-12-15. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
 
 | Locale | Language | Home | Topic: nhs-dmd | Topic: dm+d research notes | Topic: nhs-trud | Topic: nhs-ods | Topic: nhs-epd | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -15,6 +15,8 @@ Updated 2026-12-08. Content lives in `locales/<code>/`: a home page (`index.md`)
 | cy-001 | Cymraeg (Byd) | done | `nhs-geiriadur-meddyginiaethau-a-dyfeisiau` | `nodiadau-ymchwil-dmd` | `nhs-cleient-trud` | `nhs-gwasanaeth-data-sefydliadau` | `nhs-set-ddata-rhagnodi-lloegr` | copy of cy-gb |
 | ar-eg | العربية (مصر) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | translation (Modern Standard Arabic) |
 | ar-001 | العربية (العالم) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | copy of ar-eg |
+
+Each home page has three paragraphs between its title and first section. They supply the subheadline, introduction and translation links, in that order. The ODS topic and home page cover GP practices, NHS trusts and Welsh local health boards.
 
 Peer ids:
 

@@ -112,11 +112,14 @@ fn parse_date(s: &str, line: u64, column: &'static str) -> Result<Option<Date>, 
     if s.is_empty() {
         return Ok(None);
     }
-    Date::strptime("%Y%m%d", s)
-        .map(Some)
-        .map_err(|_| Error::InvalidDate {
-            line,
-            column,
-            value: s.to_owned(),
-        })
+    let invalid = || Error::InvalidDate {
+        line,
+        column,
+        value: s.to_owned(),
+    };
+    // strptime allows variable-width fields, but ODS dates are fixed-width.
+    if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(invalid());
+    }
+    Date::strptime("%Y%m%d", s).map(Some).map_err(|_| invalid())
 }
