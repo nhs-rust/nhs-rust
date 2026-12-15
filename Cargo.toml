@@ -30,7 +30,7 @@ homepage.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-nhs-ods = { path = "nhs-ods", version = "0.0.3" }
+nhs-ods = { path = "nhs-ods", version = ">=0.0.2, <=0.0.3" }
 
 # Faster dev builds: line tables are enough for backtraces, and
 # dependencies carry no debug info.
