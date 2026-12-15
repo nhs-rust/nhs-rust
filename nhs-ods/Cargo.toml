@@ -1,6 +1,6 @@
 [package]
 name = "nhs-ods"
-version = "0.0.2"
+version = "0.0.3"
 description = "Offline NHS Organisation Data Service (ODS) lookup: ODS codes and readers for the GP practice, NHS trust, and local health board CSV exports."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-ods"
@@ -18,7 +18,7 @@ autotests = false
 [dependencies]
 csv = "1.4.0"
 jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"
 
 [dev-dependencies]
