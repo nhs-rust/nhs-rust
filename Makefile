@@ -15,7 +15,7 @@
 PAGES_REMOTE := pages
 PAGES_PREFIX := nhs-rust.github.io
 
-.PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage smoke test-changed ci-fast test-ci-local install-hooks
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -44,3 +44,23 @@ test-benchmarks:
 # Measure test coverage with cargo-llvm-cov.
 test-coverage:
 	bin/test-coverage
+
+# Fast local smoke checks (default local CI tier).
+smoke:
+	bin/ci-local --smoke
+
+# Run smoke checks scoped to changed files only.
+test-changed:
+	bin/ci-local --changed
+
+# Run full workspace checks matching CI without MSRV/site build.
+ci-fast:
+	bin/ci-local --fast
+
+# Run self-tests for local CI scripts and pre-push deduplication.
+test-ci-local:
+	bin/test-ci-local
+
+# Install versioned git hooks from .githooks/.
+install-hooks:
+	bin/install-hooks

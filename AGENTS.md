@@ -26,6 +26,12 @@ Dependency order (for publishing): `nhs-ods`, then `nhs-epd`, `nhs-dmd`, `nhs-tr
 ## Commands
 
 ```sh
+bin/ci-local --smoke                     # default cheap-first smoke checks (nextest --lib)
+bin/ci-local --changed                   # scope checks to changed files (skips Cargo on docs/site-only)
+bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc + nhs-trud --no-default-features
+bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), and bench compile
+bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
+bin/install-hooks                        # install .githooks/pre-push (4-mirror stamp deduplication)
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace

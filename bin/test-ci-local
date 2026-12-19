@@ -1,0 +1,319 @@
+#!/bin/sh
+# Self-tests for bin/ci-changes, bin/ci-local, and .githooks/pre-push 4-mirror deduplication.
+set -eu
+
+# Clear parent git hook env vars and ci-local scope overrides so temp repos and --list tests stay isolated.
+unset $(git rev-parse --local-env-vars 2>/dev/null) 2>/dev/null || true
+unset CI_LOCAL_SCOPE_ACTIVE CI_LOCAL_SCOPE_RUST CI_LOCAL_SCOPE_CRATES CI_LOCAL_SCOPE_DOCS CI_LOCAL_SCOPE_SITE CI_LOCAL_SCOPE_SCRIPTS CI_LOCAL_SCOPE_CI
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+
+pass_count=0
+
+assert_eq() {
+    actual="$1"
+    expected="$2"
+    label="$3"
+    if [ "$actual" != "$expected" ]; then
+        printf "FAIL [%s]: expected '%s', got '%s'\n" "$label" "$expected" "$actual" >&2
+        exit 1
+    fi
+    pass_count=$((pass_count + 1))
+}
+
+assert_contains() {
+    haystack="$1"
+    needle="$2"
+    label="$3"
+    case "$haystack" in
+        *"$needle"*)
+            pass_count=$((pass_count + 1))
+            ;;
+        *)
+            printf "FAIL [%s]: expected output to contain '%s'\nActual:\n%s\n" "$label" "$needle" "$haystack" >&2
+            exit 1
+            ;;
+    esac
+}
+
+echo "1. Testing bin/ci-changes classification and dependency fan-out..."
+
+eval_changes() {
+    eval "$(printf '%s\n' "$1" | sh "$root/bin/ci-changes" --stdin --format=env)"
+}
+
+# Empty input
+out_empty="$(printf '' | sh "$root/bin/ci-changes" --stdin --format=env)"
+eval "$out_empty"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::false:false:false:false" "empty stdin"
+
+# Docs-only (root + crate README + spec)
+eval_changes "README.md
+spec/index.md
+nhs-dmd/README.md
+AGENTS.md
+llms.txt"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::true:false:false:false" "docs-only sets rust=false"
+
+# Locales trigger docs + site, rust=false
+eval_changes "locales/en-us/index.md"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::true:true:false:false" "locales sets docs+site, rust=false"
+
+# Site-only sets rust=false
+eval_changes "nhs-rust.github.io/src/routes/+page.svelte"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::false:true:false:false" "site-only sets rust=false"
+
+# Root crate src/ -> -p nhs only
+eval_changes "src/lib.rs"
+assert_eq "$rust:$crates" "true:-p nhs" "root src/ maps to -p nhs"
+
+# nhs-ods fans out to nhs + nhs-ods + nhs-epd
+eval_changes "nhs-ods/src/code.rs"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
+
+# nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud
+eval_changes "nhs-dmd/src/release.rs"
+assert_eq "$rust:$crates" "true:-p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
+
+# nhs-epd -> -p nhs-epd only
+eval_changes "nhs-epd/src/row.rs"
+assert_eq "$rust:$crates" "true:-p nhs-epd" "nhs-epd stays scoped"
+
+# nhs-trud -> -p nhs-trud only
+eval_changes "nhs-trud/src/client.rs"
+assert_eq "$rust:$crates" "true:-p nhs-trud" "nhs-trud stays scoped"
+
+# Combining nhs-ods + nhs-dmd covers all 5 crates -> collapses to all
+eval_changes "nhs-ods/src/lib.rs
+nhs-dmd/src/lib.rs"
+assert_eq "$rust:$crates" "true:all" "all 5 crates collapse to all"
+
+# Cargo.toml -> all
+eval_changes "Cargo.toml"
+assert_eq "$rust:$crates" "true:all" "Cargo.toml selects all crates"
+
+# Scripts -> scripts=true, rust=false
+eval_changes "bin/ci-local
+.githooks/pre-push
+Makefile"
+assert_eq "$rust:$scripts:$ci" "false:true:false" "scripts-only"
+
+# CI workflow -> ci=true, rust=true, crates=all, scripts=true
+eval_changes ".github/workflows/ci.yml"
+assert_eq "$rust:$crates:$scripts:$ci" "true:all:true:true" "ci workflow selects all"
+
+# Unknown path -> conservative catch-all
+eval_changes "unlisted/new-file.xyz"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "true:all:true:true:true:true" "catch-all enables everything"
+
+# Human format check
+human_out="$(printf 'nhs-ods/src/lib.rs\n' | sh "$root/bin/ci-changes" --stdin --format=human)"
+assert_contains "$human_out" "rust: true" "human format rust"
+assert_contains "$human_out" "crates: -p nhs -p nhs-ods -p nhs-epd" "human format crates"
+
+echo "2. Testing bin/ci-local --list..."
+
+list_smoke="$(sh "$root/bin/ci-local" --list)"
+assert_contains "$list_smoke" "mode=smoke" "default mode is smoke"
+assert_contains "$list_smoke" "fail_fast=yes" "smoke defaults to fail_fast=yes"
+assert_contains "$list_smoke" "rust-clippy" "smoke lists rust-clippy"
+assert_contains "$list_smoke" "rust-test-smoke" "smoke lists rust-test-smoke"
+
+list_smoke_kg="$(sh "$root/bin/ci-local" --smoke --keep-going --list)"
+assert_contains "$list_smoke_kg" "fail_fast=no" "--keep-going sets fail_fast=no"
+
+list_fast="$(sh "$root/bin/ci-local" --fast --list)"
+assert_contains "$list_fast" "mode=fast" "fast mode"
+assert_contains "$list_fast" "nhs-trud-no-default-features" "fast lists nhs-trud --no-default-features"
+assert_contains "$list_fast" "rustdoc" "fast lists rustdoc"
+
+list_full="$(sh "$root/bin/ci-local" --full --list)"
+assert_contains "$list_full" "mode=full" "full mode"
+assert_contains "$list_full" "msrv" "full lists msrv"
+assert_contains "$list_full" "site-build" "full lists site-build"
+
+echo "3. Testing docs-only zero-Cargo skip in isolated repo..."
+
+docs_repo="$tmp/docs-repo"
+fake_bin="$tmp/fake-bin"
+mkdir -p "$docs_repo/bin" "$fake_bin"
+cp "$root/bin/ci-changes" "$root/bin/ci-local" "$docs_repo/bin/"
+chmod +x "$docs_repo/bin/ci-changes" "$docs_repo/bin/ci-local"
+
+cat >"$fake_bin/cargo" <<EOF
+#!/bin/sh
+echo "cargo invoked unexpectedly: \$*" >"$tmp/cargo-called.marker"
+exit 99
+EOF
+chmod +x "$fake_bin/cargo"
+
+git -C "$docs_repo" init -q -b main
+git -C "$docs_repo" config user.name "Test User"
+git -C "$docs_repo" config user.email "test@example.com"
+printf "# Test\n" >"$docs_repo/README.md"
+printf "target/\n" >"$docs_repo/.gitignore"
+printf '{}\n' >"$docs_repo/llms.json"
+git -C "$docs_repo" add README.md .gitignore llms.json bin/ci-changes bin/ci-local
+git -C "$docs_repo" commit -q -m "init"
+
+# Clean tree --changed should exit 0 with zero Cargo invocations
+PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed >/dev/null
+if [ -e "$tmp/cargo-called.marker" ]; then
+    echo "FAIL: clean --changed invoked cargo" >&2
+    exit 1
+fi
+pass_count=$((pass_count + 1))
+
+# Dirty docs-only --changed should run docs-check and NOT invoke cargo
+printf "Updated docs\n" >>"$docs_repo/README.md"
+PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed >/dev/null
+if [ -e "$tmp/cargo-called.marker" ]; then
+    echo "FAIL: docs-only --changed invoked cargo" >&2
+    exit 1
+fi
+pass_count=$((pass_count + 1))
+
+# Commit docs change and check --changed HEAD~1
+git -C "$docs_repo" add README.md
+git -C "$docs_repo" commit -q -m "docs update"
+PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed HEAD~1 >/dev/null
+if [ -e "$tmp/cargo-called.marker" ]; then
+    echo "FAIL: docs-only --changed HEAD~1 invoked cargo" >&2
+    exit 1
+fi
+pass_count=$((pass_count + 1))
+
+echo "4. Testing isolated 4-mirror .githooks/pre-push stamp deduplication..."
+
+work="$tmp/work"
+mkdir -p "$work/bin" "$work/.githooks" "$work/nhs-ods/src" "$work/nhs-dmd/src"
+cp "$root/bin/ci-changes" "$root/bin/ci-local" "$root/bin/install-hooks" "$work/bin/"
+cp "$root/.githooks/pre-push" "$work/.githooks/pre-push"
+chmod +x "$work/bin/ci-changes" "$work/bin/ci-local" "$work/bin/install-hooks" "$work/.githooks/pre-push"
+
+for i in 1 2 3 4; do
+    git init -q --bare -b main "$tmp/mirror$i.git"
+done
+
+git -C "$work" init -q -b main
+git -C "$work" config user.name "Test User"
+git -C "$work" config user.email "test@example.com"
+printf "# Work\n" >"$work/README.md"
+printf "// ods\n" >"$work/nhs-ods/src/lib.rs"
+printf "// dmd\n" >"$work/nhs-dmd/src/lib.rs"
+git -C "$work" add README.md nhs-ods/src/lib.rs nhs-dmd/src/lib.rs bin .githooks
+git -C "$work" commit -q -m "c0"
+
+git -C "$work" remote add origin "$tmp/mirror1.git"
+for i in 1 2 3 4; do
+    git -C "$work" remote set-url --add --push origin "$tmp/mirror$i.git"
+done
+
+sh -c "cd '$work' && ./bin/install-hooks" >/dev/null
+assert_eq "$(git -C "$work" config core.hooksPath)" ".githooks" "install-hooks sets core.hooksPath"
+
+# Seed all 4 mirrors at c0
+git -C "$work" push --no-verify -q origin main
+git -C "$work" fetch -q origin main
+
+runner_log="$tmp/runner.log"
+fake_runner="$tmp/fake-runner"
+cat >"$fake_runner" <<EOF
+#!/bin/sh
+set -eu
+echo "mode=\$1 rust=\$CI_LOCAL_SCOPE_RUST crates='\$CI_LOCAL_SCOPE_CRATES' docs=\$CI_LOCAL_SCOPE_DOCS site=\$CI_LOCAL_SCOPE_SITE scripts=\$CI_LOCAL_SCOPE_SCRIPTS ci=\$CI_LOCAL_SCOPE_CI" >>"$runner_log"
+if [ "\${FAIL_RUNNER:-0}" = "1" ]; then
+    exit 1
+fi
+EOF
+chmod +x "$fake_runner"
+
+# Test A: dry-run and mode=off
+dry_out="$(printf '%s %s %s %s\n' "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" | (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
+assert_eq "$dry_out" "" "identical remote_sha dry-run prints nothing"
+
+# Test B: commit touching nhs-ods pushed across 4 mirrors runs runner ONCE
+printf "// change 1\n" >>"$work/nhs-ods/src/lib.rs"
+git -C "$work" add nhs-ods/src/lib.rs
+git -C "$work" commit -q -m "c1"
+
+dry_c1="$(printf '%s %s %s %s\n' "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" "refs/heads/main" "$(git -C "$work" rev-parse HEAD~1)" | (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
+assert_contains "$dry_c1" "crates='-p nhs -p nhs-ods -p nhs-epd'" "dry-run sees nhs-ods fan-out"
+
+: >"$runner_log"
+(cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" git push -q origin main)
+run_count="$(wc -l <"$runner_log" | tr -d ' ')"
+assert_eq "$run_count" "1" "4-mirror push invokes runner exactly once"
+assert_contains "$(cat "$runner_log")" "mode=--smoke rust=true crates='-p nhs -p nhs-ods -p nhs-epd' docs=true" "mirror 1 runs expected scope"
+
+stamp_path="$(git -C "$work" rev-parse --git-dir)/ci-local-pre-push.stamp"
+if [ ! -f "$work/$stamp_path" ] && [ ! -f "$stamp_path" ]; then
+    echo "FAIL: stamp file missing at $stamp_path" >&2
+    exit 1
+fi
+pass_count=$((pass_count + 1))
+
+# Test C: CI_PRE_PUSH_MODE=off skips
+: >"$runner_log"
+printf "off test\n" >>"$work/README.md"
+git -C "$work" add README.md
+git -C "$work" commit -q -m "c_off"
+(cd "$work" && CI_PRE_PUSH_MODE=off CI_PRE_PUSH_RUNNER="$fake_runner" git push -q origin main)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "0" "CI_PRE_PUSH_MODE=off skips runner"
+
+# Test D: Lagging mirror delta!
+# Advance mirrors 1..3 with commit c2 (nhs-dmd change) via --no-verify, leaving mirror4 behind at c_off.
+printf "// dmd change\n" >>"$work/nhs-dmd/src/lib.rs"
+git -C "$work" add nhs-dmd/src/lib.rs
+git -C "$work" commit -q -m "c2_dmd"
+for i in 1 2 3; do
+    git -C "$work" push --no-verify -q "$tmp/mirror$i.git" main
+done
+
+# Now commit c3 (docs only) and push to all 4 mirrors via origin.
+# Mirrors 1..3 need docs only; mirror4 needs docs + nhs-dmd fan-out -> mirror4 runs ONLY delta rust!
+printf "docs c3\n" >>"$work/README.md"
+git -C "$work" add README.md
+git -C "$work" commit -q -m "c3_docs"
+
+: >"$runner_log"
+(cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" git push -q origin main)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "lagging mirror runs initial docs + missing delta rust only"
+line1="$(sed -n '1p' "$runner_log")"
+line2="$(sed -n '2p' "$runner_log")"
+assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
+assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
+
+# Test E: Untracked file modification invalidates stamp, and CI_PRE_PUSH_NO_CACHE=1 bypasses stamp
+c3_sha="$(git -C "$work" rev-parse HEAD)"
+c2_sha="$(git -C "$work" rev-parse HEAD~1)"
+: >"$runner_log"
+printf "v1\n" >"$work/untracked-note.txt"
+printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "1" "untracked file invalidates stamp"
+
+printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "1" "same untracked file hits stamp"
+
+printf "v2\n" >"$work/untracked-note.txt"
+printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "modified untracked file invalidates stamp"
+
+printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_NO_CACHE=1 CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "3" "CI_PRE_PUSH_NO_CACHE=1 bypasses stamp"
+
+# Test F: Failing runner removes stamp
+set +e
+printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && FAIL_RUNNER=1 CI_PRE_PUSH_NO_CACHE=1 CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin) 2>/dev/null
+fail_rc=$?
+set -e
+assert_eq "$fail_rc" "1" "failing runner exits 1"
+if [ -f "$work/.git/ci-local-pre-push.stamp" ]; then
+    echo "FAIL: failing runner left stamp behind" >&2
+    exit 1
+fi
+pass_count=$((pass_count + 1))
+
+echo "PASS: test-ci-local ($pass_count assertions passed)"

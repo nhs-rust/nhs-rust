@@ -46,3 +46,6 @@ debug = false
 inherits = "test"
 debug = "none"
 incremental = false
+
+[profile.release]
+overflow-checks = true

@@ -1,0 +1,457 @@
+#!/bin/sh
+# Local CI runner for nhs-rust.
+#
+# Usage:
+#   bin/ci-local [--smoke | --fast | --full] [--changed [BASE]] [--list] [--keep-going | --fail-fast]
+#
+# Modes:
+#   --smoke   (default) cheap-first fail-fast local smoke checks: fast doc/script checks,
+#             bin/test-ci-local, cargo fmt --check, single-pass default-feature clippy,
+#             and `cargo nextest run --profile smoke --lib` (fallback: `cargo test --lib`).
+#   --fast    full workspace checks (--all-targets --all-features, doctests, rustdoc,
+#             and `nhs-trud --no-default-features` per .github/workflows/ci.yml).
+#   --full    adds site gen:content/build, MSRV (1.98/1.99), and benchmark compilation.
+#   --changed [BASE]
+#             classify changed files via bin/ci-changes (working tree + untracked, or
+#             against BASE) and scope gates/packages accordingly. Exits 0 with no Cargo
+#             calls when only docs/site changed or nothing changed.
+#
+# Environment:
+#   CARGO_NEXTEST=0   force `cargo test` fallback even when `cargo-nextest` is installed
+#   CI_KEEP_CACHE=1   keep kache wrapper/shims instead of clean-room sanitization
+#   CI_ALLOW_SKIP=1   exit 0 when a prerequisite-gated check (e.g. MSRV/pnpm) is skipped
+
+set -eu
+
+# Clear parent git hook env vars so nested temp repos never touch this repo's .git.
+unset $(git rev-parse --local-env-vars 2>/dev/null) 2>/dev/null || true
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+usage() {
+    cat >&2 <<'EOF'
+usage: bin/ci-local [--smoke | --fast | --full] [--changed [BASE]] [--list] [--keep-going | --fail-fast]
+EOF
+    exit 64
+}
+
+mode=""
+list_only=no
+changed=no
+changed_base=""
+fail_fast=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --smoke|--fast|--full)
+            [ -z "$mode" ] || usage
+            mode="$1"
+            ;;
+        --list)
+            list_only=yes
+            ;;
+        --changed)
+            changed=yes
+            if [ $# -ge 2 ]; then
+                case "$2" in
+                    -*) ;;
+                    *) shift; changed_base="$1" ;;
+                esac
+            fi
+            ;;
+        --keep-going)
+            fail_fast=no
+            ;;
+        --fail-fast)
+            fail_fast=yes
+            ;;
+        -h|--help)
+            usage
+            ;;
+        *)
+            usage
+            ;;
+    esac
+    shift
+done
+
+[ -n "$mode" ] || mode="--smoke"
+
+if [ -z "$fail_fast" ]; then
+    if [ "$mode" = "--smoke" ]; then
+        fail_fast=yes
+    else
+        fail_fast=no
+    fi
+fi
+
+# Clean-room compiler wrapper sanitization unless CI_KEEP_CACHE=1.
+# Unset CC/CXX/HOST_CC/HOST_CXX only if they reference kache so cc-rs fingerprints
+# stay stable when alternating with normal interactive cargo invocations.
+if [ "${CI_KEEP_CACHE:-0}" != "1" ]; then
+    PATH="$(printf '%s' "$PATH" | awk -v RS=: -v ORS=: '$0 != "" && $0 !~ /kache\/shims/ { print }' | sed 's/:$//')"
+    export PATH
+    unset RUSTC_WRAPPER CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CARGO_BUILD_RUSTC_WRAPPER CC_KNOWN_WRAPPER_CUSTOM
+    case "${CC:-}" in *kache*) unset CC ;; esac
+    case "${CXX:-}" in *kache*) unset CXX ;; esac
+    case "${HOST_CC:-}" in *kache*) unset HOST_CC ;; esac
+    case "${HOST_CXX:-}" in *kache*) unset HOST_CXX ;; esac
+fi
+
+use_nextest=0
+if [ "${CARGO_NEXTEST:-1}" != "0" ] && command -v cargo-nextest >/dev/null 2>&1; then
+    use_nextest=1
+fi
+
+rust=false
+crates=""
+docs=false
+site=false
+scripts=false
+ci=false
+
+if [ "${CI_LOCAL_SCOPE_ACTIVE:-0}" = "1" ]; then
+    rust="${CI_LOCAL_SCOPE_RUST:-false}"
+    crates="${CI_LOCAL_SCOPE_CRATES:-}"
+    docs="${CI_LOCAL_SCOPE_DOCS:-false}"
+    site="${CI_LOCAL_SCOPE_SITE:-false}"
+    scripts="${CI_LOCAL_SCOPE_SCRIPTS:-false}"
+    ci="${CI_LOCAL_SCOPE_CI:-false}"
+elif [ "$changed" = "yes" ]; then
+    if [ -n "$changed_base" ]; then
+        eval "$("$root/bin/ci-changes" --base "$changed_base" --format=env)"
+    else
+        eval "$("$root/bin/ci-changes" --format=env)"
+    fi
+else
+    rust=true
+    crates="all"
+    docs=true
+    scripts=true
+    case "$mode" in
+        --smoke)
+            site=false
+            ci=false
+            ;;
+        --fast)
+            site=false
+            ci=true
+            ;;
+        --full)
+            site=true
+            ci=true
+            ;;
+    esac
+fi
+
+if [ "$rust" = "false" ] && [ "$docs" = "false" ] && [ "$site" = "false" ] && [ "$scripts" = "false" ] && [ "$ci" = "false" ]; then
+    if [ "$list_only" = "yes" ]; then
+        printf "ci-local (%s --changed): no changes detected; 0 gates selected.\n" "${mode#--}"
+    else
+        printf "ci-local (%s --changed): no changes detected; skipping all gates.\n" "${mode#--}"
+    fi
+    exit 0
+fi
+
+scope_flags() {
+    if [ "$crates" = "all" ] || [ -z "$crates" ]; then
+        printf '%s' "--workspace"
+    else
+        printf '%s' "$crates"
+    fi
+}
+
+scope_has_pkg() {
+    target_pkg="$1"
+    if [ "$crates" = "all" ]; then
+        return 0
+    fi
+    case " $crates " in
+        *" -p $target_pkg "*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Build the ordered gate list (cheap-first).
+gates=""
+add_gate() {
+    gates="${gates:+$gates }$1"
+}
+
+if [ "$docs" = "true" ] || [ "$ci" = "true" ]; then
+    add_gate "docs-check"
+fi
+if [ "$scripts" = "true" ] || [ "$ci" = "true" ]; then
+    add_gate "scripts-syntax"
+    if [ "${CI_LOCAL_SKIP_SELF_TEST:-0}" != "1" ] && [ -x "$root/bin/test-ci-local" ]; then
+        add_gate "test-ci-local"
+    fi
+fi
+if [ "$rust" = "true" ]; then
+    add_gate "rust-fmt"
+fi
+if [ "$site" = "true" ]; then
+    add_gate "site-check"
+fi
+if [ "$rust" = "true" ]; then
+    if [ "$mode" = "--smoke" ]; then
+        add_gate "rust-clippy"
+        add_gate "rust-test-smoke"
+    else
+        add_gate "rust-clippy-all"
+        if scope_has_pkg "nhs-trud"; then
+            add_gate "nhs-trud-no-default-features"
+        fi
+        add_gate "rustdoc"
+        add_gate "rust-test-all"
+        if [ "$use_nextest" -eq 1 ]; then
+            add_gate "rust-doctests"
+        fi
+    fi
+fi
+if [ "$mode" = "--full" ]; then
+    if [ "$site" = "true" ]; then
+        add_gate "site-build"
+    fi
+    if [ "$rust" = "true" ]; then
+        add_gate "msrv"
+        add_gate "bench-compile"
+    fi
+fi
+
+if [ "$list_only" = "yes" ]; then
+    printf "mode=%s fail_fast=%s nextest=%s scope=%s\n" "${mode#--}" "$fail_fast" "$use_nextest" "$(scope_flags)"
+    for g in $gates; do
+        printf "  %s\n" "$g"
+    done
+    exit 0
+fi
+
+logs="${CI_LOG_DIR:-$root/target/ci-local}"
+mkdir -p "$logs"
+
+now_secs() {
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import time; print(f"{time.monotonic():.2f}")'
+    else
+        date +%s
+    fi
+}
+
+elapsed_secs() {
+    start="$1"
+    end="$2"
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c "print(f'{float(\"$end\") - float(\"$start\"):.2f}')"
+    else
+        printf '%s' "$((end - start))"
+    fi
+}
+
+run_docs_check() {
+    if [ -f "$root/llms.json" ]; then
+        if command -v python3 >/dev/null 2>&1; then
+            python3 - "$root" <<'PY'
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+llms = root / "llms.json"
+if llms.exists():
+    json.loads(llms.read_text(encoding="utf-8"))
+
+link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+skip_dirs = {"target", "node_modules", ".svelte-kit", "build", ".git"}
+broken = []
+for md in sorted(root.rglob("*.md")):
+    if any(part in skip_dirs for part in md.parts):
+        continue
+    text = md.read_text(encoding="utf-8")
+    clean = re.sub(r"```[\s\S]*?```", "", text)
+    for m in link_re.finditer(clean):
+        href = m.group(1).strip().split()[0]
+        if href.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        target = href.split("#")[0]
+        if not target:
+            continue
+        resolved = (md.parent / target).resolve()
+        if not resolved.exists():
+            broken.append(f"{md.relative_to(root)}: {href}")
+
+if broken:
+    for item in broken:
+        print(f"broken markdown link: {item}", file=sys.stderr)
+    sys.exit(1)
+print("docs-check: llms.json valid and 0 broken relative markdown links")
+PY
+        elif command -v node >/dev/null 2>&1; then
+            node -e "JSON.parse(require('fs').readFileSync('llms.json','utf8'))"
+        fi
+    fi
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+        git diff --check
+    fi
+}
+
+run_scripts_syntax() {
+    for f in "$root"/bin/* "$root"/.githooks/*; do
+        [ -f "$f" ] || continue
+        case "$f" in
+            *.sample) continue ;;
+        esac
+        sh -n "$f"
+        echo "syntax ok: ${f#$root/}"
+    done
+}
+
+run_gate_cmd() {
+    gate="$1"
+    scope="$(scope_flags)"
+    case "$gate" in
+        docs-check)
+            run_docs_check
+            ;;
+        scripts-syntax)
+            run_scripts_syntax
+            ;;
+        test-ci-local)
+            CI_LOCAL_SCOPE_ACTIVE=0 sh "$root/bin/test-ci-local"
+            ;;
+        rust-fmt)
+            cargo fmt --all -- --check
+            ;;
+        site-check)
+            if ! command -v node >/dev/null 2>&1; then
+                echo "SKIP: node not found"
+                return 125
+            fi
+            if [ -f "$root/nhs-rust.github.io/scripts/gen-content.js" ]; then
+                node --check "$root/nhs-rust.github.io/scripts/gen-content.js"
+            fi
+            if command -v pnpm >/dev/null 2>&1 && [ -d "$root/nhs-rust.github.io/node_modules" ]; then
+                pnpm --dir "$root/nhs-rust.github.io" run check
+            else
+                echo "SKIP: pnpm or nhs-rust.github.io/node_modules not available"
+                return 125
+            fi
+            ;;
+        rust-clippy)
+            # Single-pass clippy with default features (smoke).
+            # shellcheck disable=SC2086
+            cargo clippy $scope -- -D warnings
+            ;;
+        rust-clippy-all)
+            # shellcheck disable=SC2086
+            cargo clippy $scope --all-targets --all-features -- -D warnings
+            ;;
+        rust-test-smoke)
+            if [ "$use_nextest" -eq 1 ]; then
+                # shellcheck disable=SC2086
+                cargo nextest run --profile smoke --lib --no-tests=pass $scope
+            else
+                # shellcheck disable=SC2086
+                cargo test --lib $scope
+            fi
+            ;;
+        rust-test-all)
+            if [ "$use_nextest" -eq 1 ]; then
+                if [ "$crates" = "all" ]; then
+                    cargo nextest run --profile ci --workspace --all-features
+                else
+                    # shellcheck disable=SC2086
+                    cargo nextest run --profile ci --no-tests=pass --all-features $scope
+                fi
+            else
+                # shellcheck disable=SC2086
+                cargo test --all-features --no-fail-fast $scope
+            fi
+            ;;
+        rust-doctests)
+            # shellcheck disable=SC2086
+            cargo test --doc --all-features $scope
+            ;;
+        nhs-trud-no-default-features)
+            cargo test -p nhs-trud --lib --no-default-features
+            cargo check -p nhs-trud --all-targets --no-default-features
+            ;;
+        rustdoc)
+            # shellcheck disable=SC2086
+            RUSTDOCFLAGS="-D warnings" cargo doc $scope --no-deps --all-features
+            ;;
+        site-build)
+            if ! command -v pnpm >/dev/null 2>&1 || [ ! -d "$root/nhs-rust.github.io/node_modules" ]; then
+                echo "SKIP: pnpm or nhs-rust.github.io/node_modules not available"
+                return 125
+            fi
+            pnpm --dir "$root/nhs-rust.github.io" run gen:content
+            pnpm --dir "$root/nhs-rust.github.io" run build
+            ;;
+        msrv)
+            if ! rustup toolchain list 2>/dev/null | grep -q '^1\.98'; then
+                echo "SKIP: rustup toolchain 1.98 not installed"
+                return 125
+            fi
+            sh "$root/bin/make-ci-minimum-supported-rust-version"
+            ;;
+        bench-compile)
+            # shellcheck disable=SC2086
+            cargo bench $scope --no-run
+            ;;
+        *)
+            echo "unknown gate: $gate" >&2
+            return 1
+            ;;
+    esac
+}
+
+summary_file="$(mktemp "${TMPDIR:-/tmp}/ci-local-summary.XXXXXX")"
+trap 'rm -f "$summary_file"' EXIT
+
+overall_exit=0
+for gate in $gates; do
+    log="$logs/$gate.log"
+    t0="$(now_secs)"
+    set +e
+    run_gate_cmd "$gate" >"$log" 2>&1
+    rc=$?
+    set -e
+    t1="$(now_secs)"
+    dt="$(elapsed_secs "$t0" "$t1")"
+
+    if [ "$rc" -eq 0 ]; then
+        status="PASS"
+    elif [ "$rc" -eq 125 ]; then
+        status="SKIP"
+        if [ "${CI_ALLOW_SKIP:-0}" != "1" ] && [ "$overall_exit" -eq 0 ]; then
+            overall_exit=2
+        fi
+    else
+        status="FAIL"
+        overall_exit=1
+    fi
+
+    printf "%-30s %-6s %8ss\n" "$gate" "$status" "$dt" >>"$summary_file"
+    printf "==> %-28s %s (%ss)\n" "$gate" "$status" "$dt"
+
+    if [ "$status" = "FAIL" ]; then
+        echo "--- tail of $log ---" >&2
+        tail -n 40 "$log" >&2 || true
+        if [ "$fail_fast" = "yes" ]; then
+            break
+        fi
+    fi
+done
+
+echo ""
+echo "ci-local (${mode#--}) summary:"
+cat "$summary_file"
+
+if [ "$mode" = "--smoke" ] && [ "$overall_exit" -eq 0 ]; then
+    echo "deferred to --fast/--full/CI: integration tests (tests/main.rs), --all-features, doctests, nhs-trud --no-default-features, rustdoc, MSRV, benches."
+fi
+
+exit "$overall_exit"

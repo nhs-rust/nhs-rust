@@ -81,6 +81,7 @@
     "readme": "README.md",
     "agents": "AGENTS.md",
     "specs": "spec/index.md",
+    "test_optimizations": "spec/tests/optimizations/index.md",
     "tasks": "tasks.md",
     "llms_txt": "llms.txt"
   },

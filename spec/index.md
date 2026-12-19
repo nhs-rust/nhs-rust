@@ -5,6 +5,7 @@ Specs are the single source of truth for decisions that cut across crates, docs,
 - [locale](locale/index.md): status of the 11 translated locales, their topic slugs, and peer ids.
 - [locales-for-global-sharing-with-svelte](locales-for-global-sharing-with-svelte/index.md): how locale content is laid out and rendered, and the full list of 46 candidate languages (`locales.tsv`).
 - [monorepo-github-pages](monorepo-github-pages/index.md): publishing `nhs-rust.github.io/` from this monorepo with `git subtree`.
+- [tests/optimizations](tests/optimizations/index.md): local CI tiers (`--smoke`, `--changed`, `--fast`, `--full`), crate dependency fan-out, nextest profiles, and 4-mirror pre-push deduplication.
 
 Toolchain and build policy (see `AGENTS.md`):
 

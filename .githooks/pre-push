@@ -1,0 +1,298 @@
+#!/bin/sh
+# Smoke-first pre-push hook with 4-mirror stamp deduplication.
+#
+# Stamp file: $(git rev-parse --git-dir)/ci-local-pre-push.stamp (override: CI_PRE_PUSH_STAMP)
+# Mode:       CI_PRE_PUSH_MODE=smoke|changed|fast|full|off (default: smoke)
+# Overrides:  CI_PRE_PUSH_NO_CACHE=1 (bypass stamp), CI_PRE_PUSH_DRY_RUN=1 (print scope and exit)
+#
+# Install with: bin/install-hooks
+# Skip once with: git push --no-verify  OR  CI_PRE_PUSH_MODE=off git push
+
+set -eu
+
+remote_name="${1:-remote}"
+root="$(git rev-parse --show-toplevel)"
+git_dir="$(cd "$(git rev-parse --git-dir)" && pwd)"
+cd "$root"
+
+all_zero() {
+    case "$1" in
+        *[!0]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+changed_files=""
+everything=no
+saw_push=no
+
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    [ -n "${local_sha:-}" ] || continue
+    all_zero "$local_sha" && continue
+    saw_push=yes
+    if all_zero "$remote_sha"; then
+        base="$(git merge-base "$local_sha" origin/main 2>/dev/null || true)"
+    else
+        base="$remote_sha"
+    fi
+    if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+        diff_out="$(git diff --name-only "$base" "$local_sha")"
+        if [ -n "$diff_out" ]; then
+            changed_files="${changed_files:+$changed_files
+}$diff_out"
+        fi
+    else
+        everything=yes
+    fi
+done
+
+[ "$saw_push" = "yes" ] || exit 0
+
+rust=false
+crates=""
+docs=false
+site=false
+scripts=false
+ci=false
+
+if [ "$everything" = "yes" ]; then
+    rust=true
+    crates="all"
+    docs=true
+    site=true
+    scripts=true
+    ci=true
+elif [ -n "$(printf '%s' "$changed_files" | tr -d '[:space:]')" ]; then
+    eval "$(printf '%s\n' "$changed_files" | "$root/bin/ci-changes" --stdin --format=env)"
+    # Always include fast doc/link checks when pushing commits.
+    docs=true
+else
+    exit 0
+fi
+
+mode="${CI_PRE_PUSH_MODE:-smoke}"
+case "$mode" in
+    off)
+        echo "pre-push: skipped (CI_PRE_PUSH_MODE=off)" >&2
+        exit 0
+        ;;
+    smoke|changed)
+        runner_mode="smoke"
+        ;;
+    fast|full)
+        runner_mode="$mode"
+        ;;
+    *)
+        echo "pre-push: unknown CI_PRE_PUSH_MODE '$mode' (use smoke, changed, fast, full, or off)" >&2
+        exit 64
+        ;;
+esac
+
+if [ "${CI_PRE_PUSH_DRY_RUN:-0}" = "1" ]; then
+    printf "mode=%s runner_mode=%s rust=%s crates='%s' docs=%s site=%s scripts=%s ci=%s\n" \
+        "$mode" "$runner_mode" "$rust" "$crates" "$docs" "$site" "$scripts" "$ci"
+    exit 0
+fi
+
+compute_fingerprint() {
+    if command -v python3 >/dev/null 2>&1; then
+        python3 - "$root" "$mode" "${CI_KEEP_CACHE:-0}" "${CARGO_NEXTEST:-1}" <<'PY'
+import hashlib
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+mode, keep_cache, nextest = sys.argv[2], sys.argv[3], sys.argv[4]
+
+h = hashlib.sha256()
+for item in (mode, keep_cache, nextest):
+    h.update(item.encode("utf-8"))
+    h.update(b"\0")
+
+def git_bytes(*args):
+    p = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    return p.stdout
+
+h.update(git_bytes("rev-parse", "HEAD"))
+h.update(b"\0")
+h.update(git_bytes("status", "--porcelain=v1", "--untracked-files=all"))
+h.update(b"\0")
+h.update(git_bytes("diff", "--binary", "HEAD"))
+h.update(b"\0")
+
+untracked = git_bytes("ls-files", "--others", "--exclude-standard").decode("utf-8", "surrogateescape").splitlines()
+for rel in sorted(untracked):
+    h.update(rel.encode("utf-8", "surrogateescape"))
+    h.update(b"\0")
+    p = root / rel
+    if p.is_file() and not p.is_symlink():
+        h.update(p.read_bytes())
+    h.update(b"\0")
+
+print(h.hexdigest())
+PY
+    else
+        {
+            printf '%s\0%s\0%s\0' "$mode" "${CI_KEEP_CACHE:-0}" "${CARGO_NEXTEST:-1}"
+            git rev-parse HEAD 2>/dev/null || echo unborn
+            git status --porcelain=v1 --untracked-files=all
+            git diff --binary HEAD
+            git ls-files --others --exclude-standard | LC_ALL=C sort
+        } | shasum -a 256 | awk '{print $1}'
+    fi
+}
+
+if ! fingerprint="$(compute_fingerprint)"; then
+    echo "pre-push: fingerprint failed; running without mirror stamp cache." >&2
+    fingerprint=""
+fi
+
+stamp="${CI_PRE_PUSH_STAMP:-$git_dir/ci-local-pre-push.stamp}"
+
+# Build needed categories string.
+needed_cats=""
+for pair in "docs:$docs" "site:$site" "scripts:$scripts" "ci:$ci" "rust:$rust"; do
+    cname="${pair%%:*}"
+    cval="${pair#*:}"
+    if [ "$cval" = "true" ]; then
+        needed_cats="${needed_cats:+$needed_cats }$cname"
+    fi
+done
+
+expand_crates() {
+    if [ "$1" = "all" ]; then
+        printf '%s' "nhs nhs-ods nhs-dmd nhs-epd nhs-trud"
+    else
+        for tok in $1; do
+            case "$tok" in
+                -p) ;;
+                *) printf '%s ' "$tok" ;;
+            esac
+        done
+    fi
+}
+
+collapse_crates() {
+    list="$1"
+    has_all=1
+    out=""
+    for pkg in nhs nhs-ods nhs-dmd nhs-epd nhs-trud; do
+        case " $list " in
+            *" $pkg "*) out="${out:+$out }-p $pkg" ;;
+            *) has_all=0 ;;
+        esac
+    done
+    if [ -z "$out" ]; then
+        printf '%s' ""
+    elif [ "$has_all" -eq 1 ]; then
+        printf '%s' "all"
+    else
+        printf '%s' "$out"
+    fi
+}
+
+run_rust="$rust"
+run_crates="$crates"
+run_docs="$docs"
+run_site="$site"
+run_scripts="$scripts"
+run_ci="$ci"
+
+merged_cats="$needed_cats"
+merged_crates="$crates"
+
+if [ -n "$fingerprint" ] && [ "${CI_PRE_PUSH_NO_CACHE:-0}" != "1" ] && [ -f "$stamp" ]; then
+    stamped_fp="$(sed -n '1p' "$stamp" 2>/dev/null || true)"
+    stamped_cats="$(sed -n '2p' "$stamp" 2>/dev/null || true)"
+    stamped_crates="$(sed -n '3p' "$stamp" 2>/dev/null || true)"
+
+    if [ "$stamped_fp" = "$fingerprint" ]; then
+        run_docs=false
+        run_site=false
+        run_scripts=false
+        run_ci=false
+        run_rust=false
+        run_crates=""
+
+        for c in $needed_cats; do
+            case " $stamped_cats " in
+                *" $c "*) ;;
+                *)
+                    case "$c" in
+                        docs) run_docs=true ;;
+                        site) run_site=true ;;
+                        scripts) run_scripts=true ;;
+                        ci) run_ci=true ;;
+                    esac
+                    ;;
+            esac
+        done
+
+        merged_cats="$stamped_cats"
+        for c in $needed_cats; do
+            case " $merged_cats " in
+                *" $c "*) ;;
+                *) merged_cats="${merged_cats:+$merged_cats }$c" ;;
+            esac
+        done
+
+        if [ "$rust" = "true" ]; then
+            if [ "$stamped_crates" = "all" ]; then
+                run_rust=false
+                run_crates=""
+                merged_crates="all"
+            else
+                need_pkgs="$(expand_crates "$crates")"
+                have_pkgs="$(expand_crates "$stamped_crates")"
+                missing_pkgs=""
+                union_pkgs="$have_pkgs"
+                for pkg in $need_pkgs; do
+                    case " $have_pkgs " in
+                        *" $pkg "*) ;;
+                        *)
+                            missing_pkgs="${missing_pkgs:+$missing_pkgs }$pkg"
+                            union_pkgs="${union_pkgs:+$union_pkgs }$pkg"
+                            ;;
+                    esac
+                done
+                if [ -n "$missing_pkgs" ]; then
+                    run_rust=true
+                    run_crates="$(collapse_crates "$missing_pkgs")"
+                fi
+                merged_crates="$(collapse_crates "$union_pkgs")"
+            fi
+        else
+            merged_crates="$stamped_crates"
+        fi
+
+        if [ "$run_docs" = "false" ] && [ "$run_site" = "false" ] && [ "$run_scripts" = "false" ] && [ "$run_ci" = "false" ] && [ "$run_rust" = "false" ]; then
+            echo "pre-push: already verified (--$mode) for $needed_cats (${crates:-no-rust}); skipping duplicate run for $remote_name." >&2
+            exit 0
+        fi
+    fi
+fi
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "pre-push: warning: uncommitted tracked changes present; checks run against the working tree." >&2
+fi
+
+echo "pre-push: running bin/ci-local --$runner_mode (rust=$run_rust crates='${run_crates}' docs=$run_docs site=$run_site scripts=$run_scripts ci=$run_ci)" >&2
+runner="${CI_PRE_PUSH_RUNNER:-$root/bin/ci-local}"
+if ! CI_LOCAL_SCOPE_ACTIVE=1 \
+     CI_LOCAL_SCOPE_RUST="$run_rust" \
+     CI_LOCAL_SCOPE_CRATES="$run_crates" \
+     CI_LOCAL_SCOPE_DOCS="$run_docs" \
+     CI_LOCAL_SCOPE_SITE="$run_site" \
+     CI_LOCAL_SCOPE_SCRIPTS="$run_scripts" \
+     CI_LOCAL_SCOPE_CI="$run_ci" \
+     sh -c "$runner \"--$runner_mode\""; then
+    rm -f "$stamp"
+    echo "pre-push: check failed (logs in target/ci-local/). Fix it, or skip once with git push --no-verify." >&2
+    exit 1
+fi
+
+[ -n "$fingerprint" ] || exit 0
+mkdir -p "$(dirname "$stamp")"
+printf '%s\n%s\n%s\n' "$fingerprint" "$merged_cats" "$merged_crates" >"$stamp.tmp.$$"
+mv "$stamp.tmp.$$" "$stamp"

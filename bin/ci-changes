@@ -1,0 +1,262 @@
+#!/bin/sh
+# Classify changed paths into affected build/test scopes and exact Cargo packages.
+#
+# Usage:
+#   bin/ci-changes [--stdin | --base REF] [--format=env|human]
+#
+# Default input (without --stdin or --base): uncommitted working-tree changes
+# (staged, unstaged, and untracked non-ignored files).
+#
+# Outputs (env format):
+#   rust=true|false
+#   crates='all'|'-p ...'|''
+#   docs=true|false
+#   site=true|false
+#   scripts=true|false
+#   ci=true|false
+
+set -eu
+
+usage() {
+    cat >&2 <<'EOF'
+usage: bin/ci-changes [--stdin | --base REF] [--format=env|human]
+EOF
+    exit 64
+}
+
+input_mode="worktree"
+base_ref=""
+format="env"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --stdin)
+            input_mode="stdin"
+            ;;
+        --base)
+            [ $# -ge 2 ] || usage
+            shift
+            input_mode="base"
+            base_ref="$1"
+            ;;
+        --base=*)
+            input_mode="base"
+            base_ref="${1#--base=}"
+            [ -n "$base_ref" ] || usage
+            ;;
+        --format=env)
+            format="env"
+            ;;
+        --format=human)
+            format="human"
+            ;;
+        --format)
+            [ $# -ge 2 ] || usage
+            shift
+            case "$1" in
+                env|human) format="$1" ;;
+                *) usage ;;
+            esac
+            ;;
+        -h|--help)
+            usage
+            ;;
+        *)
+            usage
+            ;;
+    esac
+    shift
+done
+
+rust=false
+all_crates=false
+pkg_nhs=false
+pkg_nhs_ods=false
+pkg_nhs_dmd=false
+pkg_nhs_epd=false
+pkg_nhs_trud=false
+docs=false
+site=false
+scripts=false
+ci=false
+
+classify_path() {
+    p="$1"
+    # Strip leading ./ if present
+    while :; do
+        case "$p" in
+            ./*) p="${p#./}" ;;
+            *) break ;;
+        esac
+    done
+    [ -n "$p" ] || return 0
+
+    case "$p" in
+        # Workspace-wide Rust manifests, lockfile, toolchain, and test runner config.
+        Cargo.toml|Cargo.lock|rust-toolchain.toml|.config/*)
+            rust=true
+            all_crates=true
+            ;;
+
+        # Translated locale markdown feeds both docs checks and the static site generator.
+        locales/*)
+            docs=true
+            site=true
+            ;;
+
+        # GitHub Pages SvelteKit site subtree (including its README.md).
+        nhs-rust.github.io/*)
+            site=true
+            ;;
+
+        # Local CI/build scripts, git hooks, and Makefile.
+        bin/*|.githooks/*|Makefile)
+            scripts=true
+            ;;
+
+        # GitHub Actions workflows and repo CI configuration.
+        .github/*)
+            ci=true
+            rust=true
+            all_crates=true
+            scripts=true
+            ;;
+
+        # Documentation and metadata files (placed before crate dir catch-alls).
+        README.md|AGENTS.md|CLAUDE.md|CONTRIBUTING.md|LICENSE.md|tasks.md|llms.txt|llms.json|.gitignore|spec/*|skills/*|nhs-*/README.md|*.md)
+            docs=true
+            ;;
+
+        # Root umbrella crate `nhs` (depends on nhs-ods; no workspace crate depends on nhs).
+        src/*)
+            rust=true
+            pkg_nhs=true
+            ;;
+
+        # `nhs-ods` is depended on by `nhs` and `nhs-epd`.
+        nhs-ods/*)
+            rust=true
+            pkg_nhs_ods=true
+            pkg_nhs_epd=true
+            pkg_nhs=true
+            ;;
+
+        # `nhs-dmd` is dev-depended on by `nhs-epd` and `nhs-trud` (which also reads its fixtures).
+        nhs-dmd/*)
+            rust=true
+            pkg_nhs_dmd=true
+            pkg_nhs_epd=true
+            pkg_nhs_trud=true
+            ;;
+
+        # `nhs-epd` has no workspace dependents.
+        nhs-epd/*)
+            rust=true
+            pkg_nhs_epd=true
+            ;;
+
+        # `nhs-trud` has no workspace dependents.
+        nhs-trud/*)
+            rust=true
+            pkg_nhs_trud=true
+            ;;
+
+        # Conservative catch-all for any unclassified path.
+        *)
+            rust=true
+            all_crates=true
+            docs=true
+            site=true
+            scripts=true
+            ci=true
+            ;;
+    esac
+}
+
+if [ "$input_mode" = "stdin" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        classify_path "$line"
+    done
+else
+    tmp_paths="$(mktemp "${TMPDIR:-/tmp}/ci-changes.XXXXXX")"
+    trap 'rm -f "$tmp_paths"' EXIT
+
+    if [ "$input_mode" = "base" ]; then
+        if [ "$base_ref" = "upstream" ]; then
+            resolved="$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+            if [ -z "$resolved" ]; then
+                resolved="$(git merge-base HEAD origin/main 2>/dev/null || echo origin/main)"
+            fi
+            base_ref="$resolved"
+        fi
+        case "$base_ref" in
+            *..*)
+                git diff --name-only "$base_ref" >"$tmp_paths"
+                ;;
+            *)
+                {
+                    git diff --name-only "$base_ref" HEAD
+                    git diff --name-only HEAD
+                    git diff --cached --name-only
+                    git ls-files --others --exclude-standard
+                } >"$tmp_paths"
+                ;;
+        esac
+    else
+        {
+            if git rev-parse --verify HEAD >/dev/null 2>&1; then
+                git diff --name-only HEAD
+            fi
+            git diff --cached --name-only
+            git ls-files --others --exclude-standard
+        } >"$tmp_paths"
+    fi
+
+    sort -u "$tmp_paths" >"${tmp_paths}.u"
+    while IFS= read -r line || [ -n "$line" ]; do
+        classify_path "$line"
+    done <"${tmp_paths}.u"
+    rm -f "${tmp_paths}.u"
+fi
+
+crates=""
+if [ "$rust" = "true" ]; then
+    if [ "$all_crates" = "true" ] || {
+        [ "$pkg_nhs" = "true" ] &&
+        [ "$pkg_nhs_ods" = "true" ] &&
+        [ "$pkg_nhs_dmd" = "true" ] &&
+        [ "$pkg_nhs_epd" = "true" ] &&
+        [ "$pkg_nhs_trud" = "true" ];
+    }; then
+        crates="all"
+    else
+        for pair in \
+            "nhs:$pkg_nhs" \
+            "nhs-ods:$pkg_nhs_ods" \
+            "nhs-dmd:$pkg_nhs_dmd" \
+            "nhs-epd:$pkg_nhs_epd" \
+            "nhs-trud:$pkg_nhs_trud"; do
+            name="${pair%%:*}"
+            flag="${pair#*:}"
+            if [ "$flag" = "true" ]; then
+                crates="${crates:+$crates }-p $name"
+            fi
+        done
+    fi
+fi
+
+if [ "$format" = "env" ]; then
+    printf "rust=%s\n" "$rust"
+    printf "crates='%s'\n" "$crates"
+    printf "docs=%s\n" "$docs"
+    printf "site=%s\n" "$site"
+    printf "scripts=%s\n" "$scripts"
+    printf "ci=%s\n" "$ci"
+else
+    printf "rust: %s\n" "$rust"
+    printf "crates: %s\n" "${crates:-(none)}"
+    printf "docs: %s\n" "$docs"
+    printf "site: %s\n" "$site"
+    printf "scripts: %s\n" "$scripts"
+    printf "ci: %s\n" "$ci"
+fi
