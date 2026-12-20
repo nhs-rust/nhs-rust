@@ -83,7 +83,8 @@
     "specs": "spec/index.md",
     "test_optimizations": "spec/tests/optimizations/index.md",
     "tasks": "tasks.md",
-    "llms_txt": "llms.txt"
+    "llms_txt": "llms.txt",
+    "search_index": "https://nhs-rust.github.io/search/index.json"
   },
   "skills": [
     "skills/nhs-rust-skill/SKILL.md",

@@ -1,11 +1,13 @@
+import { error } from '@sveltejs/kit';
 import type { PageLoad, EntryGenerator } from './$types';
-import { getLocale, localeCodes } from '#lib/content.js';
+import { loadLocale, localeCodes } from '#lib/content.js';
 
 export const entries: EntryGenerator = () => localeCodes().map((locale) => ({ locale }));
 
 export const load: PageLoad = async ({ params, parent }) => {
 	await parent();
-	const locale = getLocale(params.locale)!;
+	const locale = await loadLocale(params.locale);
+	if (!locale) error(404, 'Unknown locale');
 	return {
 		home: locale.home,
 		topics: locale.topics,

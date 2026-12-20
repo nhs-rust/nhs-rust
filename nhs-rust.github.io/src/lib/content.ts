@@ -1,4 +1,12 @@
-import generated from './generated/content.json';
+import indexData from './generated/locales-index.json';
+
+export type HomeSummary = {
+	peer: string;
+	title: string;
+	subheadline: string;
+};
+export type TopicSummary = { slug: string; peer: string; title: string };
+export type LocaleSummary = { code: string; home: HomeSummary; topics: TopicSummary[] };
 
 export type Home = {
 	peer: string;
@@ -11,20 +19,32 @@ export type Home = {
 export type Topic = { slug: string; peer: string; title: string; bodyHtml: string };
 export type Locale = { code: string; home: Home; topics: Topic[] };
 
-const data = generated as { defaultLocale: string; locales: Locale[] };
+const data = indexData as { defaultLocale: string; locales: LocaleSummary[] };
+const localeModules = import.meta.glob<{ default: Locale }>('./generated/locales/*.json');
 
 export const defaultLocale = data.defaultLocale;
 
-/** All locales, sorted by code (-001 sorts before letter regions). */
-export const locales = (): Locale[] => [...data.locales].sort((a, b) => a.code.localeCompare(b.code));
+/** All locales (lightweight summaries), sorted by code (-001 sorts before letter regions). */
+export const locales = (): LocaleSummary[] =>
+	[...data.locales].sort((a, b) => a.code.localeCompare(b.code));
 
 export const localeCodes = (): string[] => locales().map((l) => l.code);
 
-export const getLocale = (code: string): Locale | undefined => data.locales.find((l) => l.code === code);
+export const getLocale = (code: string): LocaleSummary | undefined =>
+	data.locales.find((l) => l.code === code);
+
+/** Dynamically load a single locale's full rendered content JSON. */
+export async function loadLocale(code: string): Promise<Locale | undefined> {
+	const loader = localeModules[`./generated/locales/${code}.json`];
+	if (!loader) return undefined;
+	const mod = await loader();
+	return mod.default;
+}
 
 export const homePath = (code: string): string => `/locales/${code}/`;
 
-export const topicPath = (code: string, slug: string): string => `/locales/${code}/topics/${slug}/`;
+export const topicPath = (code: string, slug: string): string =>
+	`/locales/${code}/topics/${slug}/`;
 
 /** "This page, in locale X": the page with the same peer id there, else that locale's home. */
 export function peerPath(code: string, peer: string | undefined): string {

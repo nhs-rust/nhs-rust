@@ -1,0 +1,163 @@
+import { crates } from './crates.js';
+import { homePath, localeCodes, topicPath } from './content.js';
+import { bcp47 } from './locales.js';
+
+const ORIGIN = 'https://nhs-rust.github.io';
+const REPO = 'https://github.com/nhs-rust/nhs-rust';
+const LICENSES = [
+	'https://opensource.org/license/mit',
+	'https://www.apache.org/licenses/LICENSE-2.0',
+	'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html',
+	'https://www.gnu.org/licenses/gpl-3.0.html',
+	'https://opensource.org/license/bsd-3-clause'
+];
+
+const stripHtml = (s: string) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+
+const pageUrl = (path: string) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
+
+/** Serialize a Schema.org JSON-LD object safely for `<svelte:head>` `{@html ...}`. */
+export function jsonLdScript(schema: Record<string, unknown>): string {
+	const json = JSON.stringify(schema).replace(/<\//g, '<\\/');
+	return `<script type="application/ld+json">${json}</script>`;
+}
+
+export function homeSchema(): Record<string, unknown> {
+	return {
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'Organization',
+				'@id': `${ORIGIN}/#organization`,
+				name: 'nhs-rust',
+				url: `${ORIGIN}/`,
+				sameAs: ['https://github.com/nhs-rust', REPO],
+				description:
+					'Independent open-source Rust project for UK NHS data and standards. Not affiliated with or endorsed by the NHS, NHS England, or NHSBSA.'
+			},
+			{
+				'@type': 'WebSite',
+				'@id': `${ORIGIN}/#website`,
+				url: `${ORIGIN}/`,
+				name: 'nhs-rust',
+				inLanguage: localeCodes().map(bcp47),
+				publisher: { '@id': `${ORIGIN}/#organization` }
+			},
+			{
+				'@type': 'SoftwareSourceCode',
+				'@id': `${ORIGIN}/#software`,
+				name: 'nhs-rust',
+				url: `${ORIGIN}/`,
+				codeRepository: REPO,
+				programmingLanguage: 'Rust',
+				runtimePlatform: 'Rust 1.98+ (Edition 2024)',
+				license: LICENSES,
+				author: { '@id': `${ORIGIN}/#organization` },
+				hasPart: crates.map((c) => ({
+					'@type': 'SoftwareSourceCode',
+					name: c.name,
+					description: c.purpose,
+					url: `https://crates.io/crates/${c.name}`,
+					codeRepository: c.path ? `${REPO}/tree/main/${c.path}` : REPO,
+					programmingLanguage: 'Rust',
+					license: LICENSES
+				}))
+			},
+			{
+				'@type': 'FAQPage',
+				'@id': `${ORIGIN}/#faq`,
+				mainEntity: [
+					{
+						'@type': 'Question',
+						name: 'What Rust crates are in the nhs-rust workspace?',
+						acceptedAnswer: {
+							'@type': 'Answer',
+							text: 'The workspace contains five crates: nhs (umbrella crate re-exporting nhs-ods as nhs::ods), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), and nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals).'
+						}
+					},
+					{
+						'@type': 'Question',
+						name: 'Does nhs-rust contain NHS data or TRUD API keys?',
+						acceptedAnswer: {
+							'@type': 'Answer',
+							text: 'No. This repository contains code only and synthetic test fixtures. Download ODS CSV exports from NHS England Digital under the Open Government Licence v3.0, dm+d from NHS TRUD (item 24) under its licence, and EPD from the NHSBSA Open Data Portal under the Open Government Licence v3.0.'
+						}
+					},
+					{
+						'@type': 'Question',
+						name: 'Which UK health services do these crates cover?',
+						acceptedAnswer: {
+							'@type': 'Answer',
+							text: 'Health is devolved across the UK nations. These crates focus on data from NHS England, and also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards.'
+						}
+					},
+					{
+						'@type': 'Question',
+						name: 'What license and Minimum Supported Rust Version (MSRV) does nhs-rust use?',
+						acceptedAnswer: {
+							'@type': 'Answer',
+							text: 'The workspace is multi-licensed under MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause, uses Rust Edition 2024, and sets MSRV to Rust 1.98.'
+						}
+					}
+				]
+			}
+		]
+	};
+}
+
+export function localeHomeSchema(
+	localeCode: string,
+	title: string,
+	descriptionHtml: string
+): Record<string, unknown> {
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'WebPage',
+		url: pageUrl(homePath(localeCode)),
+		name: title,
+		description: stripHtml(descriptionHtml),
+		inLanguage: bcp47(localeCode),
+		isPartOf: { '@id': `${ORIGIN}/#website` },
+		about: { '@id': `${ORIGIN}/#software` }
+	};
+}
+
+export function topicSchema(
+	localeCode: string,
+	homeTitle: string,
+	slug: string,
+	topicTitle: string
+): Record<string, unknown> {
+	const home = pageUrl(homePath(localeCode));
+	const url = pageUrl(topicPath(localeCode, slug));
+	return {
+		'@context': 'https://schema.org',
+		'@graph': [
+			{
+				'@type': 'TechArticle',
+				headline: topicTitle,
+				url,
+				inLanguage: bcp47(localeCode),
+				isPartOf: { '@id': `${ORIGIN}/#website` },
+				about: { '@id': `${ORIGIN}/#software` }
+			},
+			{
+				'@type': 'BreadcrumbList',
+				itemListElement: [
+					{
+						'@type': 'ListItem',
+						position: 1,
+						name: homeTitle,
+						item: home
+					},
+					{
+						'@type': 'ListItem',
+						position: 2,
+						name: topicTitle,
+						item: url
+					}
+				]
+			}
+		]
+	};
+}

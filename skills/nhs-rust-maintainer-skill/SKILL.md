@@ -17,11 +17,12 @@ Read `AGENTS.md` first; this skill is the release and upkeep checklist.
 ## Checks before any commit
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
-make ci-minimum-supported-rust-version
+bin/ci-local --smoke                     # cheap-first smoke checks (default)
+bin/ci-local --changed                   # scope checks to changed files
+bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc
+bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), bench compile
+bin/test-ci-local                        # self-tests for ci-changes, ci-local, pre-push
+bin/install-hooks                        # install .githooks/pre-push
 make test-benchmarks
 make test-coverage
 ```
@@ -37,5 +38,6 @@ make test-coverage
 
 - Crate doc changes must reach all 11 locales (`spec/locale/index.md`).
 - Publish the site with `make publish`, after pushing `origin`; then `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io`.
+- `pnpm --dir nhs-rust.github.io run gen:content` syncs `static/llms.{txt,json}` from the root and writes split per-locale content and search indexes (`static/search/index.json` and `static/search/<code>.json`).
 - Keep `llms.txt`, `llms.json`, `skills/`, and `spec/index.md` in step with the crates.
 - Pending work lives in `tasks.md`, in priority order.

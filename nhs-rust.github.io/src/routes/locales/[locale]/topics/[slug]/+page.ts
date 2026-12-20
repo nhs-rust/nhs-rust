@@ -1,13 +1,14 @@
 import { error } from '@sveltejs/kit';
 import type { PageLoad, EntryGenerator } from './$types';
-import { getLocale, locales } from '#lib/content.js';
+import { loadLocale, locales } from '#lib/content.js';
 
 export const entries: EntryGenerator = () =>
 	locales().flatMap((l) => l.topics.map((t) => ({ locale: l.code, slug: t.slug })));
 
 export const load: PageLoad = async ({ params, parent }) => {
 	await parent();
-	const locale = getLocale(params.locale)!;
+	const locale = await loadLocale(params.locale);
+	if (!locale) error(404, 'Unknown locale');
 	const index = locale.topics.findIndex((t) => t.slug === params.slug);
 	if (index === -1) error(404, 'Unknown topic');
 	const topic = locale.topics[index];

@@ -17,7 +17,7 @@ autotests = false
 
 [dependencies]
 csv = "1.4.0"
-jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
+jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2.0.21"
 

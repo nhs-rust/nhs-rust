@@ -24,4 +24,5 @@ vite.config.ts.timestamp-*
 
 # Built from the nhs-rust workspace by scripts/gen-content.js
 src/lib/generated/
+static/search/
 .monorepo/

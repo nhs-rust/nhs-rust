@@ -11,10 +11,15 @@
 	} from '@lilydesignsystem/svelte-headless';
 	import { ui } from '#lib/i18n.js';
 	import { homePath, topicPath } from '#lib/content.js';
+	import { jsonLdScript, topicSchema } from '#lib/schema.js';
 
 	let { data } = $props();
 	const t = $derived(ui(data.locale));
 </script>
+
+<svelte:head>
+	{@html jsonLdScript(topicSchema(data.locale!, data.home.title, data.topic.slug, data.topic.title))}
+</svelte:head>
 
 <main id="content">
 	<section>

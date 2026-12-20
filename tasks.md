@@ -1,10 +1,9 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-15.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-20.
 
 ## Quality
 
-- [ ] Upgrade the site to TypeScript 7 when supported. The installed `svelte-check` 4.7.9 lists TypeScript 5 and 6 as peers.
 - [ ] Decide whether to add a `CODE_OF_CONDUCT.md`.
 
 ## Data validation (needs the maintainer's accounts or downloads)

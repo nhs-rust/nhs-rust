@@ -5,6 +5,8 @@ set -eu
 # Clear parent git hook env vars and ci-local scope overrides so temp repos and --list tests stay isolated.
 unset $(git rev-parse --local-env-vars 2>/dev/null) 2>/dev/null || true
 unset CI_LOCAL_SCOPE_ACTIVE CI_LOCAL_SCOPE_RUST CI_LOCAL_SCOPE_CRATES CI_LOCAL_SCOPE_DOCS CI_LOCAL_SCOPE_SITE CI_LOCAL_SCOPE_SCRIPTS CI_LOCAL_SCOPE_CI
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_NOSYSTEM=1
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"

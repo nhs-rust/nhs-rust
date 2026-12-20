@@ -1,6 +1,6 @@
 # Locale status
 
-Updated 2026-12-15. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
+Updated 2026-12-20. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
 
 | Locale | Language | Home | Topic: nhs-dmd | Topic: dm+d research notes | Topic: nhs-trud | Topic: nhs-ods | Topic: nhs-epd | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -29,4 +29,4 @@ Peer ids:
 
 Deferred (2026-12-08): the other 35 languages in `locales.tsv`. Translate them only when asked.
 
-Website: `nhs-rust.github.io/` renders every locale at `/locales/<code>/` and `/locales/<code>/topics/<slug>/`, with labels in `src/lib/locales.ts`, UI strings in `src/lib/i18n.ts`, the Lily `PickerBar`, `/sitemap.xml`, and `/locales/<code>/sitemap.xml`. It publishes via `make publish`; see `spec/monorepo-github-pages/index.md`.
+Website: `nhs-rust.github.io/` renders every locale at `/locales/<code>/` and `/locales/<code>/topics/<slug>/`, with split per-locale content JSON (`src/lib/generated/locales/<code>.json`), per-locale search indexes (`/search/index.json` and `/search/<code>.json`), Schema.org JSON-LD (`src/lib/schema.ts`), labels in `src/lib/locales.ts`, UI strings in `src/lib/i18n.ts`, the Lily `PickerBar`, `/sitemap.xml`, and `/locales/<code>/sitemap.xml`. It publishes via `make publish`; see `spec/monorepo-github-pages/index.md`.

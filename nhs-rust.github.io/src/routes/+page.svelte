@@ -16,6 +16,7 @@
 	import { crates } from '#lib/crates.js';
 	import { defaultLocale, localeCodes, homePath } from '#lib/content.js';
 	import { homeOrder, isWorld, localeLabel, bcp47, dirOf } from '#lib/locales.js';
+	import { homeSchema, jsonLdScript } from '#lib/schema.js';
 
 	const codes = localeCodes();
 	const world = codes.filter(isWorld);
@@ -37,6 +38,7 @@ let epd = nhs_epd::Reader::from_path("epd_snomed_202609.csv")?;`;
 		name="description"
 		content="Rust crates for National Health Service (NHS) data in England: ODS organisation lookups, the dm+d medicines dictionary, TRUD reference downloads, and the English Prescribing Dataset."
 	/>
+	{@html jsonLdScript(homeSchema())}
 </svelte:head>
 
 <main id="content">

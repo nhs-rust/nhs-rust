@@ -22,10 +22,10 @@ unzip = ["dep:flate2", "dep:zip"]
 
 [dependencies]
 flate2 = { version = "1.1.11", optional = true }
-jiff = { version = "1.1.0", default-features = false, features = ["serde", "std"] }
+jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
 pgp = { version = "0.22", optional = true, default-features = false }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 sha2 = "0.11.3"
 thiserror = "2.0.21"
 ureq = { version = "3.6.0", features = ["json"] }

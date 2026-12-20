@@ -1,7 +1,11 @@
 // Generate the site's data from the nhs-rust monorepo:
 //
-//   src/lib/generated/crates.json   from the Cargo manifests
-//   src/lib/generated/content.json  from locales/<code>/ (markdown rendered to HTML)
+//   src/lib/generated/crates.json          from the Cargo manifests
+//   src/lib/generated/locales-index.json   lightweight routing/navigation index
+//   src/lib/generated/locales/<code>.json  per-locale content (markdown rendered to HTML)
+//   static/search/index.json               manifest of per-locale search indexes
+//   static/search/<code>.json              per-locale plain-text search index
+//   static/llms.txt, static/llms.json      synced from the monorepo root
 //
 //   node scripts/gen-content.js [path-to-nhs-rust]   (default: .., else .monorepo)
 //
@@ -9,7 +13,15 @@
 // parent directory. In CI the pages repo holds only this directory, so the
 // deploy workflow checks the public monorepo out into .monorepo first.
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
@@ -129,7 +141,94 @@ if (canonical) {
 	}
 }
 
-mkdirSync(outDir, { recursive: true });
+const decodeEntities = (s) =>
+	s
+		.replace(/&amp;/g, '&')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'");
+
+const plainText = (htmlStr) =>
+	decodeEntities(htmlStr.replace(/<pre[\s\S]*?<\/pre>/gi, ' ').replace(/<[^>]+>/g, ' '))
+		.replace(/\s+/g, ' ')
+		.trim();
+
+const extractHeadings = (htmlStr) =>
+	[...htmlStr.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi)]
+		.map((m) => decodeEntities(m[1].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim())
+		.filter(Boolean);
+
+const localesOutDir = join(outDir, 'locales');
+const searchOutDir = join(siteRoot, 'static/search');
+
+rmSync(join(outDir, 'content.json'), { force: true });
+rmSync(localesOutDir, { recursive: true, force: true });
+rmSync(searchOutDir, { recursive: true, force: true });
+
+mkdirSync(localesOutDir, { recursive: true });
+mkdirSync(searchOutDir, { recursive: true });
+
 writeFileSync(join(outDir, 'crates.json'), JSON.stringify(crates, null, '\t') + '\n');
-writeFileSync(join(outDir, 'content.json'), JSON.stringify({ defaultLocale: DEFAULT_LOCALE, locales }, null, '\t') + '\n');
-console.log(`wrote ${crates.length} crates and ${locales.length} locales to ${outDir}`);
+
+const localesIndex = {
+	defaultLocale: DEFAULT_LOCALE,
+	locales: locales.map((l) => ({
+		code: l.code,
+		home: {
+			peer: l.home.peer,
+			title: l.home.title,
+			subheadline: l.home.subheadline
+		},
+		topics: l.topics.map((t) => ({
+			slug: t.slug,
+			peer: t.peer,
+			title: t.title
+		}))
+	}))
+};
+writeFileSync(join(outDir, 'locales-index.json'), JSON.stringify(localesIndex, null, '\t') + '\n');
+
+for (const l of locales) {
+	writeFileSync(join(localesOutDir, `${l.code}.json`), JSON.stringify(l, null, '\t') + '\n');
+
+	const entries = [
+		{
+			url: `/locales/${l.code}/`,
+			title: l.home.title,
+			headings: extractHeadings(l.home.bodyHtml),
+			text: plainText(`${l.home.subheadline} ${l.home.intro} ${l.home.bodyHtml}`)
+		},
+		...l.topics.map((t) => ({
+			url: `/locales/${l.code}/topics/${t.slug}/`,
+			title: t.title,
+			headings: extractHeadings(t.bodyHtml),
+			text: plainText(t.bodyHtml)
+		}))
+	];
+	writeFileSync(
+		join(searchOutDir, `${l.code}.json`),
+		JSON.stringify({ locale: l.code, entries }, null, '\t') + '\n'
+	);
+}
+
+const searchIndex = {
+	defaultLocale: DEFAULT_LOCALE,
+	locales: locales.map((l) => ({
+		code: l.code,
+		url: `/search/${l.code}.json`,
+		entries: 1 + l.topics.length
+	}))
+};
+writeFileSync(join(searchOutDir, 'index.json'), JSON.stringify(searchIndex, null, '\t') + '\n');
+
+for (const name of ['llms.txt', 'llms.json']) {
+	const src = join(root, name);
+	if (existsSync(src)) {
+		copyFileSync(src, join(siteRoot, 'static', name));
+	}
+}
+
+console.log(
+	`wrote ${crates.length} crates, ${locales.length} split locales, and ${locales.length} search indexes to ${outDir} and ${searchOutDir}`
+);
