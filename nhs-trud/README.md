@@ -73,7 +73,7 @@ The API key is part of every TRUD URL, including each release's download URLs. T
 Enable the optional `pgp` Cargo feature to verify the release's detached PGP signature over its checksum file using pure-Rust OpenPGP (`pgp`):
 
 ```toml
-nhs-trud = { version = "0.0.4", features = ["pgp"] }
+nhs-trud = { version = "0.0.5", features = ["pgp"] }
 ```
 
 ```rust,no_run

@@ -15,7 +15,7 @@ rust-version = "1.98"
 
 [package]
 name = "nhs"
-version = "0.0.5"
+version = "0.0.6"
 description = "Umbrella crate for NHS data in Rust. Re-exports nhs-ods as nhs::ods for offline organisation lookups."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
@@ -30,7 +30,7 @@ homepage.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-nhs-ods = { path = "nhs-ods", version = ">=0.0.2, <=0.0.4" }
+nhs-ods = { path = "nhs-ods", version = ">=0.0.2, <=0.0.5" }
 
 # Faster dev builds: line tables are enough for backtraces, and
 # dependencies carry no debug info.
