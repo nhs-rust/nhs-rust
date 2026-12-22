@@ -54,7 +54,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { target: aarch64-apple-darwin, runner: macos-latest }
+          # Cross-compiled on Intel: arm64 macOS runners are often unavailable.
+          - { target: aarch64-apple-darwin, runner: macos-15-intel }
           - { target: x86_64-apple-darwin, runner: macos-latest }
           # musl: statically linked, so one binary serves every distribution.
           - { target: x86_64-unknown-linux-musl, runner: ubuntu-latest }
