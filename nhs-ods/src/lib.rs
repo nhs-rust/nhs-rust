@@ -42,18 +42,17 @@
 //! This crate contains no ODS data. NHS England Digital publishes the ODS CSV
 //! exports under the Open Government Licence v3.0.
 
-mod code;
 mod directory;
 mod error;
 mod organisation;
 mod reader;
 
 /// A calendar date in an ODS export (`YYYYMMDD`).
-pub type Date = jiff::civil::Date;
+pub type Date = nhs_core::Date;
 
-pub use code::OdsCode;
 pub use directory::{Directory, Lookup};
 pub use error::Error;
+pub use nhs_core::OdsCode;
 pub use organisation::{Organisation, OrganisationKind, Status};
 pub use reader::{
     read_gp_practices, read_local_health_boards, read_nhs_england_regions, read_nhs_trusts,

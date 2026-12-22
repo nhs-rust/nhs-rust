@@ -27,7 +27,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 
 ## Crates
 
-The `nhs` crate is the umbrella crate. It re-exports nhs-ods as `nhs::ods`. Use the subcrates directly for everything else.
+The `nhs` crate is a thin wrapper that re-exports the other crates, each behind a feature: `ods` (on by default), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full` for all of them. `nhs-core` holds the types they share, such as ODS codes and NHS numbers, and is always included.
 
 ### [nhs-ods](topics/nhs-ods/): who is this organisation?
 
@@ -58,7 +58,8 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as the `nhs fake` command:
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs   # Homebrew
+cargo install nhs-cli          # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

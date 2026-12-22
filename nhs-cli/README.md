@@ -4,11 +4,30 @@ The `nhs` command: NHS data from the command line.
 
 ## Install
 
-From a checkout of the repository:
+With [Homebrew](https://brew.sh), on macOS or Linux:
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs
 ```
+
+With Cargo:
+
+```sh
+cargo install nhs-cli
+```
+
+### Debian and Ubuntu
+
+There is no public apt repository yet. From a checkout of the repository, with Docker, build the package and install it:
+
+```sh
+bin/build-deb amd64            # or arm64
+sudo apt install ./target/deb/nhs_*_amd64.deb
+```
+
+## Use as a library
+
+`nhs_cli::run()` runs the command with the current process's arguments. The `nhs` crate exposes it as `nhs::cli`, with the `cli` feature.
 
 ## nhs fake
 

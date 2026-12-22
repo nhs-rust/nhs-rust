@@ -12,11 +12,11 @@ use std::str::FromStr;
 /// uppercases, so `" a81001 "` and `"A81001"` are the same code.
 ///
 /// ```
-/// use nhs_ods::OdsCode;
+/// use nhs_core::OdsCode;
 /// let code: OdsCode = " a81001 ".parse()?;
 /// assert_eq!(code.as_str(), "A81001");
 /// assert!("A8-1001".parse::<OdsCode>().is_err());
-/// # Ok::<(), nhs_ods::Error>(())
+/// # Ok::<(), nhs_core::Error>(())
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -36,7 +36,7 @@ impl OdsCode {
         if valid {
             Ok(Self(s.to_ascii_uppercase()))
         } else {
-            Err(Error::InvalidCode(s.to_owned()))
+            Err(Error::InvalidOdsCode(s.to_owned()))
         }
     }
 

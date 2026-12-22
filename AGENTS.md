@@ -8,7 +8,8 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 
 | Crate | Path | What it does |
 |---|---|---|
-| `nhs` | `src/` | Umbrella crate; re-exports `nhs-ods` as `nhs::ods`. |
+| `nhs` | `src/` | Thin wrapper; re-exports the other crates behind feature flags (`ods` is the default). |
+| `nhs-core` | `nhs-core/` | Shared types and rules: `OdsCode`, `NhsNumber`, `Date`. Logic used by more than one crate goes here. |
 | `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`). |
 | `nhs-fake` | `nhs-fake/` | Deterministic fake ODS exports, EPD rows, and NHS numbers. |
 | `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`) and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
@@ -16,7 +17,7 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256, optional PGP verification, and unzip archives. |
 | `nhs-epd` | `nhs-epd/` | Streaming English Prescribing Dataset CSV reader with exact decimals, `Date` month bounds, and Serde support. |
 
-Dependency order (for publishing): `nhs-ods`, then `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs`, `nhs-fake`, then `nhs-cli`.
+Dependency order (for publishing): `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, `nhs-trud`, `nhs-fake`, `nhs-cli`, then `nhs`.
 
 ## Toolchain
 

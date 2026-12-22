@@ -203,6 +203,9 @@ if [ "$rust" = "true" ]; then
         if scope_has_pkg "nhs-trud"; then
             add_gate "nhs-trud-no-default-features"
         fi
+        if scope_has_pkg "nhs"; then
+            add_gate "nhs-features"
+        fi
         add_gate "rustdoc"
         add_gate "rust-test-all"
         if [ "$use_nextest" -eq 1 ]; then
@@ -373,6 +376,11 @@ run_gate_cmd() {
         rust-doctests)
             # shellcheck disable=SC2086
             cargo test --doc --all-features $scope
+            ;;
+        nhs-features)
+            for feature in "" ods dmd epd trud pgp fake cli; do
+                cargo clippy -p nhs --all-targets --no-default-features --features "$feature" -- -D warnings
+            done
             ;;
         nhs-trud-no-default-features)
             cargo test -p nhs-trud --lib --no-default-features

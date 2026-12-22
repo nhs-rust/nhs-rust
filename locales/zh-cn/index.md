@@ -27,7 +27,7 @@
 
 ## Crate
 
-`nhs` crate 是总括 crate。它将 nhs-ods 重新导出为 `nhs::ods`。其他功能请直接使用各个子 crate。
+`nhs` crate 是一个轻量封装，通过 feature 开关重新导出其他 crate：`ods`（默认启用）、`dmd`、`epd`、`trud`、`pgp`、`fake`、`cli`，或用 `full` 全部启用。`nhs-core` 存放它们共用的类型，例如 ODS 代码和 NHS 号码，并且始终包含在内。
 
 ### [nhs-ods](topics/nhs-机构数据服务/)：这是哪个机构？
 
@@ -58,7 +58,8 @@
 测试和演示不应依赖真实的 NHS 数据。`nhs-fake` 生成虚构的 ODS 导出文件、处方数据行和 NHS 号码，相同的种子每次生成相同的结果。`nhs-cli` 以 `nhs fake` 命令提供此功能：
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs   # Homebrew
+cargo install nhs-cli          # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

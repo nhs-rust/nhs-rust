@@ -12,7 +12,18 @@
       "name": "nhs",
       "path": ".",
       "docs": "https://docs.rs/nhs",
-      "summary": "Umbrella crate; re-exports nhs-ods as nhs::ods."
+      "summary": "Thin wrapper over every crate here, behind features ods (default), dmd, epd, trud, pgp, fake, cli, and full."
+    },
+    {
+      "name": "nhs-core",
+      "path": "nhs-core",
+      "docs": "https://docs.rs/nhs-core",
+      "summary": "Types shared by the crates: ODS codes, NHS numbers, and dates.",
+      "entry_points": [
+        "OdsCode::new",
+        "NhsNumber::new",
+        "NhsNumber::check_digit"
+      ]
     },
     {
       "name": "nhs-ods",
@@ -79,21 +90,23 @@
     {
       "name": "nhs-fake",
       "path": "nhs-fake",
-      "summary": "Deterministic fake ODS exports, EPD rows, and NHS numbers for tests. Not yet on crates.io.",
+      "summary": "Deterministic fake ODS exports, EPD rows, and NHS numbers for tests.",
       "entry_points": [
         "Fake::new",
         "Fake::write_ods",
         "Fake::write_epd",
         "Fake::nhs_numbers"
-      ]
+      ],
+      "docs": "https://docs.rs/nhs-fake"
     },
     {
       "name": "nhs-cli",
       "path": "nhs-cli",
-      "summary": "The nhs command; nhs fake generates fake data. Not yet on crates.io.",
+      "summary": "The nhs command; nhs fake generates fake data.",
       "entry_points": [
         "nhs fake"
-      ]
+      ],
+      "docs": "https://docs.rs/nhs-cli"
     }
   ],
   "docs": {

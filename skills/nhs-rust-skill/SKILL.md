@@ -5,6 +5,8 @@ description: Use the nhs-rust crates (nhs-ods, nhs-dmd, nhs-trud, nhs-epd) to wo
 
 # Using the nhs-rust crates
 
+Add `nhs` with the features you need (`ods` by default, `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full`), or add the single crates. Shared types (`OdsCode`, `NhsNumber`, `Date`) are in `nhs-core`, at the root of `nhs`.
+
 Pick the crate by the question:
 
 | Question | Crate | Start with |

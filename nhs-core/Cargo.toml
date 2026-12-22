@@ -1,0 +1,25 @@
+[package]
+name = "nhs-core"
+version = "0.0.1"
+description = "Core types and rules shared by the nhs-rust crates: ODS codes, NHS numbers, and dates."
+readme = "README.md"
+documentation = "https://docs.rs/nhs-core"
+keywords = ["nhs", "ods", "healthcare", "uk"]
+categories = ["science"]
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
+
+[dependencies]
+jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2.0.21"
+
+[[test]]
+name = "main"
+path = "tests/main.rs"

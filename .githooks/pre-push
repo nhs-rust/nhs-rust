@@ -162,7 +162,7 @@ done
 
 expand_crates() {
     if [ "$1" = "all" ]; then
-        printf '%s' "nhs nhs-cli nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud"
+        printf '%s' "nhs nhs-cli nhs-core nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud"
     else
         for tok in $1; do
             case "$tok" in
@@ -177,7 +177,7 @@ collapse_crates() {
     list="$1"
     has_all=1
     out=""
-    for pkg in nhs nhs-cli nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud; do
+    for pkg in nhs nhs-cli nhs-core nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud; do
         case " $list " in
             *" $pkg "*) out="${out:+$out }-p $pkg" ;;
             *) has_all=0 ;;

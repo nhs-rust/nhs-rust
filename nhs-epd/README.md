@@ -4,6 +4,8 @@ A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): ev
 
 Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny. `YearMonth` and `Row` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
 
+Also available as `nhs::epd`, with the `epd` feature of the [`nhs`](https://crates.io/crates/nhs) crate.
+
 ## Dataset
 
 - **EPD with SNOMED code** (July 2025 onwards): https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code

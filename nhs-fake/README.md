@@ -2,6 +2,8 @@
 
 Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, English Prescribing Dataset rows, and NHS numbers. Everything is invented. No real organisation, patient, medicine, or price is included.
 
+Also available as `nhs::fake`, with the `fake` feature of the `nhs` crate.
+
 For the command line, see [nhs-cli](../nhs-cli/): `nhs fake`.
 
 ## Usage

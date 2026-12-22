@@ -27,7 +27,7 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 
 ## Crates
 
-`nhs` crate मुख्य (अम्ब्रेला) crate है। यह nhs-ods को `nhs::ods` के रूप में फिर से निर्यात करता है। बाकी सब के लिए सीधे उप-crates का उपयोग करें।
+`nhs` crate एक पतला आवरण (wrapper) है जो अन्य crates को अलग-अलग feature के पीछे फिर से निर्यात करता है: `ods` (डिफ़ॉल्ट रूप से चालू), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, या सबके लिए `full`। `nhs-core` में इनके साझा प्रकार हैं, जैसे ODS कोड और NHS नंबर, और यह हमेशा शामिल रहता है।
 
 ### [nhs-ods](topics/nhs-संगठन-डेटा-सेवा/): यह कौन-सा संगठन है?
 
@@ -58,7 +58,8 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 परीक्षणों और डेमो के लिए असली NHS डेटा की ज़रूरत नहीं होनी चाहिए। `nhs-fake` काल्पनिक ODS निर्यात, प्रिस्क्रिप्शन पंक्तियाँ और NHS नंबर बनाता है, और एक ही seed से हर बार एक ही डेटा मिलता है। `nhs-cli` इसे `nhs fake` कमांड के रूप में देता है:
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs   # Homebrew
+cargo install nhs-cli          # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

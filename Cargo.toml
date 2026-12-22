@@ -1,5 +1,5 @@
 [workspace]
-members = ["nhs-cli", "nhs-dmd", "nhs-epd", "nhs-fake", "nhs-ods", "nhs-trud"]
+members = ["nhs-cli", "nhs-core", "nhs-dmd", "nhs-epd", "nhs-fake", "nhs-ods", "nhs-trud"]
 resolver = "3"
 
 [workspace.dependencies]
@@ -15,22 +15,54 @@ rust-version = "1.98"
 
 [package]
 name = "nhs"
-version = "0.0.6"
-description = "Umbrella crate for NHS data in Rust. Re-exports nhs-ods as nhs::ods for offline organisation lookups."
+version = "0.0.7"
+description = "NHS data in Rust: one crate that includes the nhs-rust crates through feature flags."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"
 documentation = "https://docs.rs/nhs"
-exclude = [".github/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "rust-toolchain.toml"]
+exclude = [".github/", ".githooks/", ".config/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "rust-toolchain.toml"]
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
+
+[features]
+default = ["ods"]
+# Each feature adds one module: nhs::ods, nhs::dmd, and so on.
+ods = ["dep:nhs-ods"]
+dmd = ["dep:nhs-dmd"]
+epd = ["dep:nhs-epd"]
+trud = ["dep:nhs-trud", "nhs-trud/unzip"]
+# PGP signature verification in nhs::trud.
+pgp = ["trud", "nhs-trud/pgp"]
+fake = ["dep:nhs-fake"]
+cli = ["dep:nhs-cli"]
+full = ["ods", "dmd", "epd", "trud", "pgp", "fake", "cli"]
 
 [dependencies]
-nhs-ods = { path = "nhs-ods", version = ">=0.0.2, <=0.0.5" }
+nhs-core = { path = "nhs-core", version = "0.0.1" }
+nhs-cli = { path = "nhs-cli", version = "0.0.2", optional = true }
+nhs-dmd = { path = "nhs-dmd", version = ">=0.0.3, <=0.0.7", optional = true }
+nhs-epd = { path = "nhs-epd", version = "0.0.6", optional = true }
+nhs-fake = { path = "nhs-fake", version = "0.0.1", optional = true }
+nhs-ods = { path = "nhs-ods", version = "0.0.6", optional = true }
+nhs-trud = { path = "nhs-trud", version = "0.0.6", optional = true, default-features = false }
+
+[[example]]
+name = "fake_prescribing"
+required-features = ["epd", "fake"]
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[package.metadata.docs.rs]
+all-features = true
 
 # Faster dev builds: line tables are enough for backtraces, and
 # dependencies carry no debug info.

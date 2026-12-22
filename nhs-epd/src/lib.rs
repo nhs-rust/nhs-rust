@@ -47,10 +47,10 @@ mod row;
 mod year_month;
 
 /// A calendar date for month-boundary conversions and ODS date lookups.
-pub type Date = jiff::civil::Date;
+pub type Date = nhs_core::Date;
 
 pub use error::Error;
-pub use nhs_ods::OdsCode;
+pub use nhs_core::OdsCode;
 pub use reader::Reader;
 pub use row::Row;
 pub use rust_decimal::Decimal;

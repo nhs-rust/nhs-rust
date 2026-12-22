@@ -78,6 +78,7 @@ rust=false
 all_crates=false
 pkg_nhs=false
 pkg_nhs_cli=false
+pkg_nhs_core=false
 pkg_nhs_fake=false
 pkg_nhs_ods=false
 pkg_nhs_dmd=false
@@ -135,9 +136,20 @@ classify_path() {
             docs=true
             ;;
 
-        # Root umbrella crate `nhs` (depends on nhs-ods; no workspace crate depends on nhs).
-        src/*)
+        # Root umbrella crate `nhs` (depends on every crate; none depends on it).
+        src/*|tests/*)
             rust=true
+            pkg_nhs=true
+            ;;
+
+        # `nhs-core` is depended on by `nhs-ods`, `nhs-epd`, `nhs-fake`, and so their dependents.
+        nhs-core/*)
+            rust=true
+            pkg_nhs_core=true
+            pkg_nhs_ods=true
+            pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
             pkg_nhs=true
             ;;
 
@@ -151,39 +163,44 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-dmd` is dev-depended on by `nhs-epd` and `nhs-trud` (which also reads its fixtures).
+        # `nhs-dmd` is depended on by `nhs`, and dev-depended on by `nhs-epd` and `nhs-trud`.
         nhs-dmd/*)
             rust=true
             pkg_nhs_dmd=true
             pkg_nhs_epd=true
             pkg_nhs_trud=true
+            pkg_nhs=true
             ;;
 
-        # `nhs-epd` is dev-depended on by `nhs-fake` and `nhs-cli`.
+        # `nhs-epd` is depended on by `nhs`, and dev-depended on by `nhs-fake` and `nhs-cli`.
         nhs-epd/*)
             rust=true
             pkg_nhs_epd=true
             pkg_nhs_fake=true
             pkg_nhs_cli=true
+            pkg_nhs=true
             ;;
 
-        # `nhs-fake` is depended on by `nhs-cli`.
+        # `nhs-fake` is depended on by `nhs-cli` and `nhs`.
         nhs-fake/*)
             rust=true
             pkg_nhs_fake=true
             pkg_nhs_cli=true
+            pkg_nhs=true
             ;;
 
-        # `nhs-cli` has no workspace dependents.
+        # `nhs-cli` is depended on by `nhs`.
         nhs-cli/*)
             rust=true
             pkg_nhs_cli=true
+            pkg_nhs=true
             ;;
 
-        # `nhs-trud` has no workspace dependents.
+        # `nhs-trud` is depended on by `nhs`.
         nhs-trud/*)
             rust=true
             pkg_nhs_trud=true
+            pkg_nhs=true
             ;;
 
         # Conservative catch-all for any unclassified path.
@@ -249,6 +266,7 @@ if [ "$rust" = "true" ]; then
     if [ "$all_crates" = "true" ] || {
         [ "$pkg_nhs" = "true" ] &&
         [ "$pkg_nhs_cli" = "true" ] &&
+        [ "$pkg_nhs_core" = "true" ] &&
         [ "$pkg_nhs_fake" = "true" ] &&
         [ "$pkg_nhs_ods" = "true" ] &&
         [ "$pkg_nhs_dmd" = "true" ] &&
@@ -260,6 +278,7 @@ if [ "$rust" = "true" ]; then
         for pair in \
             "nhs:$pkg_nhs" \
             "nhs-cli:$pkg_nhs_cli" \
+            "nhs-core:$pkg_nhs_core" \
             "nhs-fake:$pkg_nhs_fake" \
             "nhs-ods:$pkg_nhs_ods" \
             "nhs-dmd:$pkg_nhs_dmd" \

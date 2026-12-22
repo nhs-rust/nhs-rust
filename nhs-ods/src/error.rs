@@ -39,3 +39,12 @@ pub enum Error {
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 }
+
+impl From<nhs_core::Error> for Error {
+    fn from(e: nhs_core::Error) -> Self {
+        match e {
+            nhs_core::Error::InvalidOdsCode(code) => Self::InvalidCode(code),
+            other => Self::InvalidCode(other.to_string()),
+        }
+    }
+}

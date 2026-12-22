@@ -71,32 +71,36 @@ assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::false:true:false:fals
 eval_changes "src/lib.rs"
 assert_eq "$rust:$crates" "true:-p nhs" "root src/ maps to -p nhs"
 
+# nhs-core fans out to everything built on it
+eval_changes "nhs-core/src/lib.rs"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-core fans out to its dependents"
+
 # nhs-ods fans out to nhs, nhs-cli, nhs-fake, and nhs-epd
-eval_changes "nhs-ods/src/code.rs"
+eval_changes "nhs-ods/src/lib.rs"
 assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
 
 # nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud
 eval_changes "nhs-dmd/src/release.rs"
-assert_eq "$rust:$crates" "true:-p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
 
 # nhs-epd -> nhs-epd and its dev-dependents
 eval_changes "nhs-epd/src/row.rs"
-assert_eq "$rust:$crates" "true:-p nhs-cli -p nhs-fake -p nhs-epd" "nhs-epd fans out to nhs-fake and nhs-cli"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-epd" "nhs-epd fans out to nhs-fake and nhs-cli"
 
-# nhs-trud -> -p nhs-trud only
+# nhs-trud -> nhs-trud + nhs
 eval_changes "nhs-trud/src/client.rs"
-assert_eq "$rust:$crates" "true:-p nhs-trud" "nhs-trud stays scoped"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-trud" "nhs-trud fans out to nhs"
 
-# Combining nhs-ods + nhs-dmd covers every crate but nhs-trud, which nhs-dmd brings in -> collapses to all
-eval_changes "nhs-ods/src/lib.rs
+# Combining nhs-core + nhs-dmd covers every crate -> collapses to all
+eval_changes "nhs-core/src/lib.rs
 nhs-dmd/src/lib.rs"
-assert_eq "$rust:$crates" "true:all" "all 7 crates collapse to all"
+assert_eq "$rust:$crates" "true:all" "all 8 crates collapse to all"
 
 # nhs-fake -> nhs-fake + nhs-cli; nhs-cli stays scoped
 eval_changes "nhs-fake/src/lib.rs"
-assert_eq "$rust:$crates" "true:-p nhs-cli -p nhs-fake" "nhs-fake fans out to nhs-cli"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake" "nhs-fake fans out to nhs-cli"
 eval_changes "nhs-cli/src/main.rs"
-assert_eq "$rust:$crates" "true:-p nhs-cli" "nhs-cli stays scoped"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli" "nhs-cli fans out to nhs"
 
 # Cargo.toml -> all
 eval_changes "Cargo.toml"
@@ -311,7 +315,7 @@ assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "lagging mirror runs initial
 line1="$(sed -n '1p' "$runner_log")"
 line2="$(sed -n '2p' "$runner_log")"
 assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
-assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
+assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
 
 # Test E: Untracked file modification invalidates stamp, and CI_PRE_PUSH_NO_CACHE=1 bypasses stamp
 c3_sha="$(git -C "$work" rev-parse HEAD)"

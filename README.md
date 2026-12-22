@@ -28,7 +28,8 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 
 | Crate | Purpose |
 |---|---|
-| [`nhs`](https://crates.io/crates/nhs) | Umbrella crate. Re-exports `nhs-ods` as `nhs::ods`. |
+| [`nhs`](https://crates.io/crates/nhs) | Thin wrapper: every crate below, behind feature flags. |
+| [`nhs-core`](nhs-core/) | Shared types and rules: ODS codes, NHS numbers, dates. |
 | [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts, Sub-ICB locations, NHS England regions, and Welsh local health boards by ODS code. |
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
@@ -38,7 +39,30 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 
 ### nhs
 
-The umbrella crate. Today it re-exports one crate, `nhs-ods`, as `nhs::ods`. Use the subcrates directly for everything else.
+A thin wrapper. It always includes `nhs-core` at the crate root (`nhs::OdsCode`, `nhs::NhsNumber`, `nhs::Date`), and adds the other crates as modules when you turn on their features:
+
+| Feature | Module | Crate |
+|---|---|---|
+| `ods` (default) | `nhs::ods` | `nhs-ods` |
+| `dmd` | `nhs::dmd` | `nhs-dmd` |
+| `epd` | `nhs::epd` | `nhs-epd` |
+| `trud` | `nhs::trud` | `nhs-trud`, with unzip |
+| `pgp` | `nhs::trud` | adds PGP signature verification |
+| `fake` | `nhs::fake` | `nhs-fake` |
+| `cli` | `nhs::cli` | `nhs-cli`, as a library |
+| `full` | all of the above | |
+
+```sh
+cargo add nhs                          # ODS lookups
+cargo add nhs --features dmd,epd       # plus medicines and prescribing
+cargo add nhs --features full          # everything
+```
+
+The [`fake_prescribing`](examples/fake_prescribing.rs) example joins fake practices to fake prescribing rows:
+
+```sh
+cargo run --example fake_prescribing --features epd,fake
+```
 
 ### nhs-ods: who is this organisation?
 
@@ -69,9 +93,12 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as a command:
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
+cargo install nhs-cli          # or with Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
+
+On Debian or Ubuntu, you can [build a package](nhs-cli/README.md#debian-and-ubuntu) and install it with `apt`.
 
 ## Data
 
@@ -83,6 +110,7 @@ This repository contains code only. Download the data from its publishers:
 
 ## Repository layout
 
+- `nhs-core/`: types shared by the crates
 - `nhs-cli/`: the `nhs` command
 - `nhs-fake/`: the fake data generator
 - `nhs-dmd/`: the dm+d crate, with its research notes in `nhs-dmd/docs/research.md`

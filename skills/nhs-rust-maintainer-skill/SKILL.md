@@ -30,7 +30,9 @@ make test-coverage
 ## Release
 
 1. Bump versions in each changed crate's `Cargo.toml` and in the path-dependency `version` fields that point at it.
-2. Publish in dependency order: `nhs-ods`, `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs`, `nhs-fake`, `nhs-cli` (`cargo publish -p <crate>`).
+2. Publish the changed crates in one command, so that cargo orders them and can verify them against each other despite the minimum publish age: `cargo publish -p <crate> -p <crate> ...` (try `--dry-run` first). The order is `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, `nhs-trud`, `nhs-fake`, `nhs-cli`, `nhs`.
+
+   For `nhs-cli`, also copy `bin/brew-formula VERSION` output to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`, after pushing the tag.
 3. Tag each release (`<crate>-v<version>`) and push tags.
 4. If a publish login is missing or fails, stop and report; do not work around it.
 

@@ -24,7 +24,7 @@ Every local optimization preserves the repository's correctness and safety guara
 | Pre-push hook | [`.githooks/pre-push`](../../../.githooks/pre-push) | `--smoke` (`CI_PRE_PUSH_MODE=smoke\|changed\|fast\|full\|off`) for pushed diff + `docs`, deduplicated across mirror pushes | Fail-fast in `--smoke` |
 | Changed slice | `bin/ci-local --changed [BASE]` / `make test-changed` | Classifies uncommitted working tree + untracked files (or `BASE`) via `bin/ci-changes`; zero Cargo calls on docs/site/clean trees | Fail-fast (`--keep-going` overrides) |
 | Smoke (default) | `bin/ci-local --smoke` / `make smoke` | Cheap-first: `docs-check`, `scripts-syntax`, `bin/test-ci-local`, `cargo fmt --all -- --check`, single-pass default-feature `cargo clippy -- -D warnings`, and `cargo nextest run --profile smoke --lib` (`cargo test --lib` fallback) | Fail-fast (`--keep-going` overrides) |
-| Fast | `bin/ci-local --fast` / `make ci-fast` | Full workspace `clippy --all-targets --all-features`, `nhs-trud --no-default-features` test + check, `rustdoc --all-features`, all unit + integration tests (`--profile ci --all-features`), and doctests | Keep-going (`--fail-fast` overrides) |
+| Fast | `bin/ci-local --fast` / `make ci-fast` | Full workspace `clippy --all-targets --all-features`, `nhs-trud --no-default-features` test + check, each `nhs` feature on its own (`nhs-features`), `rustdoc --all-features`, all unit + integration tests (`--profile ci --all-features`), and doctests | Keep-going (`--fail-fast` overrides) |
 | Full | `bin/ci-local --full` | Adds `nhs-rust.github.io` `gen:content` + `build`, MSRV check (`1.98` and `1.99`), and `cargo bench --no-run` | Keep-going (`--fail-fast` overrides) |
 | Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.98`, `1.99`) | Independent CI jobs |
 
@@ -61,16 +61,17 @@ Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in 
 | `bin/*`, `.githooks/*`, `Makefile` | `false` | — | `scripts=true` | Local CI scripts, hooks, and Make targets |
 | `.github/*` | `true` | `all` | `ci=true`, `scripts=true` | CI workflow changes require full verification |
 | `README.md`, `AGENTS.md`, `tasks.md`, `llms.txt`, `llms.json`, `spec/*`, `skills/*`, `nhs-*/README.md`, `*.md` | `false` | — | `docs=true` | Documentation-only changes skip Cargo completely |
-| `src/*` (`nhs`) | `true` | `-p nhs` | — | Umbrella crate has no workspace dependents |
-| `nhs-ods/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs`, `nhs-cli`, `nhs-fake`, and `nhs-epd` depend on `nhs-ods` |
-| `nhs-dmd/*` | `true` | `-p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs-epd` and `nhs-trud` dev-depend on `nhs-dmd` (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
-| `nhs-epd/*` | `true` | `-p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs-fake` and `nhs-cli` dev-depend on `nhs-epd` |
-| `nhs-fake/*` | `true` | `-p nhs-cli -p nhs-fake` | — | `nhs-cli` depends on `nhs-fake` |
-| `nhs-cli/*` | `true` | `-p nhs-cli` | — | No workspace dependents |
-| `nhs-trud/*` | `true` | `-p nhs-trud` | — | No workspace dependents |
+| `src/*`, `tests/*` (`nhs`) | `true` | `-p nhs` | — | `nhs` has no workspace dependents |
+| `nhs-core/*` | `true` | `-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs-ods`, `nhs-epd`, and `nhs-fake` depend on `nhs-core` |
+| `nhs-ods/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs`, `nhs-cli`, and `nhs-fake` depend on `nhs-ods`; `nhs-epd` dev-depends on it |
+| `nhs-dmd/*` | `true` | `-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs` depends on `nhs-dmd`; `nhs-epd` and `nhs-trud` dev-depend on it (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
+| `nhs-epd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs` depends on `nhs-epd`; `nhs-fake` and `nhs-cli` dev-depend on it |
+| `nhs-fake/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake` | — | `nhs` and `nhs-cli` depend on `nhs-fake` |
+| `nhs-cli/*` | `true` | `-p nhs -p nhs-cli` | — | `nhs` depends on `nhs-cli` |
+| `nhs-trud/*` | `true` | `-p nhs -p nhs-trud` | — | `nhs` depends on `nhs-trud` |
 | Any unclassified path | `true` | `all` | `docs=true`, `site=true`, `scripts=true`, `ci=true` | Conservative catch-all |
 
-When all seven crates are selected, `crates` collapses to `all`.
+When all eight crates are selected, `crates` collapses to `all`.
 
 ---
 

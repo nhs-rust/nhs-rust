@@ -16,10 +16,11 @@ rust-version.workspace = true
 autotests = false
 
 [dependencies]
-nhs-ods = { version = "0.0.5", path = "../nhs-ods" }
+nhs-core = { version = "0.0.1", path = "../nhs-core" }
+nhs-ods = { version = "0.0.6", path = "../nhs-ods" }
 
 [dev-dependencies]
-nhs-epd = { version = "0.0.5", path = "../nhs-epd" }
+nhs-epd = { version = "0.0.6", path = "../nhs-epd" }
 
 [[test]]
 name = "main"

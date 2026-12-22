@@ -2,7 +2,7 @@
 
 An offline lookup for the NHS **Organisation Data Service** (ODS). Load the published CSV exports, then look an organisation up by its ODS code to get its name, type, and open and close dates.
 
-Also available as `nhs::ods`.
+Also available as `nhs::ods`, the default feature of the `nhs` crate. `OdsCode` comes from [`nhs-core`](https://crates.io/crates/nhs-core).
 
 ## Supported exports
 

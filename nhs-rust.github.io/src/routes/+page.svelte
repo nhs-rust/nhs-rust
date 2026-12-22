@@ -59,7 +59,8 @@ let epd = nhs_epd::Reader::from_path("epd_snomed_202609.csv")?;`;
 					ODS organisation codes offline, <code>nhs-dmd</code> parses the weekly dm+d medicines and
 					devices XML release, <code>nhs-trud</code> downloads and verifies TRUD reference archives, and
 					<code>nhs-epd</code> streams monthly English Prescribing Dataset CSVs with exact decimals,
-					alongside the <code>nhs</code> umbrella crate.
+					plus <code>nhs-core</code> for shared types, <code>nhs-fake</code> and <code>nhs-cli</code> for
+					fake data, and the <code>nhs</code> crate that wraps them all behind feature flags.
 				</p>
 				<p class="translations">
 					Translations:

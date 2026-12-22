@@ -4,6 +4,8 @@ A small Rust client for the NHS **TRUD** (Technology Reference Update Distributi
 
 TRUD distributes NHS terminologies such as the NHS Dictionary of Medicines and Devices (dm+d), SNOMED CT UK Edition, and NHS classifications. This crate is the companion to [`nhs-dmd`](../nhs-dmd/): fetch the weekly dm+d archive here, then parse it there.
 
+Also available as `nhs::trud`, with the `trud` feature of the [`nhs`](https://crates.io/crates/nhs) crate.
+
 ## You need
 
 - A TRUD account: https://isd.digital.nhs.uk/trud/

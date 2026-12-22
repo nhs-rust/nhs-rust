@@ -34,7 +34,6 @@ class Nhs < Formula
   desc "Command-line interface for NHS England data"
   homepage "https://nhs-rust.github.io/"
   url "$url"
-  version "$version"
   sha256 "$sha256"
   license any_of: ["MIT", "Apache-2.0", "GPL-2.0-only", "GPL-3.0-only", "BSD-3-Clause"]
   head "https://github.com/nhs-rust/nhs-rust.git", branch: "main"

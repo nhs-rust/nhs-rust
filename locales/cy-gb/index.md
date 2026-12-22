@@ -27,7 +27,7 @@ Sut mae presgripsiwn yn troi'n ddata: mae meddyg teulu neu ragnodwr arall yn ysg
 
 ## Crates
 
-Y crate `nhs` yw'r crate ymbarél. Mae'n ail-allforio nhs-ods fel `nhs::ods`. Defnyddiwch yr is-grates yn uniongyrchol ar gyfer popeth arall.
+Haen denau yw'r crate `nhs` sy'n ail-allforio'r cratiau eraill, pob un y tu ôl i nodwedd (feature): `ods` (ymlaen yn ddiofyn), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, neu `full` ar gyfer pob un. Mae `nhs-core` yn cynnwys y mathau y maent yn eu rhannu, megis codau ODS a rhifau GIG, ac mae bob amser wedi'i gynnwys.
 
 ### [nhs-ods](topics/nhs-gwasanaeth-data-sefydliadau/): pa sefydliad yw hwn?
 
@@ -58,7 +58,8 @@ Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn 
 Ni ddylai profion ac arddangosiadau fod angen data go iawn y GIG. Mae `nhs-fake` yn creu allforion ODS, rhesi rhagnodi a rhifau GIG ffug, ac mae’r un hedyn yn rhoi’r un data bob tro. Mae `nhs-cli` yn ei gynnig fel y gorchymyn `nhs fake`:
 
 ```sh
-cargo install --path nhs-cli
+brew install nhs-rust/tap/nhs   # Homebrew
+cargo install nhs-cli          # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

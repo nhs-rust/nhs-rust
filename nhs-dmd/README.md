@@ -6,6 +6,8 @@ dm+d is the NHS standard (SCCI0052) dictionary of descriptions and codes for med
 
 This crate follows *Technical specification of data files for Release 2 of the dictionary of medicines and devices (dm+d)*, Release 2.0 Version 5.0, July 2026.
 
+Also available as `nhs::dmd`, with the `dmd` feature of the [`nhs`](https://crates.io/crates/nhs) crate.
+
 ## Model
 
 | Concept | Abbreviation | Rust type | Key | Parent |

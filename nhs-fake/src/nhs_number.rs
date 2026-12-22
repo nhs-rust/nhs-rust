@@ -1,5 +1,6 @@
 use crate::Fake;
 use crate::rng::Rng;
+use nhs_core::NhsNumber;
 
 /// Serial numbers after the `999` prefix.
 const SERIALS: u32 = 1_000_000;
@@ -34,24 +35,10 @@ impl Iterator for NhsNumbers {
             self.next = (self.next + STEP) % SERIALS;
             self.remaining -= 1;
             let stem = format!("999{serial:06}");
-            if let Some(check) = check_digit(&stem) {
+            if let Some(check) = NhsNumber::check_digit(&stem) {
                 return Some(format!("{stem}{check}"));
             }
         }
         None
-    }
-}
-
-/// The modulus 11 check digit for nine digits; `None` if there is none.
-fn check_digit(stem: &str) -> Option<u32> {
-    let sum: u32 = stem
-        .bytes()
-        .zip((2..=10).rev())
-        .map(|(b, weight)| u32::from(b - b'0') * weight)
-        .sum();
-    match 11 - sum % 11 {
-        11 => Some(0),
-        10 => None,
-        digit => Some(digit),
     }
 }
