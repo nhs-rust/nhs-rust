@@ -143,11 +143,12 @@ if (canonical) {
 
 const decodeEntities = (s) =>
 	s
-		.replace(/&amp;/g, '&')
 		.replace(/&lt;/g, '<')
 		.replace(/&gt;/g, '>')
 		.replace(/&quot;/g, '"')
-		.replace(/&#39;/g, "'");
+		.replace(/&#39;/g, "'")
+		// Last, so an escaped entity such as &amp;lt; is decoded only once.
+		.replace(/&amp;/g, '&');
 
 const plainText = (htmlStr) =>
 	decodeEntities(htmlStr.replace(/<pre[\s\S]*?<\/pre>/gi, ' ').replace(/<[^>]+>/g, ' '))

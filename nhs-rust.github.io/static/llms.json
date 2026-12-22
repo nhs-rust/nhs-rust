@@ -75,6 +75,25 @@
         "YearMonth::last_day",
         "YearMonth::contains"
       ]
+    },
+    {
+      "name": "nhs-fake",
+      "path": "nhs-fake",
+      "summary": "Deterministic fake ODS exports, EPD rows, and NHS numbers for tests. Not yet on crates.io.",
+      "entry_points": [
+        "Fake::new",
+        "Fake::write_ods",
+        "Fake::write_epd",
+        "Fake::nhs_numbers"
+      ]
+    },
+    {
+      "name": "nhs-cli",
+      "path": "nhs-cli",
+      "summary": "The nhs command; nhs fake generates fake data. Not yet on crates.io.",
+      "entry_points": [
+        "nhs fake"
+      ]
     }
   ],
   "docs": {

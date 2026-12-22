@@ -1,0 +1,54 @@
+#!/bin/sh
+# Build the Debian package `nhs` (the `nhs` command from crate nhs-cli).
+#
+# Usage: bin/build-deb [ARCH...]        ARCH is amd64 or arm64; default both.
+#
+# Writes target/deb/nhs_VERSION-1_ARCH.deb. Needs Docker. The binary is
+# statically linked, so one package serves every Debian and Ubuntu release.
+set -eu
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/nhs-cli/Cargo.toml" | head -n 1)
+toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/rust-toolchain.toml")
+out="$root/target/deb"
+maintainer=$(sed -n 's/^authors = \["\(.*\)"\]$/\1/p' "$root/Cargo.toml")
+[ -n "$maintainer" ] || { echo "build-deb: no authors in Cargo.toml" >&2; exit 1; }
+mkdir -p "$out"
+
+[ $# -gt 0 ] || set -- amd64 arm64
+for arch in "$@"; do
+  case $arch in
+    amd64) triple=x86_64-unknown-linux-gnu ;;
+    arm64) triple=aarch64-unknown-linux-gnu ;;
+    *) echo "build-deb: unknown architecture: $arch" >&2; exit 2 ;;
+  esac
+  docker run --rm --platform "linux/$arch" \
+    --volume "$root:/src:ro" --volume "$out:/out" --workdir /src \
+    --env ARCH="$arch" --env TRIPLE="$triple" --env VERSION="$version-1" --env MAINTAINER="$maintainer" \
+    --env RUSTUP_TOOLCHAIN="$toolchain" --env CARGO_TARGET_DIR=/tmp/target \
+    --env RUSTFLAGS="-C target-feature=+crt-static" \
+    "rust:$toolchain-slim-bookworm" sh -euc '
+      cargo build --locked --release --package nhs-cli --target "$TRIPLE"
+      pkg=/tmp/pkg
+      doc=$pkg/usr/share/doc/nhs
+      install -D -m 755 "$CARGO_TARGET_DIR/$TRIPLE/release/nhs" "$pkg/usr/bin/nhs"
+      strip "$pkg/usr/bin/nhs"
+      install -D -m 644 LICENSE.md "$doc/copyright"
+      install -m 644 nhs-cli/README.md "$doc/README.md"
+      mkdir -p "$pkg/DEBIAN"
+      cat > "$pkg/DEBIAN/control" <<EOF
+Package: nhs
+Version: $VERSION
+Architecture: $ARCH
+Maintainer: $MAINTAINER
+Installed-Size: $(du -sk "$pkg/usr" | cut -f 1)
+Section: utils
+Priority: optional
+Homepage: https://nhs-rust.github.io/
+Description: command-line interface for NHS England data
+ The nhs command. "nhs fake" generates fake ODS exports, prescribing rows
+ and NHS numbers for testing.
+EOF
+      dpkg-deb --root-owner-group --build "$pkg" "/out/nhs_${VERSION}_$ARCH.deb"
+    '
+done

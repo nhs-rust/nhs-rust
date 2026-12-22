@@ -71,26 +71,32 @@ assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::false:true:false:fals
 eval_changes "src/lib.rs"
 assert_eq "$rust:$crates" "true:-p nhs" "root src/ maps to -p nhs"
 
-# nhs-ods fans out to nhs + nhs-ods + nhs-epd
+# nhs-ods fans out to nhs, nhs-cli, nhs-fake, and nhs-epd
 eval_changes "nhs-ods/src/code.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
 
 # nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud
 eval_changes "nhs-dmd/src/release.rs"
 assert_eq "$rust:$crates" "true:-p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
 
-# nhs-epd -> -p nhs-epd only
+# nhs-epd -> nhs-epd and its dev-dependents
 eval_changes "nhs-epd/src/row.rs"
-assert_eq "$rust:$crates" "true:-p nhs-epd" "nhs-epd stays scoped"
+assert_eq "$rust:$crates" "true:-p nhs-cli -p nhs-fake -p nhs-epd" "nhs-epd fans out to nhs-fake and nhs-cli"
 
 # nhs-trud -> -p nhs-trud only
 eval_changes "nhs-trud/src/client.rs"
 assert_eq "$rust:$crates" "true:-p nhs-trud" "nhs-trud stays scoped"
 
-# Combining nhs-ods + nhs-dmd covers all 5 crates -> collapses to all
+# Combining nhs-ods + nhs-dmd covers every crate but nhs-trud, which nhs-dmd brings in -> collapses to all
 eval_changes "nhs-ods/src/lib.rs
 nhs-dmd/src/lib.rs"
-assert_eq "$rust:$crates" "true:all" "all 5 crates collapse to all"
+assert_eq "$rust:$crates" "true:all" "all 7 crates collapse to all"
+
+# nhs-fake -> nhs-fake + nhs-cli; nhs-cli stays scoped
+eval_changes "nhs-fake/src/lib.rs"
+assert_eq "$rust:$crates" "true:-p nhs-cli -p nhs-fake" "nhs-fake fans out to nhs-cli"
+eval_changes "nhs-cli/src/main.rs"
+assert_eq "$rust:$crates" "true:-p nhs-cli" "nhs-cli stays scoped"
 
 # Cargo.toml -> all
 eval_changes "Cargo.toml"
@@ -113,7 +119,7 @@ assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "true:all:true:true:true:true
 # Human format check
 human_out="$(printf 'nhs-ods/src/lib.rs\n' | sh "$root/bin/ci-changes" --stdin --format=human)"
 assert_contains "$human_out" "rust: true" "human format rust"
-assert_contains "$human_out" "crates: -p nhs -p nhs-ods -p nhs-epd" "human format crates"
+assert_contains "$human_out" "crates: -p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "human format crates"
 
 echo "2. Testing bin/ci-local --list..."
 
@@ -187,6 +193,25 @@ if [ -e "$tmp/cargo-called.marker" ]; then
 fi
 pass_count=$((pass_count + 1))
 
+# A failing gate must fail the run even when a later command in it succeeds.
+printf '\n[missing](nope.md)\n' >>"$docs_repo/README.md"
+set +e
+PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed >/dev/null 2>&1
+broken_rc=$?
+set -e
+assert_eq "$broken_rc" "1" "broken markdown link fails docs-check"
+git -C "$docs_repo" checkout -q README.md
+
+# Non-ASCII paths classify like any other path (git quotes them by default).
+mkdir -p "$docs_repo/locales/zh-cn"
+printf "text\n" >"$docs_repo/locales/zh-cn/药品.md"
+unicode_out="$(cd "$docs_repo" && sh bin/ci-changes --format=human)"
+assert_contains "$unicode_out" "rust: false" "non-ASCII locale path stays docs+site"
+git -C "$docs_repo" add locales
+git -C "$docs_repo" commit -q -m "unicode"
+unicode_out="$(cd "$docs_repo" && sh bin/ci-changes --base HEAD~1 --format=human)"
+assert_contains "$unicode_out" "rust: false" "non-ASCII committed path stays docs+site"
+
 echo "4. Testing isolated 4-mirror .githooks/pre-push stamp deduplication..."
 
 work="$tmp/work"
@@ -242,13 +267,13 @@ git -C "$work" add nhs-ods/src/lib.rs
 git -C "$work" commit -q -m "c1"
 
 dry_c1="$(printf '%s %s %s %s\n' "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" "refs/heads/main" "$(git -C "$work" rev-parse HEAD~1)" | (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
-assert_contains "$dry_c1" "crates='-p nhs -p nhs-ods -p nhs-epd'" "dry-run sees nhs-ods fan-out"
+assert_contains "$dry_c1" "crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd'" "dry-run sees nhs-ods fan-out"
 
 : >"$runner_log"
 (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" git push -q origin main)
 run_count="$(wc -l <"$runner_log" | tr -d ' ')"
 assert_eq "$run_count" "1" "4-mirror push invokes runner exactly once"
-assert_contains "$(cat "$runner_log")" "mode=--smoke rust=true crates='-p nhs -p nhs-ods -p nhs-epd' docs=true" "mirror 1 runs expected scope"
+assert_contains "$(cat "$runner_log")" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd' docs=true" "mirror 1 runs expected scope"
 
 stamp_path="$(git -C "$work" rev-parse --git-dir)/ci-local-pre-push.stamp"
 if [ ! -f "$work/$stamp_path" ] && [ ! -f "$stamp_path" ]; then

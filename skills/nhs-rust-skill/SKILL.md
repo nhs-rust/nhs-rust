@@ -13,6 +13,7 @@ Pick the crate by the question:
 | What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)`, then `.index().resolve_concept(id)` |
 | How do I download the latest dm+d? | `nhs-trud` | `Client::new(key).latest_release(24)`, then `download_and_unzip(&release, dir)` |
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
+| I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
 
 ## Typical pipeline
 

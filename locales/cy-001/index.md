@@ -53,6 +53,15 @@ Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgr
 
 Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`).
 
+### nhs-cli a nhs-fake: data ar gyfer profi
+
+Ni ddylai profion ac arddangosiadau fod angen data go iawn y GIG. Mae `nhs-fake` yn creu allforion ODS, rhesi rhagnodi a rhifau GIG ffug, ac mae’r un hedyn yn rhoi’r un data bob tro. Mae `nhs-cli` yn ei gynnig fel y gorchymyn `nhs fake`:
+
+```sh
+cargo install --path nhs-cli
+nhs fake epraccur -n 100 -o epraccur.csv
+```
+
 ## Data
 
 Cod yn unig sydd yn y crates hyn. Lawrlwythwch y data gan ei gyhoeddwyr:

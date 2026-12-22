@@ -68,9 +68,17 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# Print non-ASCII paths verbatim; by default git quotes and escapes them, which
+# would send translated locale files to the catch-all.
+git_paths() {
+    git -c core.quotepath=off "$@"
+}
+
 rust=false
 all_crates=false
 pkg_nhs=false
+pkg_nhs_cli=false
+pkg_nhs_fake=false
 pkg_nhs_ods=false
 pkg_nhs_dmd=false
 pkg_nhs_epd=false
@@ -133,11 +141,13 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-ods` is depended on by `nhs` and `nhs-epd`.
+        # `nhs-ods` is depended on by `nhs`, `nhs-cli`, `nhs-epd`, and `nhs-fake`.
         nhs-ods/*)
             rust=true
             pkg_nhs_ods=true
             pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
             pkg_nhs=true
             ;;
 
@@ -149,10 +159,25 @@ classify_path() {
             pkg_nhs_trud=true
             ;;
 
-        # `nhs-epd` has no workspace dependents.
+        # `nhs-epd` is dev-depended on by `nhs-fake` and `nhs-cli`.
         nhs-epd/*)
             rust=true
             pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
+            ;;
+
+        # `nhs-fake` is depended on by `nhs-cli`.
+        nhs-fake/*)
+            rust=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
+            ;;
+
+        # `nhs-cli` has no workspace dependents.
+        nhs-cli/*)
+            rust=true
+            pkg_nhs_cli=true
             ;;
 
         # `nhs-trud` has no workspace dependents.
@@ -191,24 +216,24 @@ else
         fi
         case "$base_ref" in
             *..*)
-                git diff --name-only "$base_ref" >"$tmp_paths"
+                git_paths diff --name-only "$base_ref" >"$tmp_paths"
                 ;;
             *)
                 {
-                    git diff --name-only "$base_ref" HEAD
-                    git diff --name-only HEAD
-                    git diff --cached --name-only
-                    git ls-files --others --exclude-standard
+                    git_paths diff --name-only "$base_ref" HEAD
+                    git_paths diff --name-only HEAD
+                    git_paths diff --cached --name-only
+                    git_paths ls-files --others --exclude-standard
                 } >"$tmp_paths"
                 ;;
         esac
     else
         {
             if git rev-parse --verify HEAD >/dev/null 2>&1; then
-                git diff --name-only HEAD
+                git_paths diff --name-only HEAD
             fi
-            git diff --cached --name-only
-            git ls-files --others --exclude-standard
+            git_paths diff --cached --name-only
+            git_paths ls-files --others --exclude-standard
         } >"$tmp_paths"
     fi
 
@@ -223,6 +248,8 @@ crates=""
 if [ "$rust" = "true" ]; then
     if [ "$all_crates" = "true" ] || {
         [ "$pkg_nhs" = "true" ] &&
+        [ "$pkg_nhs_cli" = "true" ] &&
+        [ "$pkg_nhs_fake" = "true" ] &&
         [ "$pkg_nhs_ods" = "true" ] &&
         [ "$pkg_nhs_dmd" = "true" ] &&
         [ "$pkg_nhs_epd" = "true" ] &&
@@ -232,6 +259,8 @@ if [ "$rust" = "true" ]; then
     else
         for pair in \
             "nhs:$pkg_nhs" \
+            "nhs-cli:$pkg_nhs_cli" \
+            "nhs-fake:$pkg_nhs_fake" \
             "nhs-ods:$pkg_nhs_ods" \
             "nhs-dmd:$pkg_nhs_dmd" \
             "nhs-epd:$pkg_nhs_epd" \

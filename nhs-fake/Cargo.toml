@@ -1,0 +1,26 @@
+[package]
+name = "nhs-fake"
+version = "0.0.1"
+description = "Deterministic fake NHS data for tests and demos: ODS CSV exports, English Prescribing Dataset rows, and NHS numbers."
+readme = "README.md"
+documentation = "https://docs.rs/nhs-fake"
+keywords = ["nhs", "fake", "testing", "healthcare", "uk"]
+categories = ["development-tools::testing"]
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+# One integration test binary: tests/main.rs declares the modules.
+autotests = false
+
+[dependencies]
+nhs-ods = { version = "0.0.5", path = "../nhs-ods" }
+
+[dev-dependencies]
+nhs-epd = { version = "0.0.5", path = "../nhs-epd" }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"

@@ -415,8 +415,13 @@ overall_exit=0
 for gate in $gates; do
     log="$logs/$gate.log"
     t0="$(now_secs)"
+    # A subshell with its own `set -e`, so a gate with several commands fails
+    # on the first failing one instead of reporting only the last status.
     set +e
-    run_gate_cmd "$gate" >"$log" 2>&1
+    (
+        set -e
+        run_gate_cmd "$gate"
+    ) >"$log" 2>&1
     rc=$?
     set -e
     t1="$(now_secs)"

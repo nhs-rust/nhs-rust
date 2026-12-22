@@ -72,7 +72,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'What Rust crates are in the nhs-rust workspace?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'The workspace contains five crates: nhs (umbrella crate re-exporting nhs-ods as nhs::ods), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), and nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals).'
+							text: 'The workspace contains seven crates: nhs (umbrella crate re-exporting nhs-ods as nhs::ods), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), and nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command, including nhs fake).'
 						}
 					},
 					{

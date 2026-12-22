@@ -12,7 +12,7 @@
 //! | 10 | Postcode |
 //! | 11 | Open date (`YYYYMMDD`) |
 //! | 12 | Close date (`YYYYMMDD`) |
-//! | 13 | Status code (`epraccur`: A, C, D, P) |
+//! | 13 | Status (`epraccur`: `ACTIVE`, `INACTIVE`, `DORMANT`, `PROPOSED`; legacy A, C, D, P) |
 //! | 14 | Organisation sub-type code (`epraccur`) |
 //! | 15 | Commissioner (`epraccur`) |
 //! | 16 | Join provider/purchaser date (`epraccur`) |
@@ -23,7 +23,7 @@
 //! | 23 | Null |
 //! | 24 | Provider/purchaser (`epraccur`) |
 //! | 25 | Null |
-//! | 26 | Prescribing setting (`epraccur`) |
+//! | 26 | Prescribing setting (`epraccur`: role ids such as `RO76`; legacy digit) |
 //! | 27 | Null |
 //!
 //! Only columns 1, 2, 11, and 12 are required; rows may have fewer than 27
@@ -57,6 +57,10 @@ pub fn read_sub_icb_locations<R: Read>(reader: R) -> Result<Vec<Organisation>, E
 }
 
 /// Read an NHS England region export (`eauth.csv`).
+///
+/// The file also lists government office regions (with one-letter codes), Welsh
+/// bodies, and former IT programmes. Rows are kept only if the name contains
+/// `REGION` but not `GOVERNMENT OFFICE`; the rest are skipped.
 pub fn read_nhs_england_regions<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::NhsEnglandRegion)
 }
@@ -76,6 +80,9 @@ pub fn read_standard<R: Read>(
         let record = record?;
         let line = record.position().map_or(0, |p| p.line());
         if record.iter().all(str::is_empty) {
+            continue;
+        }
+        if kind == OrganisationKind::NhsEnglandRegion && !is_region(record.get(1).unwrap_or("")) {
             continue;
         }
         if record.len() < MIN_COLUMNS {
@@ -112,10 +119,62 @@ pub fn read_standard<R: Read>(
                 None
             },
             telephone: col(18).to_owned(),
-            prescribing_setting: if is_gp { col(26).parse().ok() } else { None },
+            prescribing_setting: if is_gp {
+                prescribing_setting(col(26))
+            } else {
+                None
+            },
         });
     }
     Ok(out)
+}
+
+fn is_region(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    name.contains("REGION") && !name.contains("GOVERNMENT OFFICE")
+}
+
+/// The prescribing setting number. Legacy files give it directly. Current
+/// exports give pipe-separated ODS role ids, mapped here using the table in
+/// the ODS Reference Data Catalogue (GP practices, column 26). Roles without a
+/// legacy number, such as `RO268` (medicine supplier), are ignored.
+fn prescribing_setting(value: &str) -> Option<u8> {
+    if let Ok(number) = value.parse() {
+        return Some(number);
+    }
+    let has = |role: &str| value.split('|').any(|r| r == role);
+    // Legacy setting 3 (walk-in centre and out of hours) is now two roles.
+    if has("RO87") && has("RO80") {
+        return Some(3);
+    }
+    value.split('|').find_map(|role| {
+        Some(match role {
+            "RO72" => 0,
+            "RO87" => 1,
+            "RO80" => 2,
+            "RO76" => 4,
+            "RO255" => 8,
+            "RO247" => 9,
+            "RO250" => 10,
+            "RO252" => 11,
+            "RO259" => 12,
+            "RO249" => 13,
+            "RO246" => 14,
+            "RO245" => 15,
+            "RO260" => 16,
+            "RO257" => 17,
+            "RO256" => 18,
+            "RO251" => 19,
+            "RO248" => 20,
+            "RO254" => 21,
+            "RO258" => 22,
+            "RO253" => 24,
+            "RO82" => 25,
+            "RO321" => 26,
+            "RO323" => 27,
+            _ => return None,
+        })
+    })
 }
 
 fn parse_date(s: &str, line: u64, column: &'static str) -> Result<Option<Date>, Error> {

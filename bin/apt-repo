@@ -1,0 +1,51 @@
+#!/bin/sh
+# Build a signed apt repository from the packages that bin/build-deb wrote.
+#
+# Usage: bin/apt-repo KEY_ID [OUTPUT_DIR]
+#
+# KEY_ID is a GPG signing key in your keyring. OUTPUT_DIR (default target/apt)
+# is replaced; publish its contents on any static web server. Needs Docker.
+set -eu
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: bin/apt-repo KEY_ID [OUTPUT_DIR]" >&2
+  exit 2
+fi
+key=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
+out=${2:-$root/target/apt}
+
+ls "$root"/target/deb/*.deb >/dev/null 2>&1 || { echo "apt-repo: run bin/build-deb first" >&2; exit 1; }
+# Only replace a directory that this script made, or an empty or new one.
+if [ -n "$(ls -A "$out" 2>/dev/null)" ] && [ ! -f "$out/nhs.asc" ]; then
+  echo "apt-repo: refusing to replace $out: it is not an apt repository" >&2
+  exit 1
+fi
+rm -rf "$out/pool" "$out/dists"
+mkdir -p "$out/pool/main"
+cp "$root"/target/deb/*.deb "$out/pool/main/"
+out=$(cd "$out" && pwd)
+
+docker run --rm --volume "$out:/repo" --workdir /repo debian:stable-slim sh -euc '
+  apt-get update -qq
+  apt-get install -qq -y apt-utils >/dev/null
+  for arch in amd64 arm64; do
+    dir=dists/stable/main/binary-$arch
+    mkdir -p "$dir"
+    apt-ftparchive --arch "$arch" packages pool > "$dir/Packages"
+    gzip -9nk "$dir/Packages"
+  done
+  apt-ftparchive \
+    -o APT::FTPArchive::Release::Origin=nhs-rust \
+    -o APT::FTPArchive::Release::Suite=stable \
+    -o APT::FTPArchive::Release::Codename=stable \
+    -o APT::FTPArchive::Release::Components=main \
+    -o "APT::FTPArchive::Release::Architectures=amd64 arm64" \
+    release dists/stable > /tmp/Release
+  cp /tmp/Release dists/stable/Release
+'
+
+gpg --batch --yes --local-user "$key" --clearsign --output "$out/dists/stable/InRelease" "$out/dists/stable/Release"
+gpg --batch --yes --local-user "$key" --armor --detach-sign --output "$out/dists/stable/Release.gpg" "$out/dists/stable/Release"
+gpg --batch --yes --armor --export "$key" > "$out/nhs.asc"
+echo "apt repository written to $out"

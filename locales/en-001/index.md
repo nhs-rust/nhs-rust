@@ -53,6 +53,15 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 `nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
 
+### nhs-cli and nhs-fake: data to test with
+
+Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as the `nhs fake` command:
+
+```sh
+cargo install --path nhs-cli
+nhs fake epraccur -n 100 -o epraccur.csv
+```
+
 ## Data
 
 These crates contain code only. Download the data from its publishers:

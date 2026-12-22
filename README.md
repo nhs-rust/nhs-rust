@@ -33,6 +33,8 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
+| [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data. |
+| [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, prescribing rows, and NHS numbers. |
 
 ### nhs
 
@@ -62,6 +64,15 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 `nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
 
+### nhs-cli and nhs-fake: data to test with
+
+Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as a command:
+
+```sh
+cargo install --path nhs-cli
+nhs fake epraccur -n 100 -o epraccur.csv
+```
+
 ## Data
 
 This repository contains code only. Download the data from its publishers:
@@ -72,6 +83,8 @@ This repository contains code only. Download the data from its publishers:
 
 ## Repository layout
 
+- `nhs-cli/`: the `nhs` command
+- `nhs-fake/`: the fake data generator
 - `nhs-dmd/`: the dm+d crate, with its research notes in `nhs-dmd/docs/research.md`
 - `nhs-epd/`: the English Prescribing Dataset reader
 - `nhs-ods/`: the ODS lookup

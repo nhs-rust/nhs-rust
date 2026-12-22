@@ -36,7 +36,7 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
         base="$remote_sha"
     fi
     if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
-        diff_out="$(git diff --name-only "$base" "$local_sha")"
+        diff_out="$(git -c core.quotepath=off diff --name-only "$base" "$local_sha")"
         if [ -n "$diff_out" ]; then
             changed_files="${changed_files:+$changed_files
 }$diff_out"
@@ -162,7 +162,7 @@ done
 
 expand_crates() {
     if [ "$1" = "all" ]; then
-        printf '%s' "nhs nhs-ods nhs-dmd nhs-epd nhs-trud"
+        printf '%s' "nhs nhs-cli nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud"
     else
         for tok in $1; do
             case "$tok" in
@@ -177,7 +177,7 @@ collapse_crates() {
     list="$1"
     has_all=1
     out=""
-    for pkg in nhs nhs-ods nhs-dmd nhs-epd nhs-trud; do
+    for pkg in nhs nhs-cli nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud; do
         case " $list " in
             *" $pkg "*) out="${out:+$out }-p $pkg" ;;
             *) has_all=0 ;;
@@ -278,7 +278,13 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 
 echo "pre-push: running bin/ci-local --$runner_mode (rust=$run_rust crates='${run_crates}' docs=$run_docs site=$run_site scripts=$run_scripts ci=$run_ci)" >&2
-runner="${CI_PRE_PUSH_RUNNER:-$root/bin/ci-local}"
+# CI_PRE_PUSH_RUNNER is a shell command; the default path is run directly so a
+# checkout path containing spaces still works.
+if [ -n "${CI_PRE_PUSH_RUNNER:-}" ]; then
+    set -- sh -c "$CI_PRE_PUSH_RUNNER \"--$runner_mode\""
+else
+    set -- "$root/bin/ci-local" "--$runner_mode"
+fi
 if ! CI_LOCAL_SCOPE_ACTIVE=1 \
      CI_LOCAL_SCOPE_RUST="$run_rust" \
      CI_LOCAL_SCOPE_CRATES="$run_crates" \
@@ -286,7 +292,7 @@ if ! CI_LOCAL_SCOPE_ACTIVE=1 \
      CI_LOCAL_SCOPE_SITE="$run_site" \
      CI_LOCAL_SCOPE_SCRIPTS="$run_scripts" \
      CI_LOCAL_SCOPE_CI="$run_ci" \
-     sh -c "$runner \"--$runner_mode\""; then
+     "$@"; then
     rm -f "$stamp"
     echo "pre-push: check failed (logs in target/ci-local/). Fix it, or skip once with git push --no-verify." >&2
     exit 1

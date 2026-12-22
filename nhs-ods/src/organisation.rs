@@ -47,16 +47,19 @@ impl std::fmt::Display for OrganisationKind {
     }
 }
 
-/// A GP practice's status code (`epraccur` column 13).
+/// A GP practice's status (`epraccur` column 13).
+///
+/// Legacy files used one letter; the current ODS Data Search and Export
+/// reports give the name in full. Both are accepted.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Status {
-    /// `A`: active.
+    /// `A` or `ACTIVE`.
     Active,
-    /// `C`: closed.
+    /// `C` or `INACTIVE`.
     Closed,
-    /// `D`: dormant.
+    /// `D` or `DORMANT`.
     Dormant,
-    /// `P`: proposed.
+    /// `P` or `PROPOSED`.
     Proposed,
     /// Any other code.
     Other(String),
@@ -67,10 +70,10 @@ impl Status {
     pub fn from_code(code: &str) -> Option<Self> {
         Some(match code {
             "" => return None,
-            "A" => Self::Active,
-            "C" => Self::Closed,
-            "D" => Self::Dormant,
-            "P" => Self::Proposed,
+            "A" | "ACTIVE" => Self::Active,
+            "C" | "INACTIVE" => Self::Closed,
+            "D" | "DORMANT" => Self::Dormant,
+            "P" | "PROPOSED" => Self::Proposed,
             other => Self::Other(other.to_owned()),
         })
     }
@@ -102,6 +105,7 @@ pub struct Organisation {
     /// Contact telephone number (column 18).
     pub telephone: String,
     /// Prescribing setting (column 26, GP practices only); 4 is a GP practice.
+    /// Role ids in current exports are mapped to these legacy numbers.
     pub prescribing_setting: Option<u8>,
 }
 

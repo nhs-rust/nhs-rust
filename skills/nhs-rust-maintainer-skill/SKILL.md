@@ -30,7 +30,7 @@ make test-coverage
 ## Release
 
 1. Bump versions in each changed crate's `Cargo.toml` and in the path-dependency `version` fields that point at it.
-2. Publish in dependency order: `nhs-ods`, `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs` (`cargo publish -p <crate>`).
+2. Publish in dependency order: `nhs-ods`, `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs`, `nhs-fake`, `nhs-cli` (`cargo publish -p <crate>`).
 3. Tag each release (`<crate>-v<version>`) and push tags.
 4. If a publish login is missing or fails, stop and report; do not work around it.
 

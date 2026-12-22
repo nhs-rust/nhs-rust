@@ -9,12 +9,14 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | Crate | Path | What it does |
 |---|---|---|
 | `nhs` | `src/` | Umbrella crate; re-exports `nhs-ods` as `nhs::ods`. |
+| `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`). |
+| `nhs-fake` | `nhs-fake/` | Deterministic fake ODS exports, EPD rows, and NHS numbers. |
 | `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`) and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
 | `nhs-dmd` | `nhs-dmd/` | dm+d weekly XML release parser (`Release::from_dir`) and zero-copy `Index` (`Release::index`). |
 | `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256, optional PGP verification, and unzip archives. |
 | `nhs-epd` | `nhs-epd/` | Streaming English Prescribing Dataset CSV reader with exact decimals, `Date` month bounds, and Serde support. |
 
-Dependency order (for publishing): `nhs-ods`, then `nhs-epd`, `nhs-dmd`, `nhs-trud`, then `nhs`.
+Dependency order (for publishing): `nhs-ods`, then `nhs-epd`, `nhs-dmd`, `nhs-trud`, `nhs`, `nhs-fake`, then `nhs-cli`.
 
 ## Toolchain
 
@@ -31,6 +33,9 @@ bin/ci-local --changed                   # scope checks to changed files (skips 
 bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc + nhs-trud --no-default-features
 bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), and bench compile
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
+bin/brew-formula VERSION                 # print the Homebrew formula for an nhs-cli release tag
+bin/build-deb                            # build target/deb/nhs_*.deb (amd64, arm64; Docker)
+bin/apt-repo KEY_ID                      # sign those into an apt repository in target/apt
 bin/install-hooks                        # install .githooks/pre-push (4-mirror stamp deduplication)
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings

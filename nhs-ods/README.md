@@ -16,7 +16,7 @@ All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD`
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 
-Download them from the ODS CSV downloads page on NHS England Digital (https://digital.nhs.uk/services/organisation-data-service/export-data-files/csv-downloads) and unzip them.
+Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips.
 
 ## Usage
 
@@ -37,7 +37,7 @@ let as_of = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status code `C`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind` and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
+`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status `C` or `INACTIVE`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind` and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
 
 ## Example
 
@@ -51,7 +51,7 @@ This crate contains no ODS data. NHS England Digital publishes the ODS CSV expor
 
 ## Column layout
 
-See the `reader` module docs. The layout was checked against two independent parsers of `epraccur.csv`: OpenPrescribing's importer, and the GSS-Cogs CSVW metadata. The NHS England Digital documentation page could not be fetched by automated tools, so confirm the layout against it, and against a real download, before relying on the GP-only columns.
+See the `reader` module docs. All five exports were read successfully from the [ODS Data Search and Export](https://www.odsdatasearchandexport.nhs.uk/) reports downloaded on 2026-12-21, and the GP-only columns follow its [reference data catalogue](https://www.odsdatasearchandexport.nhs.uk/referenceDataCatalogue/565791179.html). Those reports give the status as `ACTIVE`, `INACTIVE`, `DORMANT`, or `PROPOSED`, and the prescribing setting as role ids such as `RO76` (GP practice); the legacy single characters are still accepted.
 
 ## Tests
 

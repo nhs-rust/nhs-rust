@@ -1,0 +1,53 @@
+#!/bin/sh
+# Print the Homebrew formula that installs the `nhs` command (crate nhs-cli).
+#
+# Usage: bin/brew-formula VERSION [TARBALL]
+#
+# VERSION is the nhs-cli version. The source is the GitHub archive of the tag
+# nhs-cli-vVERSION, which must already be pushed. Give a local TARBALL to test
+# the formula before tagging.
+#
+# The formula belongs in the tap repository nhs-rust/homebrew-tap, as
+# Formula/nhs.rb, so that users can run: brew install nhs-rust/tap/nhs
+set -eu
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: bin/brew-formula VERSION [TARBALL]" >&2
+  exit 2
+fi
+version=$1
+
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+
+if [ $# -eq 2 ]; then
+  cp "$2" "$tmp"
+  url="file://$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+else
+  url="https://github.com/nhs-rust/nhs-rust/archive/refs/tags/nhs-cli-v$version.tar.gz"
+  curl --fail --silent --show-error --location --output "$tmp" "$url"
+fi
+sha256=$(shasum -a 256 "$tmp" | cut -d ' ' -f 1)
+
+cat <<EOF
+class Nhs < Formula
+  desc "Command-line interface for NHS England data"
+  homepage "https://nhs-rust.github.io/"
+  url "$url"
+  version "$version"
+  sha256 "$sha256"
+  license any_of: ["MIT", "Apache-2.0", "GPL-2.0-only", "GPL-3.0-only", "BSD-3-Clause"]
+  head "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
+
+  depends_on "rust" => :build
+
+  def install
+    system "cargo", "install", *std_cargo_args(path: "nhs-cli")
+  end
+
+  test do
+    assert_match "EXAMPLE", shell_output("#{bin}/nhs fake")
+    assert_match(/^999\\d{7}\$/, shell_output("#{bin}/nhs fake nhs-number -n 1"))
+  end
+end
+EOF

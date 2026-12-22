@@ -34,7 +34,7 @@ match ods.lookup("A81001") {
 let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status code `C`. `lookup_on(code, date)` treats open and close dates as inclusive. A string that is not a valid ODS code is `Unknown`. ODS exports are published by NHS England Digital under the Open Government Licence v3.0.
+`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status code `C` or `INACTIVE`. `lookup_on(code, date)` treats open and close dates as inclusive. A string that is not a valid ODS code is `Unknown`. ODS exports are published by NHS England Digital under the Open Government Licence v3.0.
 
 ## Tests
 

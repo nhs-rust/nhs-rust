@@ -62,13 +62,15 @@ Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in 
 | `.github/*` | `true` | `all` | `ci=true`, `scripts=true` | CI workflow changes require full verification |
 | `README.md`, `AGENTS.md`, `tasks.md`, `llms.txt`, `llms.json`, `spec/*`, `skills/*`, `nhs-*/README.md`, `*.md` | `false` | — | `docs=true` | Documentation-only changes skip Cargo completely |
 | `src/*` (`nhs`) | `true` | `-p nhs` | — | Umbrella crate has no workspace dependents |
-| `nhs-ods/*` | `true` | `-p nhs -p nhs-ods -p nhs-epd` | — | `nhs` and `nhs-epd` depend on `nhs-ods` |
+| `nhs-ods/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs`, `nhs-cli`, `nhs-fake`, and `nhs-epd` depend on `nhs-ods` |
 | `nhs-dmd/*` | `true` | `-p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs-epd` and `nhs-trud` dev-depend on `nhs-dmd` (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
-| `nhs-epd/*` | `true` | `-p nhs-epd` | — | No workspace dependents |
+| `nhs-epd/*` | `true` | `-p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs-fake` and `nhs-cli` dev-depend on `nhs-epd` |
+| `nhs-fake/*` | `true` | `-p nhs-cli -p nhs-fake` | — | `nhs-cli` depends on `nhs-fake` |
+| `nhs-cli/*` | `true` | `-p nhs-cli` | — | No workspace dependents |
 | `nhs-trud/*` | `true` | `-p nhs-trud` | — | No workspace dependents |
 | Any unclassified path | `true` | `all` | `docs=true`, `site=true`, `scripts=true`, `ci=true` | Conservative catch-all |
 
-When all five crates are selected, `crates` collapses to `all`.
+When all seven crates are selected, `crates` collapses to `all`.
 
 ---
 
