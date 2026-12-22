@@ -34,7 +34,7 @@ bin/ci-local --changed                   # scope checks to changed files (skips 
 bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc + nhs-trud --no-default-features
 bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), and bench compile
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
-bin/brew-formula VERSION                 # print the Homebrew formula for an nhs-cli release tag
+bin/brew-formula VERSION                 # print the Homebrew formula for a release built by release.yml
 bin/build-deb                            # build target/deb/nhs_*.deb (amd64, arm64; Docker)
 bin/apt-repo KEY_ID                      # sign those into an apt repository in target/apt
 bin/install-hooks                        # install .githooks/pre-push (4-mirror stamp deduplication)

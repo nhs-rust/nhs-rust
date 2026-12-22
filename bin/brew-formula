@@ -1,47 +1,85 @@
 #!/bin/sh
-# Print the Homebrew formula that installs the `nhs` command (crate nhs-cli).
+# Print the Homebrew formula that installs the `nhs` command (crate nhs-cli)
+# from the prebuilt binaries of a GitHub release.
 #
-# Usage: bin/brew-formula VERSION [TARBALL]
+# Usage: bin/brew-formula VERSION [DIR]
 #
-# VERSION is the nhs-cli version. The source is the GitHub archive of the tag
-# nhs-cli-vVERSION, which must already be pushed. Give a local TARBALL to test
-# the formula before tagging.
+# VERSION is the nhs-cli version. Its release, tagged nhs-cli-vVERSION, must
+# have been built by .github/workflows/release.yml. Give a DIR that holds the
+# release archives to test the formula without downloading them.
 #
 # The formula belongs in the tap repository nhs-rust/homebrew-tap, as
 # Formula/nhs.rb, so that users can run: brew install nhs-rust/tap/nhs
 set -eu
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
-  echo "usage: bin/brew-formula VERSION [TARBALL]" >&2
+  echo "usage: bin/brew-formula VERSION [DIR]" >&2
   exit 2
 fi
 version=$1
+release="https://github.com/nhs-rust/nhs-rust/releases/download/nhs-cli-v$version"
 
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
-
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 if [ $# -eq 2 ]; then
-  cp "$2" "$tmp"
-  url="file://$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+  dir=$(cd "$2" && pwd)
+  base="file://$dir"
 else
-  url="https://github.com/nhs-rust/nhs-rust/archive/refs/tags/nhs-cli-v$version.tar.gz"
-  curl --fail --silent --show-error --location --output "$tmp" "$url"
+  dir=$tmp
+  base=$release
 fi
-sha256=$(shasum -a 256 "$tmp" | cut -d ' ' -f 1)
+
+# Print the url and sha256 lines for one target.
+source_lines() {
+  file="nhs-$version-$1.tar.gz"
+  [ "$dir" != "$tmp" ] ||
+    curl --fail --silent --show-error --location --output "$dir/$file" "$base/$file"
+  sha256=$(shasum -a 256 "$dir/$file" | cut -d ' ' -f 1)
+  printf '      url "%s/%s"\n      sha256 "%s"' "$base" "$file" "$sha256"
+}
+
+# Assigned one at a time so that a failed download stops the script.
+mac_arm=$(source_lines aarch64-apple-darwin)
+mac_intel=$(source_lines x86_64-apple-darwin)
+linux_arm=$(source_lines aarch64-unknown-linux-musl)
+linux_intel=$(source_lines x86_64-unknown-linux-musl)
 
 cat <<EOF
 class Nhs < Formula
   desc "Command-line interface for NHS England data"
   homepage "https://nhs-rust.github.io/"
-  url "$url"
-  sha256 "$sha256"
+  version "$version"
   license any_of: ["MIT", "Apache-2.0", "GPL-2.0-only", "GPL-3.0-only", "BSD-3-Clause"]
-  head "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
 
-  depends_on "rust" => :build
+  on_macos do
+    on_arm do
+$mac_arm
+    end
+    on_intel do
+$mac_intel
+    end
+  end
+
+  on_linux do
+    on_arm do
+$linux_arm
+    end
+    on_intel do
+$linux_intel
+    end
+  end
+
+  head do
+    url "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
+    depends_on "rust" => :build
+  end
 
   def install
-    system "cargo", "install", *std_cargo_args(path: "nhs-cli")
+    if build.head?
+      system "cargo", "install", *std_cargo_args(path: "nhs-cli")
+    else
+      bin.install "nhs"
+    end
   end
 
   test do
