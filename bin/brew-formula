@@ -48,8 +48,12 @@ cat <<EOF
 class Nhs < Formula
   desc "Command-line interface for NHS England data"
   homepage "https://nhs-rust.github.io/"
-  version "$version"
   license any_of: ["MIT", "Apache-2.0", "GPL-2.0-only", "GPL-3.0-only", "BSD-3-Clause"]
+
+  head do
+    url "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
+    depends_on "rust" => :build
+  end
 
   on_macos do
     on_arm do
@@ -67,11 +71,6 @@ $linux_arm
     on_intel do
 $linux_intel
     end
-  end
-
-  head do
-    url "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
-    depends_on "rust" => :build
   end
 
   def install
