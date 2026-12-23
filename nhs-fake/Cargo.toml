@@ -1,7 +1,7 @@
 [package]
 name = "nhs-fake"
 version = "0.1.0"
-description = "Deterministic fake NHS data for tests and demos: ODS CSV exports, English Prescribing Dataset rows, and NHS numbers."
+description = "Deterministic fake NHS data for tests and demos: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-fake"
 keywords = ["nhs", "fake", "testing", "healthcare", "uk"]
@@ -20,7 +20,9 @@ nhs-core = { version = "0.1.0", path = "../nhs-core" }
 nhs-ods = { version = "0.1.0", path = "../nhs-ods" }
 
 [dev-dependencies]
+nhs-dmd = { version = "0.1.0", path = "../nhs-dmd" }
 nhs-epd = { version = "0.1.0", path = "../nhs-epd" }
+tempfile = "3"
 
 [[test]]
 name = "main"

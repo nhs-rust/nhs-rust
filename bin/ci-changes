@@ -170,11 +170,13 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-dmd` is depended on by `nhs`, and dev-depended on by `nhs-epd` and `nhs-trud`.
+        # `nhs-dmd` is depended on by `nhs`, and dev-depended on by `nhs-epd`, `nhs-trud`, `nhs-fake`, and `nhs-cli`.
         nhs-dmd/*)
             rust=true
             pkg_nhs_dmd=true
             pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
             pkg_nhs_trud=true
             pkg_nhs=true
             ;;

@@ -83,9 +83,9 @@ assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs
 eval_changes "nhs-ods/src/lib.rs"
 assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
 
-# nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud
+# nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud + nhs-fake + nhs-cli
 eval_changes "nhs-dmd/src/release.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to its dev-dependents"
 
 # nhs-epd -> nhs-epd and its dev-dependents
 eval_changes "nhs-epd/src/row.rs"
@@ -335,7 +335,7 @@ assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "lagging mirror runs initial
 line1="$(sed -n '1p' "$runner_log")"
 line2="$(sed -n '2p' "$runner_log")"
 assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
-assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
+assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
 
 # Test E: Untracked file modification invalidates stamp, and CI_PRE_PUSH_NO_CACHE=1 bypasses stamp
 c3_sha="$(git -C "$work" rev-parse HEAD)"

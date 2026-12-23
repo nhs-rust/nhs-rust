@@ -26,6 +26,9 @@ fn all_writes_readable_files_and_will_not_overwrite() {
     let numbers = std::fs::read_to_string(dir.path().join("nhs-numbers.txt")).unwrap();
     assert_eq!(numbers.lines().count(), 20);
 
+    let release = nhs_dmd::Release::from_dir(dir.path().join("dmd")).unwrap();
+    assert_eq!(release.vmp.vmps.items.len(), 20);
+
     let again = nhs(&["fake", "all", "--output", path]);
     assert!(!again.status.success());
     assert!(String::from_utf8_lossy(&again.stderr).contains("--force"));
@@ -42,6 +45,7 @@ fn bad_arguments_fail() {
         &["fake", "epd", "--month", "2026-13"][..],
         &["fake", "epd", "--practices", "0"],
         &["fake", "all"],
+        &["fake", "dmd"],
         &["fake", "patients"],
     ] {
         assert!(!nhs(args).status.success(), "{args:?}");
@@ -248,4 +252,32 @@ fn ods_errors_name_the_problem() {
     );
     std::fs::write(dir.path().join("etr.csv"), "RZZ01,SHORT ROW\n").unwrap();
     fails(&["ods", "--dir", path, "RZZ01"], 1, "etr.csv: line 1");
+}
+
+#[test]
+fn dmd_writes_a_release_and_will_not_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    let out_dir = dir.path().join("release");
+    let path = out_dir.to_str().unwrap();
+    let out = nhs(&["fake", "dmd", "-n", "1000000", "-o", path]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(!out_dir.exists());
+
+    let out = nhs(&["fake", "dmd", "-n", "3", "-o", path]);
+    assert!(out.status.success(), "{out:?}");
+    let release = nhs_dmd::Release::from_dir(&out_dir).unwrap();
+    assert_eq!(release.ampp.ampps.items.len(), 12);
+
+    // One file that is already there stops all of them.
+    let vtm = out_dir.join("f_vtm2_3010126.xml");
+    std::fs::remove_file(&vtm).unwrap();
+    let out = nhs(&["fake", "dmd", "-n", "4", "-o", path]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("--force"));
+    assert!(!vtm.exists());
+    assert!(
+        nhs(&["fake", "dmd", "--force", "-o", path])
+            .status
+            .success()
+    );
 }

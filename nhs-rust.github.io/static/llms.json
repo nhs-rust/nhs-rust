@@ -91,11 +91,12 @@
     {
       "name": "nhs-fake",
       "path": "nhs-fake",
-      "summary": "Deterministic fake ODS exports, EPD rows, and NHS numbers for tests.",
+      "summary": "Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers for tests.",
       "entry_points": [
         "Fake::new",
         "Fake::write_ods",
         "Fake::write_epd",
+        "Fake::write_dmd",
         "Fake::nhs_numbers"
       ],
       "docs": "https://docs.rs/nhs-fake"

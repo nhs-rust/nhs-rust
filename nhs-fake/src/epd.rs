@@ -9,15 +9,46 @@ const HEADER: &str = "YEAR_MONTH,PRACTICE_NAME,PRACTICE_CODE,ADDRESS_1,ADDRESS_4
 BNF_CHEMICAL_SUBSTANCE_CODE,BNF_CHEMICAL_SUBSTANCE,BNF_PRESENTATION_CODE,BNF_PRESENTATION_NAME,\
 QUANTITY,ITEMS,TOTAL_QUANTITY,ADQ_USAGE,NIC,ACTUAL_COST,UNIDENTIFIED,SNOMED_CODE";
 
-/// Invented medicine, price per unit in pence, and placeholder SNOMED code.
-const PRODUCTS: [(&str, &str, u64, u64); 6] = [
-    ("Examplamol", "500mg tablets", 3, 999_000_001),
-    ("Fictiprofen", "200mg tablets", 4, 999_000_002),
-    ("Mockicillin", "250mg capsules", 9, 999_000_003),
-    ("Samplastatin", "20mg tablets", 5, 999_000_004),
-    ("Testopril", "5mg tablets", 6, 999_000_005),
-    ("Placeholdine", "10mg tablets", 12, 999_000_006),
+/// Invented substance, strength in milligrams, unit, and price per unit in pence.
+const PRODUCTS: [(&str, u64, &str, u64); 6] = [
+    ("Examplamol", 500, "tablet", 3),
+    ("Fictiprofen", 200, "tablet", 4),
+    ("Mockicillin", 250, "capsule", 9),
+    ("Samplastatin", 20, "tablet", 5),
+    ("Testopril", 5, "tablet", 6),
+    ("Placeholdine", 10, "tablet", 12),
 ];
+
+/// One invented medicine.
+pub(crate) struct Product {
+    /// Placeholder SNOMED CT code of the VMP.
+    pub(crate) vmp: u64,
+    pub(crate) substance: String,
+    /// Substance, strength, and form, such as `Examplamol 500mg tablets`.
+    pub(crate) name: String,
+    pub(crate) milligrams: u64,
+    pub(crate) unit: &'static str,
+    pub(crate) unit_pence: u64,
+}
+
+/// The first six are in the prescribing rows. Later ones, which only a dm+d
+/// release has, repeat them with a number after the substance.
+pub(crate) fn product(index: usize) -> Product {
+    let (substance, milligrams, unit, unit_pence) = PRODUCTS[index % PRODUCTS.len()];
+    let substance = match index / PRODUCTS.len() {
+        0 => substance.to_owned(),
+        repeat => format!("{substance} {}", repeat + 1),
+    };
+    Product {
+        vmp: 999_000_001 + index as u64,
+        name: format!("{substance} {milligrams}mg {unit}s"),
+        substance,
+        milligrams,
+        unit,
+        unit_pence,
+    }
+}
+
 const QUANTITIES: [u64; 5] = [7, 14, 28, 56, 84];
 
 impl Fake {
@@ -58,19 +89,20 @@ impl Fake {
             let org = self
                 .open_practice(&month_text, start, practices)
                 .expect("one is open, as checked above");
-            let product = rng.below(PRODUCTS.len() as u64) as usize;
-            let (substance, form, unit_pence, snomed) = PRODUCTS[product];
+            let index = rng.below(PRODUCTS.len() as u64) as usize;
+            let product = product(index);
+            let (substance, name, snomed) = (product.substance, product.name, product.vmp);
             let quantity = *rng.pick(&QUANTITIES);
             let items = 1 + rng.below(20);
             let total = quantity * items;
-            let nic = total * unit_pence;
+            let nic = total * product.unit_pence;
             // A flat invented discount.
             let actual = nic * 93 / 100;
-            let chemical = format!("ZZ{:07}", product + 1);
+            let chemical = format!("ZZ{:07}", index + 1);
             writeln!(
                 writer,
                 "{year:04}-{month:02},{},{},{},{},{},{chemical},{substance},\
-                 {chemical}AAAAAA,{substance} {form},{quantity},{items},{total},{total},{},{},N,{snomed}",
+                 {chemical}AAAAAA,{name},{quantity},{items},{total},{total},{},{},N,{snomed}",
                 org.name,
                 org.code,
                 org.address,

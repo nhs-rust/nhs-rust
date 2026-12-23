@@ -54,10 +54,11 @@ nhs fake                                  # 10 fake GP practices as epraccur CSV
 nhs fake etr -n 5                         # 5 fake NHS trusts
 nhs fake epd -n 1000 -o epd.csv           # 1,000 prescribing rows
 nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers
+nhs fake dmd -n 50 -o fake-dmd            # a dm+d release of 50 medicines (0.1.1 or later)
 nhs fake all -n 100 -o fake-data          # every kind, into a directory
 ```
 
-Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `nhs-number`, and `all`. The same `--seed` gives the same data. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. The same `--seed` gives the same data. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
 
 ## nhs ods
 

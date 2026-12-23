@@ -8,8 +8,13 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ### nhs-cli
 
+- Added `nhs fake dmd`, which writes a fake dm+d release. `nhs fake all` writes one too, in `dmd` inside the output directory.
 - Added `nhs ods`, which looks ODS codes up in the published CSV exports and says whether each organisation was open on a date.
 - `nhs` with no arguments still prints its help, but now to standard output and with exit status 0. It was status 2, on standard error.
+
+### nhs-fake
+
+- Added `Fake::write_dmd` and `DmdFile`, for fake dm+d releases that `nhs-dmd` reads. The medicines in the prescribing rows are in them.
 
 ## 0.1.0 (2026-12-23)
 

@@ -1591,6 +1591,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "jiff",
+ "nhs-dmd",
  "nhs-epd",
  "nhs-fake",
  "nhs-ods",
@@ -1643,8 +1644,10 @@ name = "nhs-fake"
 version = "0.1.0"
 dependencies = [
  "nhs-core",
+ "nhs-dmd",
  "nhs-epd",
  "nhs-ods",
+ "tempfile",
 ]
 
 [[package]]

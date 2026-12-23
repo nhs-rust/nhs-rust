@@ -28,6 +28,7 @@ nhs-fake = { version = "0.1.0", path = "../nhs-fake" }
 nhs-ods = { version = "0.1.0", path = "../nhs-ods" }
 
 [dev-dependencies]
+nhs-dmd = { version = "0.1.0", path = "../nhs-dmd" }
 nhs-epd = { version = "0.1.0", path = "../nhs-epd" }
 tempfile = "3"
 

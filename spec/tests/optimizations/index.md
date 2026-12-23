@@ -64,7 +64,7 @@ Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in 
 | `src/*`, `tests/*` (`nhs`) | `true` | `-p nhs` | — | `nhs` has no workspace dependents |
 | `nhs-core/*` | `true` | `-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs-ods`, `nhs-epd`, and `nhs-fake` depend on `nhs-core` |
 | `nhs-ods/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs`, `nhs-cli`, and `nhs-fake` depend on `nhs-ods`; `nhs-epd` dev-depends on it |
-| `nhs-dmd/*` | `true` | `-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs` depends on `nhs-dmd`; `nhs-epd` and `nhs-trud` dev-depend on it (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
+| `nhs-dmd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs` depends on `nhs-dmd`; `nhs-epd`, `nhs-trud`, `nhs-fake`, and `nhs-cli` dev-depend on it (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
 | `nhs-epd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs` depends on `nhs-epd`; `nhs-fake` and `nhs-cli` dev-depend on it |
 | `nhs-fake/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake` | — | `nhs` and `nhs-cli` depend on `nhs-fake` |
 | `nhs-cli/*` | `true` | `-p nhs -p nhs-cli` | — | `nhs` depends on `nhs-cli` |
