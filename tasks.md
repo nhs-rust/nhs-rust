@@ -2,6 +2,19 @@
 
 Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-22.
 
+## Audit of 2026-12-22
+
+Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.md`. The code fixes are written and tested. What is left:
+
+- [ ] S1, S2 nhs-trud: publish 0.0.7, then a GitHub security advisory. Affected: 0.0.4 to 0.0.6.
+- [ ] R6 Raise the `nhs-dmd` `<=0.0.7` limit in `Cargo.toml`, `nhs-epd/Cargo.toml` and `nhs-trud/Cargo.toml` with the next `nhs-dmd` release.
+- [ ] Release every crate that changed. nhs-ods, nhs-epd, nhs-dmd and nhs-core have behaviour changes that need a note: see step 2 of `plan.md`.
+- [ ] R1 Publish `nhs-fake`, `nhs-cli` and `nhs` to crates.io; until then `cargo install nhs-cli` in the docs fails.
+- [ ] P1 nhs-trud: update `pgp` when it no longer needs the three packages with advisories, then remove them from `.cargo/audit.toml`.
+- [ ] Decide whether to pin GitHub Actions to commit hashes. Recommended: yes, with Dependabot to update them.
+- [ ] R4, R5: watch the next release of nhs-cli. The new steps in `release.yml` (attestation, `SHA256SUMS`, and the refusal to replace a published release) have not run yet.
+- [ ] Benchmark a borrowed EPD row type and parallel dm+d parsing on an idle machine.
+
 ## Quality
 
 - [ ] Decide whether to add a `CODE_OF_CONDUCT.md`.
@@ -9,7 +22,7 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 ## Data validation (needs the maintainer's accounts or downloads)
 
 - [ ] nhs-dmd: parse a real weekly dm+d release from TRUD (item 24) and fix any schema mismatches. Today's fixtures are synthetic.
-- [ ] nhs-trud: run `examples/download_dmd` and `verify_checksum_signature` against the live TRUD API with a real `TRUD_API_KEY`, confirming compatibility with TRUD's live PGP public key and signature.
+- [ ] nhs-trud: run `examples/download_dmd` with `--features pgp` (which calls `verify_archive_signature`) against the live TRUD API with a real `TRUD_API_KEY`, confirming compatibility with TRUD's live PGP public key and signature.
 - [ ] nhs-epd: NHSBSA flagged a data-quality issue in the September 2026 EPD (about 50k items, about £2m NIC, overstated as unidentified). Re-run the check when the corrected file is published.
 
 ## Features

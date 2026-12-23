@@ -1,6 +1,6 @@
 # Locale status
 
-Updated 2026-12-20. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
+Updated 2026-12-22. Content lives in `locales/<code>/`: a home page (`index.md`) and five topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
 
 | Locale | Language | Home | Topic: nhs-dmd | Topic: dm+d research notes | Topic: nhs-trud | Topic: nhs-ods | Topic: nhs-epd | Source |
 |---|---|---|---|---|---|---|---|---|

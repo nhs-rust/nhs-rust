@@ -19,7 +19,7 @@ Pick the crate by the question:
 
 ## Typical pipeline
 
-1. `nhs-trud`: download and unzip the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked, `download_and_unzip` extracts nested archives too, and the optional `pgp` feature verifies the checksum file's detached PGP signature.
+1. `nhs-trud`: download and unzip the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked, `download_and_unzip` extracts nested archives too, and with the optional `pgp` feature, `verify_archive_signature_with_key` checks the archive against TRUD's PGP signature.
 2. `nhs-dmd`: parse the extracted XML files with `Release::from_dir`, and build an $O(1)$ lookup index with `release.index()` (for current/historic SNOMED CT codes, GTIN barcodes, and BNF codes).
 3. Download `epraccur.csv` from NHS England Digital; `nhs-ods` loads it.
 4. Stream an EPD month with `nhs-epd`; check practice status as of `row.year_month.last_day()` via `directory.lookup_on(code, day)` and resolve `row.snomed_code` via `index.resolve_concept(id)`.

@@ -91,7 +91,7 @@ Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, C
 
 The following checks are intentionally excluded from `--smoke` (and from `--changed` in `--smoke` mode) and remain enforced by `--fast`, `--full`, and hosted CI:
 
-- **Integration test binaries (`tests/main.rs`)**: 67 integration and property tests across `nhs-dmd` (19), `nhs-epd` (14), `nhs-ods` (14), and `nhs-trud` (20) — deferred to `--fast`, `--full`, and CI.
+- **Integration test binaries (`tests/main.rs`)**: 88 integration and property tests across `nhs` (6), `nhs-cli` (4), `nhs-core` (4), `nhs-dmd` (19), `nhs-epd` (14), `nhs-fake` (5), `nhs-ods` (16), and `nhs-trud` (20) — deferred to `--fast`, `--full`, and CI.
 - **Non-default features and all targets**: `--all-features` (including `nhs-trud`'s `pgp` feature) and `--all-targets` (examples, benches, test harnesses) — deferred to `--fast`, `--full`, and CI.
 - **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
 - **Doctests**: 9 doc-tests (`nhs-dmd`: 2, `nhs-epd`: 2, `nhs-ods`: 2, `nhs-trud`: 3) — deferred to `--fast`, `--full`, and CI.

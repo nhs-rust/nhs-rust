@@ -80,7 +80,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 **TRUD** (Technology Reference Update Distribution) is how NHS England Digital distributes terminologies such as dm+d and SNOMED CT UK Edition. You need a TRUD account, a subscription to each item (accepting its licence), and an API key.
 
-`nhs-trud` lists an item's releases, downloads one, verifies its size and SHA-256 checksum before keeping the file, can verify the checksum file's PGP signature (via the optional `pgp` feature), and can unzip the archive (via the default `unzip` feature, including `download_and_unzip`). It is the companion to `nhs-dmd`: fetch and unzip the dm+d archive with `nhs-trud`, then parse it with `nhs-dmd`.
+`nhs-trud` lists an item's releases, downloads one, verifies its size and SHA-256 checksum before keeping the file, can check the archive with TRUD's PGP signature (via the optional `pgp` feature), and can unzip the archive (via the default `unzip` feature, including `download_and_unzip`). It is the companion to `nhs-dmd`: fetch and unzip the dm+d archive with `nhs-trud`, then parse it with `nhs-dmd`.
 
 ### nhs-epd: what was prescribed, where, and at what cost?
 

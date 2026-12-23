@@ -70,6 +70,7 @@
         "Client::verify_checksum_signature",
         "Client::verify_checksum_signature_with_key",
         "unzip",
+        "Client::verify_archive_signature_with_key",
         "verify_pgp_signature",
         "parse_releases"
       ]
