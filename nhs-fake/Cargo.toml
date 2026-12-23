@@ -1,6 +1,6 @@
 [package]
 name = "nhs-fake"
-version = "0.1.0"
+version = "0.1.1"
 description = "Deterministic fake NHS data for tests and demos: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-fake"

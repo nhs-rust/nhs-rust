@@ -1587,7 +1587,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "jiff",
@@ -1641,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-fake"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "nhs-core",
  "nhs-dmd",

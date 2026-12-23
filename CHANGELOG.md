@@ -6,6 +6,10 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+Nothing yet.
+
+## nhs-cli 0.1.1 and nhs-fake 0.1.1 (2026-12-23)
+
 ### nhs-cli
 
 - Added `nhs fake dmd`, which writes a fake dm+d release. `nhs fake all` writes one too, in `dmd` inside the output directory.
