@@ -12,13 +12,25 @@ const LICENSES = [
 	'https://opensource.org/license/bsd-3-clause'
 ];
 
-const stripHtml = (s: string) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+/** Rendered markdown as plain text, for attributes and JSON-LD. */
+export const plainText = (html: string) =>
+	html
+		.replace(/<[^>]*>/g, '')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		// Last, so an escaped entity such as &amp;lt; is decoded only once.
+		.replace(/&amp;/g, '&')
+		.replace(/\s+/g, ' ')
+		.trim();
 
-const pageUrl = (path: string) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
+/** Absolute URL of a site path, with each segment (native-script slugs) encoded. */
+export const pageUrl = (path: string) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
 
 /** Serialize a Schema.org JSON-LD object safely for `<svelte:head>` `{@html ...}`. */
 export function jsonLdScript(schema: Record<string, unknown>): string {
-	const json = JSON.stringify(schema).replace(/<\//g, '<\\/');
+	const json = JSON.stringify(schema).replace(/</g, '\\u003c');
 	return `<script type="application/ld+json">${json}</script>`;
 }
 
@@ -115,7 +127,7 @@ export function localeHomeSchema(
 		'@type': 'WebPage',
 		url: pageUrl(homePath(localeCode)),
 		name: title,
-		description: stripHtml(descriptionHtml),
+		description: plainText(descriptionHtml),
 		inLanguage: bcp47(localeCode),
 		isPartOf: { '@id': `${ORIGIN}/#website` },
 		about: { '@id': `${ORIGIN}/#software` }

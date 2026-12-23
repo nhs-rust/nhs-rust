@@ -8,7 +8,8 @@
 	import { shareTargets } from '#lib/share-targets.js';
 	import { ui } from '#lib/i18n.js';
 	import { LOCALE_LABELS } from '#lib/locales.js';
-	import { defaultLocale, localeCodes, peerPath, homePath } from '#lib/content.js';
+	import { alternates, defaultLocale, localeCodes, peerPath, homePath } from '#lib/content.js';
+	import { pageUrl } from '#lib/schema.js';
 
 	let { children } = $props();
 
@@ -17,6 +18,7 @@
 
 	const t = $derived(ui(page.data.locale));
 	const homeHref = $derived(page.data.locale ? homePath(page.data.locale) : '/');
+	const canonical = $derived(page.data.locale ? peerPath(page.data.locale, page.data.peer) : '/');
 
 	// Choosing a locale goes to "this page, in that locale" via the peer id.
 	// The picker also reports its initial value on mount; ignore that, or the
@@ -31,6 +33,12 @@
 <svelte:head>
 	<link rel="icon" href={favicon} />
 	<title>{page.data.title}</title>
+	{#if !page.error}
+		<link rel="canonical" href={pageUrl(canonical)} />
+		{#each alternates(page.data.peer) as { hreflang, path } (hreflang)}
+			<link rel="alternate" {hreflang} href={pageUrl(path)} />
+		{/each}
+	{/if}
 </svelte:head>
 
 <SkipLink href="#content" label={t.skipToContent} />
