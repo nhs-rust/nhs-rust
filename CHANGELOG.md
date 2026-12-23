@@ -1,0 +1,50 @@
+# Changelog
+
+What changed for people who use the crates or the `nhs` command. Each crate has its own version, and releases are tagged `<crate>-v<version>`. Releases before 23 December 2026 are not listed.
+
+From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
+
+## Unreleased
+
+### nhs-cli
+
+- Added `nhs ods`, which looks ODS codes up in the published CSV exports and says whether each organisation was open on a date.
+- `nhs` with no arguments still prints its help, but now to standard output and with exit status 0. It was status 2, on standard error.
+
+## 0.1.0 (2026-12-23)
+
+Every crate moved to 0.1.0 together. The readers now report damaged data that they used to accept, so a file that loaded before may now return an error.
+
+### Changes that may need action
+
+- **nhs-ods**
+  - `Dormant` and `Proposed` organisations no longer count as open. If a dormant organisation has a close date, `is_open_on` and `lookup_on` use that date.
+  - A region export (`eauth.csv`) in which no row is a region is an error, `Error::NoRegions`.
+  - Status names ignore case, so `active` is `Status::Active` and not `Status::Other`.
+- **nhs-epd**
+  - A row with a different number of columns from the header is an error, as when a download was cut short.
+  - A row with no practice code or no presentation code is an error, and so is an `UNIDENTIFIED` value that is not known.
+  - `YearMonth::new` returns `None` for years after 9999.
+- **nhs-dmd**
+  - A release file without its main section is an error, not an empty list.
+  - GTINs match with or without a leading zero, so 13 and 14 digit forms of a code find the same pack.
+  - Historic codes are followed through chains: if 1 became 2 and 2 became 3, then 1 finds 3.
+- **nhs-core**
+  - `0000000000` is not a valid NHS number. It passes the check digit test, but is used as a placeholder.
+- **nhs-fake**
+  - Prescribing rows differ from earlier versions for the same seed. ODS exports and NHS numbers do not.
+
+If you match every variant of `nhs_ods::Error` or `nhs_epd::Error`, add the new ones.
+
+## nhs-cli 0.0.3 (2026-12-23)
+
+- Added Windows binaries, for x64 and Arm.
+
+## nhs-trud 0.0.7 (2026-12-23)
+
+A security release. Update if you use 0.0.4 to 0.0.6: see [GHSA-64xr-ffwh-p66c](https://github.com/nhs-rust/nhs-rust/security/advisories/GHSA-64xr-ffwh-p66c).
+
+- Added `verify_archive_signature` and `verify_archive_signature_with_key` (feature `pgp`), which check the archive itself against TRUD's signed checksum file.
+- Added `Limits` and `Client::with_limits` for timeouts and size limits, and `unzip_with_limit`. Downloads and extraction now stop with `Error::TooLarge` at a limit.
+- Several downloads of one release can run at once.
+- If you match every variant of `nhs_trud::Error`, add the new ones.
