@@ -8,8 +8,12 @@ const SERIALS: u32 = 1_000_000;
 const STEP: u32 = 611_953;
 
 impl Fake {
+    /// How many different numbers [`Fake::nhs_numbers`] gives, for every seed.
+    pub const NHS_NUMBER_COUNT: usize = 909_091;
+
     /// Fake NHS numbers: ten digits, starting `999`, with a valid modulus 11
-    /// check digit. No number repeats, and there are about 909,000 in all.
+    /// check digit. No number repeats, and there are
+    /// [`NHS_NUMBER_COUNT`](Fake::NHS_NUMBER_COUNT) in all.
     pub fn nhs_numbers(&self) -> NhsNumbers {
         let start = Rng::new(self.seed, 1, 0).below(u64::from(SERIALS)) as u32;
         NhsNumbers {

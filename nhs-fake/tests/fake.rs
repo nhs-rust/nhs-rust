@@ -75,3 +75,145 @@ fn nhs_numbers_are_valid_and_distinct() {
         assert_eq!(sum % 11, 0, "{n}");
     }
 }
+
+#[test]
+fn output_for_a_seed_does_not_change_between_releases() {
+    // People keep fixtures made with a seed, so a change here is a breaking one.
+    let last = |kind, count| {
+        let csv = String::from_utf8(ods(42, kind, count)).unwrap();
+        csv.lines().last().unwrap().to_owned()
+    };
+    for (kind, count, expected) in [
+        (
+            OrganisationKind::GpPractice,
+            1,
+            r#""ZZ0001","EXAMPLE FOXLEY SURGERY 1","","","100 CHURCH STREET","","","EXAMPLE FOXLEY","","ZZ99 1TJ","20060401","","ACTIVE","B","","","","01632 960140","","","","1","","","","RO76","""#,
+        ),
+        (
+            OrganisationKind::GpPractice,
+            8,
+            r#""ZZ0008","EXAMPLE BRIARWOOD SURGERY 8","","","125 STATION ROAD","","","EXAMPLE BRIARWOOD","","ZZ99 2MM","20020401","20250331","INACTIVE","B","","","","01632 960875","","","","1","","","","RO76","""#,
+        ),
+        (
+            OrganisationKind::NhsTrust,
+            1,
+            r#""ZT001","EXAMPLE CEDARHOLM NHS TRUST 1","","","73 STATION ROAD","","","EXAMPLE CEDARHOLM","","ZZ99 4EK","20030401","","","","","","","01632 960380","","","","1","","","","","""#,
+        ),
+        (
+            OrganisationKind::LocalHealthBoard,
+            1,
+            r#""ZW001","EXAMPLE BRIARWOOD LOCAL HEALTH BOARD 1","","","19 BRIDGE STREET","","","EXAMPLE BRIARWOOD","","ZZ99 5EV","20030401","","","","","","","01632 960938","","","","1","","","","","""#,
+        ),
+        (
+            OrganisationKind::SubIcbLocation,
+            1,
+            r#""ZS001","EXAMPLE HOLLOWAY SUB ICB LOCATION 1","","","136 MILL LANE","","","EXAMPLE HOLLOWAY","","ZZ99 2KR","19970401","","","","","","","01632 960637","","","","1","","","","","""#,
+        ),
+        (
+            OrganisationKind::NhsEnglandRegion,
+            1,
+            r#""ZR001","EXAMPLE FOXLEY COMMISSIONING REGION 1","","","125 MILL LANE","","","EXAMPLE FOXLEY","","ZZ99 3JY","19980401","","","","","","","01632 960493","","","","1","","","","","""#,
+        ),
+    ] {
+        assert_eq!(last(kind, count), expected);
+    }
+    let numbers: Vec<_> = Fake::new(42).nhs_numbers().take(5).collect();
+    assert_eq!(
+        numbers,
+        [
+            "9998204771",
+            "9994324306",
+            "9990443831",
+            "9996563367",
+            "9992682892"
+        ]
+    );
+    let epd = prescribing(42, 2026, 9, 5, 4);
+    let rows: Vec<_> = epd.lines().skip(1).collect();
+    assert_eq!(
+        rows,
+        [
+            "2026-09,EXAMPLE ELMSTEAD SURGERY 2,ZZ0002,194 HIGH STREET,EXAMPLE ELMSTEAD,ZZ99 4WP,ZZ0000003,Mockicillin,ZZ0000003AAAAAA,Mockicillin 250mg capsules,7,20,140,140,12.60,11.71,N,999000003",
+            "2026-09,EXAMPLE ELMSTEAD SURGERY 2,ZZ0002,194 HIGH STREET,EXAMPLE ELMSTEAD,ZZ99 4WP,ZZ0000004,Samplastatin,ZZ0000004AAAAAA,Samplastatin 20mg tablets,14,13,182,182,9.10,8.46,N,999000004",
+            "2026-09,EXAMPLE BRIARWOOD SURGERY 5,ZZ0005,13 BRIDGE STREET,EXAMPLE BRIARWOOD,ZZ99 4PF,ZZ0000003,Mockicillin,ZZ0000003AAAAAA,Mockicillin 250mg capsules,56,14,784,784,70.56,65.62,N,999000003",
+            "2026-09,EXAMPLE ASHFIELD SURGERY 3,ZZ0003,55 HIGH STREET,EXAMPLE ASHFIELD,ZZ99 3OF,ZZ0000001,Examplamol,ZZ0000001AAAAAA,Examplamol 500mg tablets,14,10,140,140,4.20,3.90,N,999000001",
+        ]
+    );
+}
+
+fn prescribing(seed: u64, year: u16, month: u8, practices: usize, rows: usize) -> String {
+    let mut out = Vec::new();
+    Fake::new(seed)
+        .write_epd(year, month, practices, rows, &mut out)
+        .unwrap();
+    String::from_utf8(out).unwrap()
+}
+
+#[test]
+fn seeds_and_months_do_not_repeat_each_others_rows() {
+    // The seeds differ by exactly the difference between the two months.
+    let (august, september) = (202608_u64, 202609_u64);
+    let without_month = |epd: String| -> Vec<String> {
+        epd.lines()
+            .skip(1)
+            // From the product onward: practices differ by seed anyway.
+            .map(|row| row.splitn(7, ',').last().unwrap().to_owned())
+            .collect()
+    };
+    let a = without_month(prescribing(1, 2026, 8, 5, 50));
+    let b = without_month(prescribing(1 ^ august ^ september, 2026, 9, 5, 50));
+    assert_ne!(a, b);
+    let c = without_month(prescribing(1, 2026, 9, 5, 50));
+    assert_ne!(a, c);
+}
+
+#[test]
+fn prescribing_rows_come_from_practices_open_in_the_month() {
+    let gp = OrganisationKind::GpPractice;
+    let practices = read_standard(ods(3, gp, 64).as_slice(), gp).unwrap();
+    for (year, month) in [(1985, 3), (1985, 4), (2020, 3), (2020, 4), (2026, 9)] {
+        let first = nhs_core::Date::new(year, month as i8, 1).unwrap();
+        let open: HashSet<_> = practices
+            .iter()
+            .filter(|p| p.is_open_on(first) || p.is_open_on(first.last_of_month()))
+            .map(|p| p.code.as_str().to_owned())
+            .collect();
+        let epd = prescribing(3, year as u16, month, 64, 4_000);
+        let used: HashSet<_> = epd
+            .lines()
+            .skip(1)
+            .map(|row| row.split(',').nth(2).unwrap().to_owned())
+            .collect();
+        // With this many rows, every open practice is used at least once.
+        assert_eq!(used, open, "{year}-{month}");
+    }
+}
+
+#[test]
+fn prescribing_needs_a_practice_that_was_open() {
+    let fake = Fake::new(1);
+    for (year, month, practices) in [(1975, 3, 1_000), (2026, 9, 0), (10_000, 1, 5)] {
+        let mut out = Vec::new();
+        let error = fake
+            .write_epd(year, month, practices, 1, &mut out)
+            .unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        assert!(out.is_empty(), "{year}-{month}");
+    }
+    // The last year that nhs-epd can read.
+    let last = prescribing(1, 9999, 12, 5, 2);
+    assert!(last.lines().skip(1).all(|row| row.starts_with("9999-12,")));
+    assert_eq!(last.lines().count(), 3);
+    // With no rows to write, there is only a header.
+    assert_eq!(prescribing(1, 2026, 9, 0, 0).lines().count(), 1);
+}
+
+#[test]
+fn the_nhs_number_count_is_exact() {
+    let numbers: Vec<_> = Fake::new(0).nhs_numbers().collect();
+    assert_eq!(numbers.len(), Fake::NHS_NUMBER_COUNT);
+    assert_eq!(
+        numbers.iter().collect::<HashSet<_>>().len(),
+        Fake::NHS_NUMBER_COUNT
+    );
+}

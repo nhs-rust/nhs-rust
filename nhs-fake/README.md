@@ -23,7 +23,7 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 # Ok::<(), std::io::Error>(())
 ```
 
-The same seed always gives the same data. Practice codes and names depend only on the seed and the row number, so prescribing rows join to the practice export made with the same seed. Every eighth organisation is closed.
+The same seed always gives the same data. Practice codes and names depend only on the seed and the row number, so prescribing rows join to the practice export made with the same seed. Every eighth organisation is closed, and prescribing rows use only the practices that were open in the month.
 
 ## What marks the data as fake
 

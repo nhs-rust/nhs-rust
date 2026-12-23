@@ -71,6 +71,13 @@ fn month(s: &str) -> Result<(u16, u8), String> {
 }
 
 pub fn run(args: Args) -> io::Result<()> {
+    // Check first, so that a refusal writes nothing.
+    if matches!(args.kind, Kind::NhsNumber | Kind::All) && args.count > Fake::NHS_NUMBER_COUNT {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("there are only {} fake NHS numbers", Fake::NHS_NUMBER_COUNT),
+        ));
+    }
     if args.kind == Kind::All {
         return all(&args);
     }
@@ -134,11 +141,7 @@ fn generate<W: Write>(args: &Args, kind: Kind, mut out: W) -> io::Result<()> {
             return fake.write_epd(year, month, args.practices as usize, args.count, out);
         }
         Kind::NhsNumber => {
-            let mut numbers = fake.nhs_numbers();
-            for _ in 0..args.count {
-                let number = numbers.next().ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidInput, "no more fake NHS numbers")
-                })?;
+            for number in fake.nhs_numbers().take(args.count) {
                 writeln!(out, "{number}")?;
             }
             return out.flush();
