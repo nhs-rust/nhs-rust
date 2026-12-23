@@ -41,7 +41,16 @@ pub enum Error {
         /// Actual size.
         actual: u64,
     },
-    /// The release's file name is not a plain file name (it contains a path).
+    /// A download or an extracted archive went past its size limit, so it was stopped.
+    #[error("{file} is larger than {limit} bytes")]
+    TooLarge {
+        /// File name.
+        file: String,
+        /// The most bytes allowed.
+        limit: u64,
+    },
+    /// A release's file name, or a name inside an archive, could lead outside
+    /// the chosen directory.
     #[error("unsafe file name in release: {0:?}")]
     UnsafeFileName(String),
     /// A release lacks an optional metadata URL needed for verification.
@@ -51,7 +60,30 @@ pub enum Error {
     #[cfg(feature = "pgp")]
     #[error("PGP error: {0}")]
     Pgp(#[from] ::pgp::errors::Error),
-    /// An HTTP transport error (with the API key redacted).
+    /// The signed checksum file could not be read, or does not list the archive.
+    #[cfg(feature = "pgp")]
+    #[error("checksum file: {0}")]
+    ChecksumFile(String),
+    /// The archive does not match the hash in the signed checksum file.
+    #[cfg(feature = "pgp")]
+    #[error("{algorithm} of {file} does not match the signed checksum file")]
+    SignedChecksumMismatch {
+        /// File name.
+        file: String,
+        /// `"MD5"` or `"SHA-1"`.
+        algorithm: &'static str,
+    },
+    /// The release list response was not TRUD's JSON, such as an HTML error
+    /// page during an outage.
+    #[error("TRUD answered HTTP {status} without a release list: {error}")]
+    UnexpectedResponse {
+        /// HTTP status code.
+        status: u16,
+        /// Why the body could not be read (with the API key redacted).
+        #[source]
+        error: serde_json::Error,
+    },
+    /// An HTTP transport error or timeout (with the API key redacted).
     #[error("HTTP error: {0}")]
     Http(String),
     /// A JSON error.

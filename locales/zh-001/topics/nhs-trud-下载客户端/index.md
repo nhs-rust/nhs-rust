@@ -23,7 +23,9 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-`download` 先写入 `<name>.part`，只有在大小和 SHA-256 与发布信息一致后才重命名，因此下载失败不会在最终文件名下留下文件。如果已存在一个校验通过的文件，就不会重新下载。在默认启用的 `unzip` 功能下，`download_and_unzip` 和 `nhs_trud::unzip` 会解压压缩包（包括顶层嵌套的 `.zip` 文件），并拒绝路径穿越条目和符号链接。
+`download` 先写入临时的 `.part` 文件，只有在大小和 SHA-256 与发布信息一致后才重命名，因此下载失败不会在最终文件名下留下文件。如果已存在一个校验通过的文件，就不会重新下载。在默认启用的 `unzip` 功能下，`download_and_unzip` 和 `nhs_trud::unzip` 会解压压缩包（包括顶层嵌套的 `.zip` 文件），并拒绝路径穿越条目和符号链接。
+
+连接停滞时会超时；下载内容超过发布信息所列大小时会停止；解压达到 32 GiB 时会停止。可以用 `Client::with_limits` 更改这些限制。由于压缩包很大，总时长没有限制。
 
 ## 示例
 
@@ -46,6 +48,6 @@ API 密钥是每个 TRUD URL 的一部分。本 crate 会在 `Debug` 输出和�
 
 ## PGP 签名校验
 
-启用可选的 `pgp` Cargo 功能即可校验发布版本校验和文件的分离式 PGP 签名（`verify_checksum_signature`、`verify_checksum_signature_with_key` 与 `verify_pgp_signature`）。在带外固定 TRUD 公钥可以避免信任来自同一 HTTP 响应的 `publicKeyFileUrl`。
+启用可选的 `pgp` Cargo 功能，即可用 TRUD 的 PGP 签名校验已下载的压缩包。`verify_archive_signature_with_key` 使用你提供的公钥校验校验和文件的签名，再将压缩包与该文件比对。`verify_archive_signature` 使用 TRUD 提供的公钥，因此如果 TRUD 的响应本身是伪造的，它无法提供保护。`verify_checksum_signature`、`verify_checksum_signature_with_key` 和 `verify_pgp_signature` 只校验签名，不校验压缩包。被签名的文件通常包含 MD5 或 SHA-1 哈希值，它们弱于 SHA-256，因此这是对 `download` 中校验的补充，而不是替代。
 
 翻译： [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

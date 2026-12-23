@@ -23,7 +23,9 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-Mae `download` yn ysgrifennu `<name>.part` ac yn ei ailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto. Gyda'r nodwedd ddiofyn `unzip` wedi'i galluogi, mae `download_and_unzip` a `nhs_trud::unzip` yn dadsipio'r archif (gan gynnwys ffeiliau `.zip` nythol ar y lefel uchaf) gan wrthod llwybrau croesi a dolenni symbolaidd.
+Mae `download` yn ysgrifennu ffeil `.part` dros dro ac yn ei hailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto. Gyda'r nodwedd ddiofyn `unzip` wedi'i galluogi, mae `download_and_unzip` a `nhs_trud::unzip` yn dadsipio'r archif (gan gynnwys ffeiliau `.zip` nythol ar y lefel uchaf) gan wrthod llwybrau croesi a dolenni symbolaidd.
+
+Mae terfyn amser ar gysylltiadau sydd wedi stopio, mae lawrlwythiad yn stopio os yw'n mynd dros y maint a nodir yn y rhyddhad, ac mae dadsipio'n stopio ar 32 GiB. Newidiwch y terfynau hyn gyda `Client::with_limits`. Nid oes terfyn ar gyfanswm yr amser, oherwydd bod archifau'n fawr.
 
 ## Enghraifft
 
@@ -46,6 +48,6 @@ Mae'r allwedd API yn rhan o bob URL TRUD. Mae'r crate hwn yn ei chuddio yn allbw
 
 ## Gwirio llofnod PGP
 
-Galluogwch y nodwedd Cargo ddewisol `pgp` i wirio llofnod PGP datgysylltiedig y rhyddhad dros ei ffeil swm gwirio (`verify_checksum_signature`, `verify_checksum_signature_with_key`, a `verify_pgp_signature`). Mae pinio allwedd gyhoeddus TRUD y tu allan i'r un sianel yn osgoi gorfod ymddiried yn `publicKeyFileUrl` o'r un ymateb HTTP.
+Galluogwch y nodwedd Cargo ddewisol `pgp` i wirio archif sydd wedi'i lawrlwytho gyda llofnod PGP TRUD. Mae `verify_archive_signature_with_key` yn gwirio'r llofnod ar y ffeil swm gwirio gydag allwedd gyhoeddus rydych chi'n ei rhoi, yna'n cymharu'r archif â'r ffeil honno. Mae `verify_archive_signature` yn defnyddio'r allwedd y mae TRUD yn ei darparu, felly nid yw'n eich amddiffyn os yw ymateb TRUD ei hun wedi'i ffugio. Mae `verify_checksum_signature`, `verify_checksum_signature_with_key`, a `verify_pgp_signature` yn gwirio llofnod yn unig, nid yr archif. Fel arfer mae'r ffeil a lofnodwyd yn cynnwys hashiau MD5 neu SHA-1, sy'n wannach na SHA-256, felly mae hyn yn ychwanegu at y gwiriad yn `download` ac nid yw'n cymryd ei le.
 
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

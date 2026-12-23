@@ -1,48 +1,131 @@
 //! OpenPGP detached signature verification for TRUD checksum files.
 
 use crate::Error;
-use ::pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey, SignedPublicSubKey};
-use ::pgp::packet::SignatureType;
+use ::pgp::composed::{Deserializable, DetachedSignature, SignedPublicKey};
+use ::pgp::packet::{KeyFlags, Signature, SignatureType, SubpacketData};
+use ::pgp::types::{ExpirationDuration, KeyDetails, Timestamp};
 use std::io::Cursor;
-
-fn is_signing_subkey(subkey: &SignedPublicSubKey) -> bool {
-    !subkey
-        .signatures
-        .iter()
-        .any(|s| s.typ() == Some(SignatureType::SubkeyRevocation))
-        && subkey.signatures.iter().any(|s| s.key_flags().sign())
-}
 
 /// Verify a detached OpenPGP `signature` over `data` using `public_key`.
 ///
 /// Both `signature` (`.asc` / `.sig`) and `public_key` (`.pgp` / `.asc`) may be
-/// ASCII-armored or binary OpenPGP packets. Self-signatures and subkey bindings
-/// on the public key are verified, revoked keys and non-signing or revoked
-/// subkeys are rejected, and signatures made by either the primary key or a
-/// bound signing subkey are accepted.
+/// ASCII-armored or binary OpenPGP packets. The signature may be made by the
+/// primary key or by a signing subkey bound to it.
+///
+/// These are rejected:
+///
+/// - keys whose self-signatures or subkey bindings do not verify
+/// - revoked keys and subkeys
+/// - keys and subkeys that are not marked for signing (a primary key that
+///   states no key flags at all is accepted)
+/// - signatures dated before the key was created, or after it or its primary
+///   key expired
+/// - signatures that have themselves expired
+///
+/// A signature made while its key was valid is still accepted after the key
+/// expires, so old releases can be checked. The date comes from the signer.
 pub fn verify_pgp_signature(data: &[u8], signature: &[u8], public_key: &[u8]) -> Result<(), Error> {
     let (cert, _) = SignedPublicKey::from_reader_single(Cursor::new(public_key))?;
     cert.verify_bindings()?;
     if !cert.details.revocation_signatures.is_empty() {
-        return Err(Error::Pgp(::pgp::errors::Error::Message {
-            message: "public key is revoked".to_owned(),
-            backtrace: None,
-        }));
+        return Err(rejected("public key is revoked"));
     }
     let (sig, _) = DetachedSignature::from_reader_single(Cursor::new(signature))?;
-    match sig.verify(&cert, data) {
-        Ok(()) => Ok(()),
-        Err(err) => {
-            if cert
-                .public_subkeys
-                .iter()
-                .filter(|subkey| is_signing_subkey(subkey))
-                .any(|subkey| sig.verify(subkey, data).is_ok())
-            {
-                Ok(())
-            } else {
-                Err(Error::Pgp(err))
-            }
+
+    let users = cert.details.users.iter().flat_map(|user| &user.signatures);
+    let primary = newest(
+        cert.details
+            .direct_signatures
+            .iter()
+            .chain(users)
+            .filter(|s| s.typ() != Some(SignatureType::CertRevocation)),
+    )
+    .ok_or_else(|| rejected("public key has no valid self-signature"))?;
+
+    if let Err(not_primary) = sig.verify(&cert, data) {
+        let subkey = cert
+            .public_subkeys
+            .iter()
+            .find(|subkey| sig.verify(*subkey, data).is_ok())
+            .ok_or(Error::Pgp(not_primary))?;
+        let has_type = |s: &Signature, typ| s.typ() == Some(typ);
+        if (subkey.signatures.iter()).any(|s| has_type(s, SignatureType::SubkeyRevocation)) {
+            return Err(rejected("subkey is revoked"));
         }
+        let binding = newest(
+            (subkey.signatures.iter()).filter(|s| has_type(s, SignatureType::SubkeyBinding)),
+        )
+        .ok_or_else(|| rejected("subkey has no valid binding"))?;
+        if !binding.key_flags().sign() {
+            return Err(rejected("subkey is not a signing key"));
+        }
+        check_dates(&sig.signature, subkey, binding)?;
+    } else if stated_flags(primary).is_some_and(|flags| !flags.sign()) {
+        return Err(rejected("primary key is not a signing key"));
     }
+    check_dates(&sig.signature, &cert, primary)
+}
+
+fn rejected(message: &str) -> Error {
+    Error::Pgp(::pgp::errors::Error::Message {
+        message: message.to_owned(),
+        backtrace: None,
+    })
+}
+
+/// The latest self-signature that has not expired. It replaces earlier ones.
+fn newest<'a>(signatures: impl Iterator<Item = &'a Signature>) -> Option<&'a Signature> {
+    signatures
+        .filter(|s| !has_expired(s))
+        .max_by_key(|s| s.created())
+}
+
+/// The key flags, or `None` if the self-signature does not state any.
+fn stated_flags(signature: &Signature) -> Option<&KeyFlags> {
+    signature
+        .config()?
+        .hashed_subpackets()
+        .find_map(|p| match &p.data {
+            SubpacketData::KeyFlags(flags) => Some(flags),
+            _ => None,
+        })
+}
+
+/// Check that `signature` was made while `key` was valid, and is still valid itself.
+fn check_dates(
+    signature: &Signature,
+    key: &impl KeyDetails,
+    self_signature: &Signature,
+) -> Result<(), Error> {
+    let made = signature
+        .created()
+        .ok_or_else(|| rejected("signature has no creation time"))?;
+    if made < key.created_at() {
+        return Err(rejected("signature was made before its key"));
+    }
+    if is_past(key.created_at(), self_signature.key_expiration_time(), made) {
+        return Err(rejected("key had expired when the signature was made"));
+    }
+    if has_expired(signature) {
+        return Err(rejected("signature has expired"));
+    }
+    Ok(())
+}
+
+fn has_expired(signature: &Signature) -> bool {
+    signature.created().is_some_and(|created| {
+        is_past(
+            created,
+            signature.signature_expiration_time(),
+            Timestamp::now(),
+        )
+    })
+}
+
+fn is_past(start: Timestamp, lifetime: Option<ExpirationDuration>, now: Timestamp) -> bool {
+    lifetime
+        .and_then(ExpirationDuration::as_secs)
+        .is_some_and(|secs| {
+            u64::from(now.as_secs()) >= u64::from(start.as_secs()) + u64::from(secs)
+        })
 }

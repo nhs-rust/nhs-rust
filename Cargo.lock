@@ -1660,17 +1660,21 @@ dependencies = [
 
 [[package]]
 name = "nhs-trud"
-version = "0.0.6"
+version = "0.0.7"
 dependencies = [
+ "base64 0.22.1",
  "criterion",
  "flate2",
  "jiff",
+ "md-5",
  "nhs-dmd",
  "pgp",
  "proptest",
+ "quick-xml",
  "rand 0.8.8",
  "serde",
  "serde_json",
+ "sha1",
  "sha2 0.11.3",
  "tempfile",
  "thiserror",

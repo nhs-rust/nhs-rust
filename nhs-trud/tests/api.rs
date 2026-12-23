@@ -111,7 +111,9 @@ fn sha256_helpers() {
 
 /// Serve canned responses on 127.0.0.1. Each route is (path prefix, status, body).
 /// Returns the base URL and a log of request paths.
-fn serve(routes: Vec<(String, u16, Vec<u8>)>) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
+pub(crate) fn serve(
+    routes: Vec<(String, u16, Vec<u8>)>,
+) -> (String, Arc<std::sync::Mutex<Vec<String>>>) {
     serve_with_length_adjustment(routes, 0)
 }
 
@@ -154,7 +156,7 @@ fn serve_with_length_adjustment(
     (base, log)
 }
 
-fn release_for(base: &str, name: &str, body: &[u8]) -> Release {
+pub(crate) fn release_for(base: &str, name: &str, body: &[u8]) -> Release {
     let mut r = parse_releases(OK, None).unwrap().releases.remove(0);
     r.archive_file_url = format!("{base}/download/api/v1/keys/k3y/content/items/24/{name}");
     r.archive_file_name = name.to_owned();

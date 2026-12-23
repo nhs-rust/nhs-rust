@@ -23,7 +23,9 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
-`download` writes `<name>.part` and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again. With the default `unzip` feature enabled, `download_and_unzip` and `nhs_trud::unzip` extract the archive (including top-level nested `.zip` files) while rejecting path traversal and symlinks.
+`download` writes a temporary `.part` file and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again. With the default `unzip` feature enabled, `download_and_unzip` and `nhs_trud::unzip` extract the archive (including top-level nested `.zip` files) while rejecting path traversal and symlinks.
+
+Stalled connections time out, a download stops if it passes the size stated in the release, and extraction stops at 32 GiB. Change these limits with `Client::with_limits`. There is no limit on total time, because archives are large.
 
 ## Example
 
@@ -46,6 +48,6 @@ The API key is part of every TRUD URL. This crate redacts it in `Debug` output a
 
 ## PGP signature verification
 
-Enable the optional `pgp` Cargo feature to verify the release's detached PGP signature over its checksum file (`verify_checksum_signature`, `verify_checksum_signature_with_key`, and `verify_pgp_signature`). Pinning the TRUD public key out-of-band avoids trusting `publicKeyFileUrl` from the same HTTP response.
+Enable the optional `pgp` Cargo feature to check a downloaded archive with TRUD's PGP signature. `verify_archive_signature_with_key` checks the signature on the checksum file with a public key that you supply, then compares the archive with that file. `verify_archive_signature` uses the key that TRUD serves, so it gives no protection if the TRUD response itself is forged. `verify_checksum_signature`, `verify_checksum_signature_with_key`, and `verify_pgp_signature` check only a signature, not the archive. The signed file normally holds MD5 or SHA-1 hashes, which are weaker than SHA-256, so this adds to the check in `download` and does not replace it.
 
 Translations: [العربية](../../../ar-001/topics/nhs-عميل-trud/), [Cymraeg](../../../cy-001/topics/nhs-cleient-trud/), [English](../../../en-001/topics/nhs-trud/), [हिन्दी](../../../hi-001/topics/nhs-trud-डाउनलोड-क्लाइंट/), [中文](../../../zh-001/topics/nhs-trud-下载客户端/)

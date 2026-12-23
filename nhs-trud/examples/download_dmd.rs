@@ -27,28 +27,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let latest = releases.first().ok_or("no releases")?;
 
+    println!("downloading {} ...", latest.archive_file_name);
+    let archive = client.download(latest, &dir)?;
+    println!("verified SHA-256 {}", latest.archive_file_sha256);
+    println!("saved {}", archive.display());
+
+    // Check the signature before extracting anything. Pinning TRUD's public key
+    // with `verify_archive_signature_with_key` is stronger.
     #[cfg(feature = "pgp")]
-    if latest.signature_file_url.is_some() {
-        let checksum = client.verify_checksum_signature(latest)?;
-        println!(
-            "verified PGP signature on checksum file ({} bytes)",
-            checksum.len()
-        );
+    {
+        client.verify_archive_signature(latest, &archive)?;
+        println!("verified PGP signature");
     }
 
     #[cfg(feature = "unzip")]
     {
-        println!("downloading and unzipping {} ...", latest.archive_file_name);
+        // Finds the verified archive and does not download it again.
         let extracted = client.download_and_unzip(latest, &dir)?;
-        println!("verified SHA-256 {}", latest.archive_file_sha256);
         println!("extracted {}", extracted.display());
-    }
-    #[cfg(not(feature = "unzip"))]
-    {
-        println!("downloading {} ...", latest.archive_file_name);
-        let path = client.download(latest, &dir)?;
-        println!("verified SHA-256 {}", latest.archive_file_sha256);
-        println!("saved {}", path.display());
     }
 
     Ok(())
