@@ -140,3 +140,112 @@ fn a_single_file_is_kept_unless_forced() {
         "{message}"
     );
 }
+
+#[test]
+fn no_arguments_prints_help() {
+    let out = nhs(&[]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(out.stderr.is_empty(), "{out:?}");
+    let help = String::from_utf8(out.stdout).unwrap();
+    assert!(help.contains("Usage: nhs"), "{help}");
+    assert!(help.contains("fake") && help.contains("ods"), "{help}");
+}
+
+const PRACTICES: &str = "\
+Y99001,EXAMPLE SURGERY,Y56,QWE,1 HIGH STREET,,TOWN,,,AB1 2CD,19740401,,ACTIVE
+Y99002,FORMER SURGERY,Y56,QWE,2 HIGH STREET,,TOWN,,,AB1 2CE,19740401,20200331,INACTIVE
+Y99003,\"ODD\tNAME\",Y56,QWE,3 HIGH STREET,,TOWN,,,AB1 2CF,,,ACTIVE
+Y99004,CLOSING SURGERY,Y56,QWE,4 HIGH STREET,,TOWN,,,AB1 2CG,19740401,99990101,ACTIVE
+";
+
+#[test]
+fn ods_looks_codes_up() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("epraccur.csv"), PRACTICES).unwrap();
+    let path = dir.path().to_str().unwrap();
+
+    let out = nhs(&["ods", "--dir", path, "y99001", "Y99002", "Y99003", "Y99004"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "Y99001\topen\t1974-04-01\t\tGP practice\tEXAMPLE SURGERY\n\
+         Y99002\tclosed\t1974-04-01\t2020-03-31\tGP practice\tFORMER SURGERY\n\
+         Y99003\topen\t\t\tGP practice\tODD NAME\n\
+         Y99004\topen\t1974-04-01\t9999-01-01\tGP practice\tCLOSING SURGERY\n"
+    );
+
+    // The close date is the last open day.
+    for (day, state) in [("2020-03-31", "open"), ("2020-04-01", "closed")] {
+        let out = nhs(&["ods", "--dir", path, "--on", day, "Y99002"]);
+        let line = String::from_utf8(out.stdout).unwrap();
+        assert_eq!(line.split('\t').nth(1), Some(state), "{day}");
+    }
+}
+
+#[test]
+fn ods_prints_every_code_then_fails_if_one_is_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("epraccur.csv"), PRACTICES).unwrap();
+    let path = dir.path().to_str().unwrap();
+    let out = nhs(&["ods", "--dir", path, "Z\u{1b}Z", "Y99001"]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(out.stderr.is_empty(), "{out:?}");
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<_> = text.lines().collect();
+    assert_eq!(lines[0], "Z Z\tunknown\t\t\t\t");
+    assert!(lines[1].starts_with("Y99001\topen\t"), "{text}");
+}
+
+#[test]
+fn ods_reads_what_fake_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    assert!(nhs(&["fake", "all", "-o", path]).status.success());
+    let mut codes = Vec::new();
+    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth"] {
+        let text = std::fs::read_to_string(dir.path().join(format!("{name}.csv"))).unwrap();
+        let code = text.split(',').next().unwrap().trim_matches('"');
+        codes.push(code.to_owned());
+    }
+    let mut args = vec!["ods", "--dir", path];
+    args.extend(codes.iter().map(String::as_str));
+    let out = nhs(&args);
+    assert!(out.status.success(), "{out:?}");
+    let text = String::from_utf8(out.stdout).unwrap();
+    let kinds: Vec<_> = text
+        .lines()
+        .map(|l| l.split('\t').nth(4).unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "GP practice",
+            "NHS trust",
+            "local health board",
+            "Sub-ICB location",
+            "NHS England region"
+        ]
+    );
+}
+
+#[test]
+fn ods_errors_name_the_problem() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    let fails = |args: &[&str], status, needle: &str| {
+        let out = nhs(args);
+        assert_eq!(out.status.code(), Some(status), "{out:?}");
+        assert!(out.stdout.is_empty(), "{out:?}");
+        let message = String::from_utf8(out.stderr).unwrap();
+        assert!(message.contains(needle), "{message}");
+    };
+    fails(&["ods", "--dir", path, "Y99001"], 1, "epraccur.csv");
+    fails(&["ods", "--dir", path], 2, "CODE");
+    fails(
+        &["ods", "--dir", path, "--on", "2026-13-01", "A1"],
+        2,
+        "--on",
+    );
+    std::fs::write(dir.path().join("etr.csv"), "RZZ01,SHORT ROW\n").unwrap();
+    fails(&["ods", "--dir", path, "RZZ01"], 1, "etr.csv: line 1");
+}

@@ -11,7 +11,7 @@ Pick the crate by the question:
 
 | Question | Crate | Start with |
 |---|---|---|
-| Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` or `lookup_on(code, date)` |
+| Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` or `lookup_on(code, date)`; or the command `nhs ods --dir DIR CODE` (`nhs-cli` 0.1.1 or later) |
 | What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)`, then `.index().resolve_concept(id)` |
 | How do I download the latest dm+d? | `nhs-trud` | `Client::new(key).latest_release(24)`, then `download_and_unzip(&release, dir)` |
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |

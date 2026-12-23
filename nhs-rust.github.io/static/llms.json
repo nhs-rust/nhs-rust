@@ -103,9 +103,10 @@
     {
       "name": "nhs-cli",
       "path": "nhs-cli",
-      "summary": "The nhs command; nhs fake generates fake data.",
+      "summary": "The nhs command; nhs fake generates fake data, and nhs ods (0.1.1 or later) looks ODS codes up in CSV exports.",
       "entry_points": [
-        "nhs fake"
+        "nhs fake",
+        "nhs ods"
       ],
       "install": [
         {
@@ -135,6 +136,7 @@
     "agents": "AGENTS.md",
     "specs": "spec/index.md",
     "test_optimizations": "spec/tests/optimizations/index.md",
+    "changelog": "CHANGELOG.md",
     "tasks": "tasks.md",
     "llms_txt": "llms.txt",
     "search_index": "https://nhs-rust.github.io/search/index.json"

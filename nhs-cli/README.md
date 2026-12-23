@@ -59,6 +59,25 @@ nhs fake all -n 100 -o fake-data          # every kind, into a directory
 
 Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `nhs-number`, and `all`. The same `--seed` gives the same data. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
 
+## nhs ods
+
+Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). This needs nhs-cli 0.1.1 or later.
+
+Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv` and `eauth.csv` into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data`.
+
+```sh
+nhs ods --dir fake-data ZZ0001 ZT001         # open today?
+nhs ods --dir fake-data --on 2019-04-01 ZZ0008   # open on that date?
+```
+
+Each code gets a line, with tabs between the columns: code, state, open date, close date, kind, and name.
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+The state is `open`, `closed` or `unknown`. `closed` includes organisations that are dormant, proposed, or not open yet. The exit status is 1 if any code is unknown. Without `--dir`, the command reads the current directory; without `--on`, it uses today's date in UTC.
+
 ## License
 
 MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause

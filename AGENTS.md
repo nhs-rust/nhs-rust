@@ -10,7 +10,7 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 |---|---|---|
 | `nhs` | `src/` | Thin wrapper; re-exports the other crates behind feature flags (`ods` is the default). |
 | `nhs-core` | `nhs-core/` | Shared types and rules: `OdsCode`, `NhsNumber`, `Date`. Logic used by more than one crate goes here. |
-| `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`). |
+| `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`, `nhs ods`). |
 | `nhs-fake` | `nhs-fake/` | Deterministic fake ODS exports, EPD rows, and NHS numbers. |
 | `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`) and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
 | `nhs-dmd` | `nhs-dmd/` | dm+d weekly XML release parser (`Release::from_dir`) and zero-copy `Index` (`Release::index`). |
@@ -65,6 +65,7 @@ make publish                             # push nhs-rust.github.io/ to the pages
 - `locales/<code>/`: translated docs for 11 locales. When crate docs change, update all 11 (see `spec/locale/index.md`). The other 35 languages in `spec/locales-for-global-sharing-with-svelte/locales.tsv` are deferred.
 - `nhs-rust.github.io/`: SvelteKit site with the Lily Design System, a git subtree; see `spec/monorepo-github-pages/index.md`.
 - `spec/`: specifications, the single source of truth for cross-cutting decisions. `spec/index.md` lists them.
+- `CHANGELOG.md`: changes that users notice. Add each one under "Unreleased" in the same commit.
 - `plan.md`: the order of work, and when each step is done. `tasks.md`: pending work, in priority order.
 - `docs/audits/`: dated audits. They name an unfixed vulnerability only by its ID; see `spec/security/index.md`.
 - `llms.txt`, `llms.json`: machine-readable project summary. `skills/`: agent skills for users and maintainers.

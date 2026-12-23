@@ -1,8 +1,9 @@
 //! The `nhs` command, as a library. The `nhs-cli` binary and `nhs::cli` use it.
 
 mod fake;
+mod ods;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use std::io;
 use std::process::ExitCode;
 
@@ -10,24 +11,33 @@ use std::process::ExitCode;
 #[command(name = "nhs", version, about = "NHS data from the command line")]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
 enum Command {
     /// Generate fake NHS data for tests and demos
     Fake(fake::Args),
+    /// Look ODS codes up in the published CSV exports
+    ///
+    /// Prints a line for each code, with tabs between the columns: code, state
+    /// (open, closed or unknown), open date, close date, kind, and name. Exits
+    /// with status 1 if any code is unknown.
+    Ods(ods::Args),
 }
 
 /// Run the command with the arguments of the current process.
 ///
-/// Usage errors, `--help` and `--version` print and exit the process.
+/// With no arguments, prints the help and succeeds. Usage errors, `--help` and
+/// `--version` print and exit the process.
 pub fn run() -> ExitCode {
     let result = match Cli::parse().command {
-        Command::Fake(args) => fake::run(args),
+        Some(Command::Fake(args)) => fake::run(args).map(|()| ExitCode::SUCCESS),
+        Some(Command::Ods(args)) => ods::run(args),
+        None => Cli::command().print_help().map(|()| ExitCode::SUCCESS),
     };
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         // The reader went away, as in `nhs fake epd | head`.
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
