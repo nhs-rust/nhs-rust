@@ -39,6 +39,7 @@ Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.m
 
 ## Release process
 
+- [ ] winget: release nhs-cli 0.0.3, the first version with Windows binaries, by pushing the tag `nhs-cli-v0.0.3`. Then run `bin/winget-manifests 0.0.3`, check the result on Windows with `winget validate` and `winget install --manifest`, and open a pull request to `microsoft/winget-pkgs`. Once it is merged, add `winget install nhs-rust.nhs` to the READMEs, `llms.txt` and all 11 locales.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Remote mirrors: `origin` pushes to GitHub, GitLab, and Codefloe. Create `nhs-rust/nhs-rust` on Codeberg before re-adding `git@codeberg.org:nhs-rust/nhs-rust.git` as a `pushurl`.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).

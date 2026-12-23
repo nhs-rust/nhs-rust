@@ -1,0 +1,126 @@
+#!/bin/sh
+# Write the winget manifests that install the `nhs` command (crate nhs-cli) from
+# the prebuilt Windows binaries of a GitHub release.
+#
+# Usage: bin/winget-manifests VERSION [DIR]
+#
+# VERSION is the nhs-cli version, 0.0.3 or later. Its release, tagged
+# nhs-cli-vVERSION, must have been built by .github/workflows/release.yml. Give a
+# DIR that holds the release archives to try this without downloading them.
+#
+# Writes target/winget/manifests/n/nhs-rust/nhs/VERSION/. To publish, copy that into
+# a fork of https://github.com/microsoft/winget-pkgs and open a pull request. On
+# Windows, first run: winget validate --manifest DIR
+set -eu
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: bin/winget-manifests VERSION [DIR]" >&2
+  exit 2
+fi
+version=$1
+root=$(cd "$(dirname "$0")/.." && pwd)
+repo="https://github.com/nhs-rust/nhs-rust"
+release="$repo/releases/download/nhs-cli-v$version"
+id="nhs-rust.nhs"
+schema=1.28.0
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+if [ $# -eq 2 ]; then
+  dir=$(cd "$2" && pwd)
+else
+  dir=$tmp
+fi
+
+# Print the installer entry for one architecture and target.
+installer() {
+  name="nhs-$version-$2"
+  [ "$dir" != "$tmp" ] ||
+    curl --fail --silent --show-error --location --output "$dir/$name.zip" "$release/$name.zip"
+  sha256=$(shasum -a 256 "$dir/$name.zip" | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')
+  [ -n "$sha256" ] || exit 1
+  cat <<EOF
+- Architecture: $1
+  NestedInstallerFiles:
+  - RelativeFilePath: $name/nhs.exe
+    PortableCommandAlias: nhs
+  InstallerUrl: $release/$name.zip
+  InstallerSha256: $sha256
+EOF
+}
+
+# Assigned one at a time so that a failed download stops the script.
+x64=$(installer x64 x86_64-pc-windows-msvc)
+arm64=$(installer arm64 aarch64-pc-windows-msvc)
+
+out="$root/target/winget/manifests/n/nhs-rust/nhs/$version"
+mkdir -p "$out"
+
+# The first line of each file, which editors use to check it.
+header() {
+  echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.$schema.schema.json"
+}
+
+{
+  header version
+  cat <<EOF
+
+PackageIdentifier: $id
+PackageVersion: $version
+DefaultLocale: en-GB
+ManifestType: version
+ManifestVersion: $schema
+EOF
+} >"$out/$id.yaml"
+
+{
+  header installer
+  cat <<EOF
+
+PackageIdentifier: $id
+PackageVersion: $version
+InstallerType: zip
+NestedInstallerType: portable
+Commands:
+- nhs
+Installers:
+$x64
+$arm64
+ManifestType: installer
+ManifestVersion: $schema
+EOF
+} >"$out/$id.installer.yaml"
+
+{
+  header defaultLocale
+  cat <<EOF
+
+PackageIdentifier: $id
+PackageVersion: $version
+PackageLocale: en-GB
+Publisher: nhs-rust
+PublisherUrl: https://github.com/nhs-rust
+PublisherSupportUrl: $repo/issues
+PackageName: nhs
+PackageUrl: https://nhs-rust.github.io/
+License: MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause
+LicenseUrl: $repo/blob/nhs-cli-v$version/LICENSE.md
+ShortDescription: Command-line interface for NHS England data
+Description: |-
+  The nhs command. "nhs fake" generates fake ODS exports, prescribing rows and NHS
+  numbers for testing. An independent open source project, not affiliated with or
+  endorsed by the NHS.
+Moniker: nhs
+Tags:
+- cli
+- healthcare
+- nhs
+- rust
+- test-data
+ReleaseNotesUrl: $repo/releases/tag/nhs-cli-v$version
+ManifestType: defaultLocale
+ManifestVersion: $schema
+EOF
+} >"$out/$id.locale.en-GB.yaml"
+
+echo "$out"

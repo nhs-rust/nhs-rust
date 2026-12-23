@@ -70,6 +70,15 @@ jobs:
           persist-credentials: false
       - run: cargo test --locked --workspace --all-features
 
+  windows:
+    name: Test the nhs command on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p nhs-cli
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest

@@ -32,7 +32,7 @@ make test-coverage
 1. Bump versions in each changed crate's `Cargo.toml` and in the path-dependency `version` fields that point at it.
 2. Publish the changed crates in one command, so that cargo orders them and can verify them against each other despite the minimum publish age: `cargo publish -p <crate> -p <crate> ...` (try `--dry-run` first). The order is `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, `nhs-trud`, `nhs-fake`, `nhs-cli`, `nhs`.
 
-   For `nhs-cli`, pushing the tag `nhs-cli-vVERSION` runs `.github/workflows/release.yml`, which attaches macOS and Linux binaries to a GitHub release. When it has finished, copy `bin/brew-formula VERSION` output to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`.
+   For `nhs-cli`, pushing the tag `nhs-cli-vVERSION` runs `.github/workflows/release.yml`, which attaches macOS, Linux and Windows binaries to a GitHub release. When it has finished, copy `bin/brew-formula VERSION` output to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`. For winget, run `bin/winget-manifests VERSION`, copy `target/winget/manifests/` into a fork of `microsoft/winget-pkgs`, and open a pull request there.
 3. Tag each release (`<crate>-v<version>`) and push tags.
 4. If a publish login is missing or fails, stop and report; do not work around it.
 
