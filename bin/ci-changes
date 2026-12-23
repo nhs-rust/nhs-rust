@@ -131,6 +131,13 @@ classify_path() {
             scripts=true
             ;;
 
+        # Included as the crate's rustdoc, so its examples are doctests.
+        nhs-core/README.md)
+            docs=true
+            rust=true
+            pkg_nhs_core=true
+            ;;
+
         # Documentation and metadata files (placed before crate dir catch-alls).
         README.md|AGENTS.md|CLAUDE.md|CONTRIBUTING.md|LICENSE.md|tasks.md|llms.txt|llms.json|.gitignore|spec/*|skills/*|nhs-*/README.md|*.md)
             docs=true

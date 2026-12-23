@@ -285,11 +285,31 @@ for md in sorted(root.rglob("*.md")):
         if not resolved.exists():
             broken.append(f"{md.relative_to(root)}: {href}")
 
-if broken:
+# Versions of this workspace's crates in dependency examples.
+crates = {}
+for manifest in [root / "Cargo.toml", *root.glob("nhs-*/Cargo.toml")]:
+    if manifest.exists():
+        text = manifest.read_text(encoding="utf-8")
+        name = re.search(r'^name = "([^"]+)"', text, re.M)
+        version = re.search(r'^version = "([^"]+)"', text, re.M)
+        if name and version:
+            crates[name.group(1)] = version.group(1)
+version_re = re.compile(r'^(nhs[a-z-]*) = (?:\{.*?version = )?"([^"]+)"', re.M)
+stale = []
+for md in sorted(root.rglob("*.md")):
+    if any(part in skip_dirs for part in md.parts):
+        continue
+    for name, version in version_re.findall(md.read_text(encoding="utf-8")):
+        if crates.get(name, version) != version:
+            stale.append(f"{md.relative_to(root)}: {name} {version}, but its version is {crates[name]}")
+
+if broken or stale:
     for item in broken:
         print(f"broken markdown link: {item}", file=sys.stderr)
+    for item in stale:
+        print(f"wrong crate version: {item}", file=sys.stderr)
     sys.exit(1)
-print("docs-check: llms.json valid and 0 broken relative markdown links")
+print("docs-check: llms.json valid, 0 broken relative markdown links, crate versions match")
 PY
         elif command -v node >/dev/null 2>&1; then
             node -e "JSON.parse(require('fs').readFileSync('llms.json','utf8'))"

@@ -6,8 +6,12 @@
 #
 # Install: cargo install cargo-llvm-cov
 # Run from the workspace root: bin/test-coverage
+#
+# COVERAGE_MIN=99 bin/test-coverage   fail below 99% of lines
 
 set -eu
+
+"$(dirname "$0")/require-rustup-cargo"
 
 # kache remaps source paths, which makes llvm-cov count some files twice.
 case "${RUSTC_WRAPPER:-}" in
@@ -18,4 +22,4 @@ cargo llvm-cov clean --workspace
 cargo llvm-cov --workspace --all-features --no-report
 # `report` needs --workspace too, or it covers only the root crate.
 cargo llvm-cov report --workspace --html
-cargo llvm-cov report --workspace --summary-only
+cargo llvm-cov report --workspace --summary-only --fail-under-lines "${COVERAGE_MIN:-0}"

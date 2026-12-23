@@ -1,1 +1,3 @@
 target/
+# Where the docs tell people to put TRUD releases; never commit them.
+downloads/
