@@ -77,7 +77,7 @@ When all eight crates are selected, `crates` collapses to `all`.
 
 ## 5. Multi-Mirror `pre-push` Stamp Deduplication
 
-Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, Codefloe, and optionally Codeberg) invokes [`.githooks/pre-push`](../../../.githooks/pre-push) once per destination URL. Installed via `bin/install-hooks` (`make install-hooks`), the hook:
+Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, and Codefloe) invokes [`.githooks/pre-push`](../../../.githooks/pre-push) once per destination URL. Installed via `bin/install-hooks` (`make install-hooks`), the hook:
 
 1. Diffs `remote_sha..local_sha` (or `merge-base` with `origin/main` for new branches) and classifies changed files via `bin/ci-changes --stdin`, always including `docs` when commits are pushed.
 2. Computes a SHA-256 fingerprint over `(CI_PRE_PUSH_MODE, CI_KEEP_CACHE, CARGO_NEXTEST, HEAD, git status --porcelain=v1 --untracked-files=all, git diff --binary HEAD, and untracked non-ignored file contents)`.
