@@ -22,7 +22,7 @@ These changes affect callers, so name them in the release notes:
 
 All eight crates move to 0.1.0 together. From here, Cargo treats `0.1.x` releases as compatible: a fix raises the last number, and a breaking change moves to 0.2.0. Publish all eight in one command, because Cargo does not otherwise use a version less than 2 days old.
 
-Done when: every crate is on crates.io at 0.1.0, and `cargo install nhs-cli` works (R1).
+Done 2026-12-23: every crate is on crates.io at 0.1.0, and `cargo install nhs-cli` works (R1).
 
 ## 3. Real data
 
@@ -30,7 +30,7 @@ V1. Needs the maintainer's TRUD account.
 
 Done when: a real weekly dm+d release parses, a live TRUD signature and checksum file verify, and any schema differences are covered by new synthetic fixtures. No real data is committed.
 
-Do this before step 2 if the account is ready: the stricter dm+d rules (D4) and the checksum file format (T3) have only been tested on synthetic files.
+Step 2 was done first, so 0.1.0 has not been tried on real data. The stricter dm+d rules (D4) and the checksum file format (T3) have only been tested on synthetic files.
 
 ## 4. Speed
 
