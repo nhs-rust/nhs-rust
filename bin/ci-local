@@ -234,24 +234,6 @@ fi
 logs="${CI_LOG_DIR:-$root/target/ci-local}"
 mkdir -p "$logs"
 
-now_secs() {
-    if command -v python3 >/dev/null 2>&1; then
-        python3 -c 'import time; print(f"{time.monotonic():.2f}")'
-    else
-        date +%s
-    fi
-}
-
-elapsed_secs() {
-    start="$1"
-    end="$2"
-    if command -v python3 >/dev/null 2>&1; then
-        python3 -c "print(f'{float(\"$end\") - float(\"$start\"):.2f}')"
-    else
-        printf '%s' "$((end - start))"
-    fi
-}
-
 run_docs_check() {
     if [ -f "$root/llms.json" ]; then
         if command -v python3 >/dev/null 2>&1; then
@@ -442,7 +424,7 @@ trap 'rm -f "$summary_file"' EXIT
 overall_exit=0
 for gate in $gates; do
     log="$logs/$gate.log"
-    t0="$(now_secs)"
+    t0="$(date +%s)"
     # A subshell with its own `set -e`, so a gate with several commands fails
     # on the first failing one instead of reporting only the last status.
     set +e
@@ -452,8 +434,7 @@ for gate in $gates; do
     ) >"$log" 2>&1
     rc=$?
     set -e
-    t1="$(now_secs)"
-    dt="$(elapsed_secs "$t0" "$t1")"
+    dt=$(($(date +%s) - t0))
 
     if [ "$rc" -eq 0 ]; then
         status="PASS"
