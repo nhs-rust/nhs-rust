@@ -2,15 +2,15 @@
 
 The order of work for the nhs-rust monorepo, and what must be true before each step counts as done. Single tasks are in [tasks.md](tasks.md); rules are in [spec/](spec/index.md). IDs such as T1 refer to the [audit of 2026-12-22](docs/audits/2026-12-22.md).
 
-Updated 2026-12-22.
+Updated 2026-12-23.
 
 ## 1. Security release of nhs-trud
 
-S1 and S2 are fixed, with tests that failed before the fix. T1 to T6 are fixed too, and add to the public API. The commit "Release nhs-trud 0.0.7" holds only this, and can be published on its own.
+S1 and S2 are fixed, with tests that failed before the fix. T1 to T6 are fixed too, and add to the public API.
 
-Done when: a new `nhs-trud` is on crates.io, and a GitHub security advisory names the affected versions.
+Done 2026-12-23: `nhs-trud` 0.0.7 is on crates.io, and [GHSA-64xr-ffwh-p66c](https://github.com/nhs-rust/nhs-rust/security/advisories/GHSA-64xr-ffwh-p66c) names the affected versions.
 
-## 2. Release the other crates
+## 2. Release every crate as 0.1.0
 
 These changes affect callers, so name them in the release notes:
 
@@ -20,9 +20,9 @@ These changes affect callers, so name them in the release notes:
 - nhs-core: `0000000000` is not a valid NHS number (N2).
 - nhs-fake: prescribing rows differ from earlier versions for the same seed (F1, F2). ODS exports and NHS numbers do not.
 
-Each crate's version requirement on the others is exact while versions are `0.0.x`, so raise them together, in the order in `AGENTS.md`. `nhs-dmd` is the exception: it has a range, because new versions cannot be used for 2 days.
+All eight crates move to 0.1.0 together. From here, Cargo treats `0.1.x` releases as compatible: a fix raises the last number, and a breaking change moves to 0.2.0. Publish all eight in one command, because Cargo does not otherwise use a version less than 2 days old.
 
-Done when: every changed crate is on crates.io, and `cargo install nhs-cli` works (R1).
+Done when: every crate is on crates.io at 0.1.0, and `cargo install nhs-cli` works (R1).
 
 ## 3. Real data
 

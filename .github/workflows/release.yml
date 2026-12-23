@@ -1,7 +1,7 @@
 # Build the `nhs` command for each platform and attach the archives to a GitHub
 # release. Runs when an nhs-cli-v* tag is pushed, or by hand for an existing tag:
 #
-#   gh workflow run release.yml -f tag=nhs-cli-v0.0.3
+#   gh workflow run release.yml -f tag=nhs-cli-v0.1.0
 #
 # bin/brew-formula and bin/winget-manifests then point Homebrew and winget at these
 # archives.
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag, such as nhs-cli-v0.0.2"
+        description: "Existing tag, such as nhs-cli-v0.1.0"
         required: true
 
 permissions:

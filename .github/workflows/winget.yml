@@ -2,7 +2,7 @@
 # install them as a Windows user would. Runs when the script or this file changes,
 # for the latest release, or by hand after a release:
 #
-#   gh workflow run winget.yml -f tag=nhs-cli-v0.0.3
+#   gh workflow run winget.yml -f tag=nhs-cli-v0.1.0
 name: winget
 
 on:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Published release, such as nhs-cli-v0.0.3"
+        description: "Published release, such as nhs-cli-v0.1.0"
         required: true
 
 permissions:

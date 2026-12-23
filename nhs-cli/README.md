@@ -24,7 +24,7 @@ winget install nhs
 
 Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [nhs 0.0.3 release](https://github.com/nhs-rust/nhs-rust/releases/tag/nhs-cli-v0.0.3) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it.
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it.
 
 ### With Cargo
 

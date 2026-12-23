@@ -6,8 +6,7 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.md`. The code fixes are written and tested. What is left:
 
-- [ ] R6 Raise the `nhs-dmd` `<=0.0.7` limit in `Cargo.toml`, `nhs-epd/Cargo.toml` and `nhs-trud/Cargo.toml` with the next `nhs-dmd` release.
-- [ ] Release every crate that changed. nhs-ods, nhs-epd, nhs-dmd and nhs-core have behaviour changes that need a note: see step 2 of `plan.md`.
+- [ ] Release every crate as 0.1.0. nhs-ods, nhs-epd, nhs-dmd, nhs-core and nhs-fake have behaviour changes that need a note: see step 2 of `plan.md`.
 - [ ] R1 Publish `nhs-fake`, `nhs-cli` and `nhs` to crates.io; until then `cargo install nhs-cli` in the docs fails.
 - [ ] P1 nhs-trud: update `pgp` when it no longer needs the three packages with advisories, then remove them from `.cargo/audit.toml`.
 - [ ] Decide whether to pin GitHub Actions to commit hashes. Recommended: yes, with Dependabot to update them.
@@ -39,7 +38,7 @@ Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.m
 ## Release process
 
 - [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. Once it is merged, remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The locale pages have no such note, so publish the website after the merge.
-- [ ] Homebrew: copy the output of `bin/brew-formula 0.0.3` to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`, which still installs 0.0.2.
+- [ ] Homebrew: copy the output of `bin/brew-formula VERSION` for the newest nhs-cli release to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`, which still installs 0.0.2.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Remote mirrors: `origin` pushes to GitHub, GitLab, and Codefloe. Create `nhs-rust/nhs-rust` on Codeberg before re-adding `git@codeberg.org:nhs-rust/nhs-rust.git` as a `pushurl`.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).

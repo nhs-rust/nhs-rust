@@ -1,6 +1,6 @@
 [package]
 name = "nhs-trud"
-version = "0.0.7"
+version = "0.1.0"
 description = "Client for the NHS TRUD API: list releases, download and verify SHA-256 checksums, optionally verify PGP signatures, and unzip archives."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"
@@ -38,9 +38,7 @@ zip = { version = "9", optional = true, default-features = false, features = ["d
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
-# A range, so that this can be published before the newest nhs-dmd is 2 days old
-# (see global-min-publish-age in AGENTS.md). Raise the limit with each release of nhs-dmd.
-nhs-dmd = { version = ">=0.0.3, <=0.0.7", path = "../nhs-dmd" }
+nhs-dmd = { version = "0.1.0", path = "../nhs-dmd" }
 proptest.workspace = true
 rand = "0.8"
 tempfile = "3"
