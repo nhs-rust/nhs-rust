@@ -2,9 +2,11 @@
 
 use crate::{
     AmpId, AmppId, Date, IngredientId, Release, VmpId, VmppId, VtmId, amp::Amp, ampp::Ampp,
-    bnf::BnfVmp, gtin::Gtin, ingredient::Ingredient, vmp::Vmp, vmpp::Vmpp, vtm::Vtm,
+    bnf::BnfVmp, gtin::Gtin, history::History, ingredient::Ingredient, vmp::Vmp, vmpp::Vmpp,
+    vtm::Vtm,
 };
 use std::collections::HashMap;
+use std::hash::Hash;
 
 /// Any main dm+d concept or ingredient substance, borrowed from a [`Release`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -153,23 +155,9 @@ impl<'a> Index<'a> {
             .collect();
 
         if let Some(history) = &release.history {
-            for entry in &history.vtms.items {
-                if let Some(&vtm) = vtms.get(&VtmId(entry.id_current)) {
-                    prev_vtms.entry(VtmId(entry.id_previous)).or_insert(vtm);
-                }
-            }
-            for entry in &history.vmps.items {
-                if let Some(&vmp) = vmps.get(&VmpId(entry.id_current)) {
-                    prev_vmps.entry(VmpId(entry.id_previous)).or_insert(vmp);
-                }
-            }
-            for entry in &history.ingredients.items {
-                if let Some(&ing) = ingredients.get(&IngredientId(entry.id_current)) {
-                    prev_ingredients
-                        .entry(IngredientId(entry.id_previous))
-                        .or_insert(ing);
-                }
-            }
+            follow_history(&history.vtms, &vtms, &mut prev_vtms);
+            follow_history(&history.vmps, &vmps, &mut prev_vmps);
+            follow_history(&history.ingredients, &ingredients, &mut prev_ingredients);
         }
 
         let mut gtins: HashMap<&'a str, Vec<(&'a Ampp, &'a Gtin)>> = HashMap::new();
@@ -177,7 +165,7 @@ impl<'a> Index<'a> {
             for item in &gtin_file.ampps.items {
                 if let Some(&ampp) = ampps.get(&item.ampp_id) {
                     for g in &item.gtins {
-                        gtins.entry(g.gtin.trim()).or_default().push((ampp, g));
+                        gtins.entry(gtin_key(&g.gtin)).or_default().push((ampp, g));
                     }
                 }
             }
@@ -277,6 +265,8 @@ impl<'a> Index<'a> {
     }
 
     /// Look up any concept by current or historic SNOMED CT `u64` identifier.
+    ///
+    /// Follows chains: if 1 became 2 and 2 became 3, then 1 finds 3.
     pub fn resolve_concept(&self, snomed_id: u64) -> Option<Concept<'a>> {
         self.concept(snomed_id)
             .or_else(|| self.resolve_vmp(VmpId(snomed_id)).map(Concept::Vmp))
@@ -288,6 +278,9 @@ impl<'a> Index<'a> {
     }
 
     /// All `AMPP`s carrying barcode `gtin` (regardless of GTIN validity dates).
+    ///
+    /// Leading zeros do not matter, so a 13 digit code and the same code padded
+    /// to 14 digits give the same result.
     pub fn ampps_by_gtin(&self, gtin: &str) -> Vec<&'a Ampp> {
         self.collect_ampps_by_gtin(gtin, |_| true)
     }
@@ -302,7 +295,7 @@ impl<'a> Index<'a> {
         gtin: &str,
         predicate: impl Fn(&Gtin) -> bool,
     ) -> Vec<&'a Ampp> {
-        let Some(entries) = self.gtins.get(gtin.trim()) else {
+        let Some(entries) = self.gtins.get(gtin_key(gtin)) else {
             return Vec::new();
         };
         let mut out: Vec<&'a Ampp> = Vec::new();
@@ -326,4 +319,34 @@ impl<'a> Index<'a> {
             .cloned()
             .unwrap_or_default()
     }
+}
+
+/// Add every historic identifier that leads to a current item, following chains.
+fn follow_history<'a, Id: Copy + Eq + Hash + From<u64>, T>(
+    history: &History,
+    current: &HashMap<Id, &'a T>,
+    previous: &mut HashMap<Id, &'a T>,
+) {
+    let mut pending: Vec<_> = history.items.iter().collect();
+    // Each pass resolves entries one step further from a current item. Entries in
+    // a loop, or that lead nowhere, never resolve.
+    loop {
+        let before = pending.len();
+        pending.retain(|entry| {
+            let id = Id::from(entry.id_current);
+            let Some(&item) = current.get(&id).or_else(|| previous.get(&id)) else {
+                return true;
+            };
+            previous.entry(Id::from(entry.id_previous)).or_insert(item);
+            false
+        });
+        if pending.len() == before {
+            return;
+        }
+    }
+}
+
+/// GTINs are compared as if padded with zeros to 14 digits, as GS1 defines.
+fn gtin_key(gtin: &str) -> &str {
+    gtin.trim().trim_start_matches('0')
 }

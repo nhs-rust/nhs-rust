@@ -32,13 +32,13 @@ pub struct TradeFamily {
     #[serde(rename = "TFID")]
     pub id: TradeFamilyId,
     /// Date the identifier became valid.
-    #[serde(rename = "TFIDDT")]
+    #[serde(rename = "TFIDDT", default, deserialize_with = "crate::de::optional")]
     pub id_date: Option<Date>,
     /// Previous identifier.
-    #[serde(rename = "TFIDPREV")]
+    #[serde(rename = "TFIDPREV", default, deserialize_with = "crate::de::optional")]
     pub id_previous: Option<TradeFamilyId>,
     /// Trade Family Group.
-    #[serde(rename = "TFGID")]
+    #[serde(rename = "TFGID", default, deserialize_with = "crate::de::optional")]
     pub group_id: Option<TradeFamilyGroupId>,
     /// Invalidity flag.
     #[serde(rename = "INVALID", default, deserialize_with = "crate::de::flag")]
@@ -47,10 +47,10 @@ pub struct TradeFamily {
     #[serde(rename = "NM")]
     pub name: String,
     /// Date of name applicability.
-    #[serde(rename = "NMDT")]
+    #[serde(rename = "NMDT", default, deserialize_with = "crate::de::optional")]
     pub name_date: Option<Date>,
     /// Previous name.
-    #[serde(rename = "NMPREV")]
+    #[serde(rename = "NMPREV", default, deserialize_with = "crate::de::optional")]
     pub name_previous: Option<String>,
 }
 
@@ -69,10 +69,14 @@ pub struct TradeFamilyGroup {
     #[serde(rename = "TFGID")]
     pub id: TradeFamilyGroupId,
     /// Date the identifier became valid.
-    #[serde(rename = "TFGIDDT")]
+    #[serde(rename = "TFGIDDT", default, deserialize_with = "crate::de::optional")]
     pub id_date: Option<Date>,
     /// Previous identifier.
-    #[serde(rename = "TFGIDPREV")]
+    #[serde(
+        rename = "TFGIDPREV",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub id_previous: Option<TradeFamilyGroupId>,
     /// Invalidity flag.
     #[serde(rename = "INVALID", default, deserialize_with = "crate::de::flag")]
@@ -81,10 +85,10 @@ pub struct TradeFamilyGroup {
     #[serde(rename = "NM")]
     pub name: String,
     /// Date of name applicability.
-    #[serde(rename = "NMDT")]
+    #[serde(rename = "NMDT", default, deserialize_with = "crate::de::optional")]
     pub name_date: Option<Date>,
     /// Previous name.
-    #[serde(rename = "NMPREV")]
+    #[serde(rename = "NMPREV", default, deserialize_with = "crate::de::optional")]
     pub name_previous: Option<String>,
 }
 

@@ -19,6 +19,8 @@ Each `Row` has the reporting month, the practice code, the BNF chemical substanc
 
 Columns are found by header name, so both the current and the retired layouts work.
 
+These are errors that give the line number: a row with too few or too many columns, an empty practice code or presentation code, and an `UNIDENTIFIED` value that is not `Y`, `N`, or empty.
+
 ## Usage
 
 ```rust

@@ -16,7 +16,7 @@ All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD`
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 
-Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips.
+Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips; it returns an error if there were no regions at all. Files must be UTF-8, as these reports are.
 
 ## Usage
 
@@ -37,7 +37,7 @@ let as_of = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) status `C` or `INACTIVE`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind` and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
+`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) if its status is closed (`C` or `INACTIVE`), dormant, or proposed. `lookup` answers from the export alone and does not know today's date, so it treats a future close date as closed. To ask about a date, including today, use `lookup_on`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind` and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
 
 ## Example
 

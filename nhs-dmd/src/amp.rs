@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AmpFile {
     /// `<AMPS>`
-    #[serde(rename = "AMPS", default)]
+    #[serde(rename = "AMPS")]
     pub amps: Amps,
     /// `<AP_INGREDIENT>` (excipients; no longer populated by NHSBSA).
     #[serde(rename = "AP_INGREDIENT", default)]
@@ -24,7 +24,7 @@ pub struct AmpFile {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Amps {
     /// Items.
-    #[serde(rename = "AMP", default)]
+    #[serde(rename = "AMP")]
     pub items: Vec<Amp>,
 }
 
@@ -44,16 +44,16 @@ pub struct Amp {
     #[serde(rename = "NM")]
     pub name: String,
     /// Abbreviated name (max 60 characters).
-    #[serde(rename = "ABBREVNM")]
+    #[serde(rename = "ABBREVNM", default, deserialize_with = "crate::de::optional")]
     pub abbreviated_name: Option<String>,
     /// Description (max 700 characters).
     #[serde(rename = "DESC")]
     pub description: String,
     /// Date of name applicability.
-    #[serde(rename = "NMDT")]
+    #[serde(rename = "NMDT", default, deserialize_with = "crate::de::optional")]
     pub name_date: Option<Date>,
     /// Previous name.
-    #[serde(rename = "NM_PREV")]
+    #[serde(rename = "NM_PREV", default, deserialize_with = "crate::de::optional")]
     pub name_previous: Option<String>,
     /// Supplier (lookup `SUPPLIER`).
     #[serde(rename = "SUPPCD")]
@@ -62,19 +62,39 @@ pub struct Amp {
     #[serde(rename = "LIC_AUTHCD")]
     pub licensing_authority_code: Code,
     /// Previous licensing authority (lookup `LICENSING_AUTHORITY`).
-    #[serde(rename = "LIC_AUTH_PREVCD")]
+    #[serde(
+        rename = "LIC_AUTH_PREVCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub licensing_authority_previous_code: Option<Code>,
     /// Reason for change of licensing authority (lookup `LICENSING_AUTHORITY_CHANGE_REASON`).
-    #[serde(rename = "LIC_AUTHCHANGECD")]
+    #[serde(
+        rename = "LIC_AUTHCHANGECD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub licensing_authority_change_code: Option<Code>,
     /// Date of change of licensing authority.
-    #[serde(rename = "LIC_AUTHCHANGEDT")]
+    #[serde(
+        rename = "LIC_AUTHCHANGEDT",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub licensing_authority_change_date: Option<Date>,
     /// Combination product indicator (lookup `COMBINATION_PROD_IND`).
-    #[serde(rename = "COMBPRODCD")]
+    #[serde(
+        rename = "COMBPRODCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub combination_product_code: Option<Code>,
     /// Flavour (lookup `FLAVOUR`).
-    #[serde(rename = "FLAVOURCD")]
+    #[serde(
+        rename = "FLAVOURCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub flavour_code: Option<Code>,
     /// EMA additional monitoring.
     #[serde(rename = "EMA", default, deserialize_with = "crate::de::flag")]
@@ -109,10 +129,10 @@ pub struct ActualProductIngredient {
     #[serde(rename = "ISID")]
     pub ingredient_id: IngredientId,
     /// Strength value.
-    #[serde(rename = "STRNTH")]
+    #[serde(rename = "STRNTH", default, deserialize_with = "crate::de::optional")]
     pub strength: Option<Decimal>,
     /// Strength unit.
-    #[serde(rename = "UOMCD")]
+    #[serde(rename = "UOMCD", default, deserialize_with = "crate::de::optional")]
     pub strength_uom: Option<UnitOfMeasureId>,
 }
 
@@ -150,12 +170,20 @@ pub struct ApplianceInfo {
     #[serde(rename = "APID")]
     pub amp_id: AmpId,
     /// Size or weight.
-    #[serde(rename = "SZ_WEIGHT")]
+    #[serde(
+        rename = "SZ_WEIGHT",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub size_weight: Option<String>,
     /// Colour (lookup `COLOUR`).
-    #[serde(rename = "COLOURCD")]
+    #[serde(rename = "COLOURCD", default, deserialize_with = "crate::de::optional")]
     pub colour_code: Option<Code>,
     /// Order number of product within the Drug Tariff.
-    #[serde(rename = "PROD_ORDER_NO")]
+    #[serde(
+        rename = "PROD_ORDER_NO",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub product_order_number: Option<String>,
 }

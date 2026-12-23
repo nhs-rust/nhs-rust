@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct IngredientFile {
     /// Every ingredient.
-    #[serde(rename = "ING", default)]
+    #[serde(rename = "ING")]
     pub items: Vec<Ingredient>,
 }
 
@@ -18,10 +18,10 @@ pub struct Ingredient {
     #[serde(rename = "ISID")]
     pub id: IngredientId,
     /// Date the identifier became valid.
-    #[serde(rename = "ISIDDT")]
+    #[serde(rename = "ISIDDT", default, deserialize_with = "crate::de::optional")]
     pub id_date: Option<Date>,
     /// Previous identifier.
-    #[serde(rename = "ISIDPREV")]
+    #[serde(rename = "ISIDPREV", default, deserialize_with = "crate::de::optional")]
     pub id_previous: Option<IngredientId>,
     /// Invalidity flag.
     #[serde(rename = "INVALID", default, deserialize_with = "crate::de::flag")]

@@ -34,7 +34,7 @@ match ods.lookup("A81001") {
 let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-Mae `lookup` yn tocio'r cod ac yn ei droi'n briflythrennau. Mae sefydliad ar gau os oes ganddo ddyddiad cau, neu (ar gyfer practisau meddygon teulu) god statws `C` neu `INACTIVE`. Mae `lookup_on(code, date)` yn trin dyddiadau agor a chau fel rhai cynhwysol. Mae llinyn nad yw'n god ODS dilys yn `Unknown`. Cyhoeddir allforion ODS gan NHS England Digital o dan y Drwydded Llywodraeth Agored v3.0.
+Mae `lookup` yn tocio'r cod ac yn ei droi'n briflythrennau. Mae sefydliad ar gau os oes ganddo ddyddiad cau, neu (ar gyfer practisau meddygon teulu) os yw ei statws ar gau, yn segur, neu'n arfaethedig. Nid yw `lookup` yn gwybod y dyddiad heddiw, felly mae'n trin dyddiad cau yn y dyfodol fel un sydd ar gau. I holi am ddyddiad, gan gynnwys heddiw, defnyddiwch `lookup_on(code, date)`, sy'n trin dyddiadau agor a chau fel rhai cynhwysol. Mae llinyn nad yw'n god ODS dilys yn `Unknown`. Cyhoeddir allforion ODS gan NHS England Digital o dan y Drwydded Llywodraeth Agored v3.0.
 
 ## Profion
 

@@ -32,7 +32,7 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-`Release::from_dir` identifies each XML file by its root element, not by its file name. Call `release.index()` to build an `Index` for O(1) lookups by typed identifier, untyped SNOMED CT `u64` (including historic IDs from `V*IDPREV` and supplementary `HISTORY`), GTIN barcode (`ampps_by_gtin` and `ampps_by_gtin_on`), or supplementary BNF code (`bnf_for_vmp` and `vmps_by_bnf`). You can also parse a single file with `nhs_dmd::from_str` or `nhs_dmd::from_reader`.
+`Release::from_dir` identifies each XML file by its root element, not by its file name. Call `release.index()` to build an `Index` for O(1) lookups by typed identifier, untyped SNOMED CT `u64` (including historic IDs from `V*IDPREV` and supplementary `HISTORY`), GTIN barcode (`ampps_by_gtin` and `ampps_by_gtin_on`), or supplementary BNF code (`bnf_for_vmp` and `vmps_by_bnf`). You can also parse a single file with `nhs_dmd::from_str` or `nhs_dmd::from_reader`. Historic codes are followed through chains, and a GTIN matches with or without its leading zero. A file without its main section is an error.
 
 ## Data licence
 

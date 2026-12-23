@@ -50,7 +50,7 @@ pub struct HistoryEntry {
     #[serde(rename = "STARTDT")]
     pub start_date: Date,
     /// Date the identifier ended.
-    #[serde(rename = "ENDDT")]
+    #[serde(rename = "ENDDT", default, deserialize_with = "crate::de::optional")]
     pub end_date: Option<Date>,
 }
 

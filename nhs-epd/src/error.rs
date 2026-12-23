@@ -4,7 +4,18 @@ pub enum Error {
     /// The header row lacks a required column.
     #[error("missing column {0} in the header row")]
     MissingColumn(&'static str),
-    /// A value could not be parsed.
+    /// A row does not have the same number of columns as the header, as when a
+    /// download was cut short.
+    #[error("line {line}: expected {expected} columns, found {found}")]
+    ColumnCount {
+        /// 1-based line number in the file.
+        line: u64,
+        /// Number of columns in the header row.
+        expected: usize,
+        /// Number of columns in this row.
+        found: usize,
+    },
+    /// A value could not be parsed, or a required value is empty.
     #[error("line {line}: invalid {column} {value:?}")]
     InvalidValue {
         /// 1-based line number in the file.

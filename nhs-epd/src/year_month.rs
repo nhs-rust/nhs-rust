@@ -24,9 +24,9 @@ pub struct YearMonth {
 }
 
 impl YearMonth {
-    /// A month; `None` unless `month` is 1 to 12.
+    /// A month; `None` unless `year` is at most 9999 and `month` is 1 to 12.
     pub fn new(year: u16, month: u8) -> Option<Self> {
-        (1..=12).contains(&month).then_some(Self { year, month })
+        (year <= 9999 && (1..=12).contains(&month)).then_some(Self { year, month })
     }
 
     /// The year.
@@ -39,13 +39,15 @@ impl YearMonth {
         self.month
     }
 
-    /// The first calendar date in this reporting month, if the year is within `jiff`'s range (`<= 9999`).
+    /// The first calendar date in this reporting month. Always `Some`, because
+    /// `jiff` covers every year that a `YearMonth` can hold.
     pub fn first_day(self) -> Option<Date> {
         let year = i16::try_from(self.year).ok()?;
         Date::new(year, self.month as i8, 1).ok()
     }
 
-    /// The last calendar date in this reporting month, if the year is within `jiff`'s range (`<= 9999`).
+    /// The last calendar date in this reporting month. Always `Some`, like
+    /// [`YearMonth::first_day`].
     pub fn last_day(self) -> Option<Date> {
         self.first_day().map(Date::last_of_month)
     }

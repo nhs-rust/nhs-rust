@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct VmpFile {
     /// `<VMPS>`
-    #[serde(rename = "VMPS", default)]
+    #[serde(rename = "VMPS")]
     pub vmps: Vmps,
     /// `<VIRTUAL_PRODUCT_INGREDIENT>`
     #[serde(rename = "VIRTUAL_PRODUCT_INGREDIENT", default)]
@@ -30,7 +30,7 @@ pub struct VmpFile {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Vmps {
     /// Items.
-    #[serde(rename = "VMP", default)]
+    #[serde(rename = "VMP")]
     pub items: Vec<Vmp>,
 }
 
@@ -41,13 +41,13 @@ pub struct Vmp {
     #[serde(rename = "VPID")]
     pub id: VmpId,
     /// Date the identifier became valid.
-    #[serde(rename = "VPIDDT")]
+    #[serde(rename = "VPIDDT", default, deserialize_with = "crate::de::optional")]
     pub id_date: Option<Date>,
     /// Previous identifier.
-    #[serde(rename = "VPIDPREV")]
+    #[serde(rename = "VPIDPREV", default, deserialize_with = "crate::de::optional")]
     pub id_previous: Option<VmpId>,
     /// Parent VTM.
-    #[serde(rename = "VTMID")]
+    #[serde(rename = "VTMID", default, deserialize_with = "crate::de::optional")]
     pub vtm_id: Option<VtmId>,
     /// Invalidity flag.
     #[serde(rename = "INVALID", default, deserialize_with = "crate::de::flag")]
@@ -56,25 +56,37 @@ pub struct Vmp {
     #[serde(rename = "NM")]
     pub name: String,
     /// Abbreviated name (max 60 characters).
-    #[serde(rename = "ABBREVNM")]
+    #[serde(rename = "ABBREVNM", default, deserialize_with = "crate::de::optional")]
     pub abbreviated_name: Option<String>,
     /// Basis of preferred name (lookup `BASIS_OF_NAME`).
     #[serde(rename = "BASISCD")]
     pub basis_code: Code,
     /// Date of name applicability.
-    #[serde(rename = "NMDT")]
+    #[serde(rename = "NMDT", default, deserialize_with = "crate::de::optional")]
     pub name_date: Option<Date>,
     /// Previous name.
-    #[serde(rename = "NMPREV")]
+    #[serde(rename = "NMPREV", default, deserialize_with = "crate::de::optional")]
     pub name_previous: Option<String>,
     /// Basis of previous name (lookup `BASIS_OF_NAME`).
-    #[serde(rename = "BASIS_PREVCD")]
+    #[serde(
+        rename = "BASIS_PREVCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub basis_previous_code: Option<Code>,
     /// Reason for name change (lookup `NAMECHANGE_REASON`).
-    #[serde(rename = "NMCHANGECD")]
+    #[serde(
+        rename = "NMCHANGECD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub name_change_code: Option<Code>,
     /// Combination product indicator (lookup `COMBINATION_PROD_IND`).
-    #[serde(rename = "COMBPRODCD")]
+    #[serde(
+        rename = "COMBPRODCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub combination_product_code: Option<Code>,
     /// Prescribing status (lookup `VIRTUAL_PRODUCT_PRES_STATUS`).
     #[serde(rename = "PRES_STATCD")]
@@ -92,22 +104,38 @@ pub struct Vmp {
     #[serde(rename = "CFC_F", default, deserialize_with = "crate::de::flag")]
     pub cfc_free: bool,
     /// Non-availability indicator (lookup `VIRTUAL_PRODUCT_NON_AVAIL`).
-    #[serde(rename = "NON_AVAILCD")]
+    #[serde(
+        rename = "NON_AVAILCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub non_availability_code: Option<Code>,
     /// Non-availability status date.
-    #[serde(rename = "NON_AVAILDT")]
+    #[serde(
+        rename = "NON_AVAILDT",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub non_availability_date: Option<Date>,
     /// Dose form indicator (lookup `DF_INDICATOR`).
-    #[serde(rename = "DF_INDCD")]
+    #[serde(rename = "DF_INDCD", default, deserialize_with = "crate::de::optional")]
     pub dose_form_indicator_code: Option<Code>,
     /// Unit dose form size.
-    #[serde(rename = "UDFS")]
+    #[serde(rename = "UDFS", default, deserialize_with = "crate::de::optional")]
     pub unit_dose_form_size: Option<Decimal>,
     /// Unit dose form units.
-    #[serde(rename = "UDFS_UOMCD")]
+    #[serde(
+        rename = "UDFS_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub unit_dose_form_size_uom: Option<UnitOfMeasureId>,
     /// Unit dose unit of measure.
-    #[serde(rename = "UNIT_DOSE_UOMCD")]
+    #[serde(
+        rename = "UNIT_DOSE_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub unit_dose_uom: Option<UnitOfMeasureId>,
 }
 
@@ -129,22 +157,42 @@ pub struct VirtualProductIngredient {
     #[serde(rename = "ISID")]
     pub ingredient_id: IngredientId,
     /// Basis of pharmaceutical strength (lookup `BASIS_OF_STRNTH`).
-    #[serde(rename = "BASIS_STRNTCD")]
+    #[serde(
+        rename = "BASIS_STRNTCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub basis_of_strength_code: Option<Code>,
     /// Basis of strength substance.
-    #[serde(rename = "BS_SUBID")]
+    #[serde(rename = "BS_SUBID", default, deserialize_with = "crate::de::optional")]
     pub basis_of_strength_substance_id: Option<IngredientId>,
     /// Strength numerator value.
-    #[serde(rename = "STRNT_NMRTR_VAL")]
+    #[serde(
+        rename = "STRNT_NMRTR_VAL",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub strength_numerator_value: Option<Decimal>,
     /// Strength numerator unit.
-    #[serde(rename = "STRNT_NMRTR_UOMCD")]
+    #[serde(
+        rename = "STRNT_NMRTR_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub strength_numerator_uom: Option<UnitOfMeasureId>,
     /// Strength denominator value.
-    #[serde(rename = "STRNT_DNMTR_VAL")]
+    #[serde(
+        rename = "STRNT_DNMTR_VAL",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub strength_denominator_value: Option<Decimal>,
     /// Strength denominator unit.
-    #[serde(rename = "STRNT_DNMTR_UOMCD")]
+    #[serde(
+        rename = "STRNT_DNMTR_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub strength_denominator_uom: Option<UnitOfMeasureId>,
 }
 
@@ -223,9 +271,13 @@ pub struct ControlDrugInfo {
     #[serde(rename = "CATCD")]
     pub category_code: Code,
     /// Date of applicability.
-    #[serde(rename = "CATDT")]
+    #[serde(rename = "CATDT", default, deserialize_with = "crate::de::optional")]
     pub category_date: Option<Date>,
     /// Previous category (lookup `CONTROL_DRUG_CATEGORY`).
-    #[serde(rename = "CAT_PREVCD")]
+    #[serde(
+        rename = "CAT_PREVCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub category_previous_code: Option<Code>,
 }

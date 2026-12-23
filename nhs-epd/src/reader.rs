@@ -59,6 +59,7 @@ impl Columns {
 pub struct Reader<R> {
     csv: csv::Reader<R>,
     columns: Columns,
+    width: usize,
     record: StringRecord,
 }
 
@@ -74,13 +75,17 @@ impl<R: Read> Reader<R> {
     pub fn new(reader: R) -> Result<Self, Error> {
         let mut csv = csv::ReaderBuilder::new()
             .has_headers(true)
+            // `read_row` checks the length, after skipping blank rows.
             .flexible(true)
             .buffer_capacity(1 << 20)
             .from_reader(reader);
-        let columns = Columns::from_header(csv.headers()?)?;
+        let header = csv.headers()?;
+        let width = header.len();
+        let columns = Columns::from_header(header)?;
         Ok(Self {
             csv,
             columns,
+            width,
             record: StringRecord::new(),
         })
     }
@@ -90,7 +95,9 @@ impl<R: Read> Reader<R> {
         Ok(self.csv.headers()?)
     }
 
-    /// Read the next row, or `None` at the end of the file.
+    /// Read the next row, or `None` at the end of the file. Blank rows are skipped.
+    ///
+    /// After an error in one row, the next call reads the row after it.
     pub fn read_row(&mut self) -> Result<Option<Row>, Error> {
         loop {
             if !self.csv.read_record(&mut self.record)? {
@@ -103,12 +110,23 @@ impl<R: Read> Reader<R> {
         let r = &self.record;
         let c = &self.columns;
         let line = r.position().map_or(0, |p| p.line());
-        let get = |i: usize| r.get(i).unwrap_or("").trim();
+        if r.len() != self.width {
+            return Err(Error::ColumnCount {
+                line,
+                expected: self.width,
+                found: r.len(),
+            });
+        }
+        let get = |i: usize| r[i].trim();
         let opt = |i: Option<usize>| i.map(get).unwrap_or("");
         let invalid = |column: &'static str, value: &str| Error::InvalidValue {
             line,
             column,
             value: value.to_owned(),
+        };
+        let need = |i: usize, column: &'static str| match get(i) {
+            "" => Err(invalid(column, "")),
+            v => Ok(v.to_owned()),
         };
         let dec = |i: usize, column: &'static str| {
             let v = get(i);
@@ -119,10 +137,10 @@ impl<R: Read> Reader<R> {
         let snomed = opt(c.snomed_code);
         Ok(Some(Row {
             year_month: ym.parse().map_err(|_| invalid("YEAR_MONTH", ym))?,
-            practice_code: get(c.practice_code).to_owned(),
+            practice_code: need(c.practice_code, "PRACTICE_CODE")?,
             practice_name: opt(c.practice_name).to_owned(),
             bnf_chemical_substance_code: opt(c.chemical_substance_code).to_owned(),
-            bnf_presentation_code: get(c.presentation_code).to_owned(),
+            bnf_presentation_code: need(c.presentation_code, "BNF_PRESENTATION_CODE")?,
             bnf_presentation_name: opt(c.presentation_name).to_owned(),
             snomed_code: if snomed.is_empty() {
                 None
@@ -138,7 +156,11 @@ impl<R: Read> Reader<R> {
             },
             nic: dec(c.nic, "NIC")?,
             actual_cost: dec(c.actual_cost, "ACTUAL_COST")?,
-            unidentified: opt(c.unidentified).eq_ignore_ascii_case("Y"),
+            unidentified: match opt(c.unidentified) {
+                "Y" | "y" => true,
+                "N" | "n" | "" => false,
+                v => return Err(invalid("UNIDENTIFIED", v)),
+            },
         }))
     }
 }

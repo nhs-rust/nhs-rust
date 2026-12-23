@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AmppFile {
     /// `<AMPPS>`
-    #[serde(rename = "AMPPS", default)]
+    #[serde(rename = "AMPPS")]
     pub ampps: Ampps,
     /// `<APPLIANCE_PACK_INFO>`
     #[serde(rename = "APPLIANCE_PACK_INFO", default)]
@@ -30,7 +30,7 @@ pub struct AmppFile {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ampps {
     /// Items.
-    #[serde(rename = "AMPP", default)]
+    #[serde(rename = "AMPP")]
     pub items: Vec<Ampp>,
 }
 
@@ -47,7 +47,7 @@ pub struct Ampp {
     #[serde(rename = "NM")]
     pub name: String,
     /// Abbreviated name (max 60 characters).
-    #[serde(rename = "ABBREVNM")]
+    #[serde(rename = "ABBREVNM", default, deserialize_with = "crate::de::optional")]
     pub abbreviated_name: Option<String>,
     /// Parent VMPP.
     #[serde(rename = "VPPID")]
@@ -56,19 +56,23 @@ pub struct Ampp {
     #[serde(rename = "APID")]
     pub amp_id: AmpId,
     /// Combination pack indicator (lookup `COMBINATION_PACK_IND`).
-    #[serde(rename = "COMBPACKCD")]
+    #[serde(
+        rename = "COMBPACKCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub combination_pack_code: Option<Code>,
     /// Legal category (lookup `LEGAL_CATEGORY`).
     #[serde(rename = "LEGAL_CATCD")]
     pub legal_category_code: Code,
     /// Sub pack information (max 30 characters).
-    #[serde(rename = "SUBP")]
+    #[serde(rename = "SUBP", default, deserialize_with = "crate::de::optional")]
     pub sub_pack: Option<String>,
     /// Discontinued indicator (lookup `DISCONTINUED_IND`).
-    #[serde(rename = "DISCCD")]
+    #[serde(rename = "DISCCD", default, deserialize_with = "crate::de::optional")]
     pub discontinued_code: Option<Code>,
     /// Date of discontinuation.
-    #[serde(rename = "DISCDT")]
+    #[serde(rename = "DISCDT", default, deserialize_with = "crate::de::optional")]
     pub discontinued_date: Option<Date>,
 }
 
@@ -90,13 +94,25 @@ pub struct AppliancePackInfo {
     #[serde(rename = "REIMB_STATCD")]
     pub reimbursement_status_code: Code,
     /// Date the reimbursement status became effective.
-    #[serde(rename = "REIMB_STATDT")]
+    #[serde(
+        rename = "REIMB_STATDT",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub reimbursement_status_date: Option<Date>,
     /// Previous reimbursement status (lookup `REIMBURSEMENT_STATUS`).
-    #[serde(rename = "REIMB_STATPREVCD")]
+    #[serde(
+        rename = "REIMB_STATPREVCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub reimbursement_status_previous_code: Option<Code>,
     /// Order number of pack within the Drug Tariff.
-    #[serde(rename = "PACK_ORDER_NO")]
+    #[serde(
+        rename = "PACK_ORDER_NO",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub pack_order_number: Option<String>,
 }
 
@@ -158,13 +174,17 @@ pub struct PriceInfo {
     #[serde(rename = "APPID")]
     pub ampp_id: AmppId,
     /// Price, in pence.
-    #[serde(rename = "PRICE")]
+    #[serde(rename = "PRICE", default, deserialize_with = "crate::de::optional")]
     pub price: Option<u64>,
     /// Date of price validity.
-    #[serde(rename = "PRICEDT")]
+    #[serde(rename = "PRICEDT", default, deserialize_with = "crate::de::optional")]
     pub price_date: Option<Date>,
     /// Price before the change date, in pence.
-    #[serde(rename = "PRICE_PREV")]
+    #[serde(
+        rename = "PRICE_PREV",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub price_previous: Option<u64>,
     /// Basis of price (lookup `PRICE_BASIS`).
     #[serde(rename = "PRICE_BASISCD")]
@@ -186,10 +206,14 @@ pub struct ReimbursementInfo {
     #[serde(rename = "APPID")]
     pub ampp_id: AmppId,
     /// Prescription charges.
-    #[serde(rename = "PX_CHRGS")]
+    #[serde(rename = "PX_CHRGS", default, deserialize_with = "crate::de::optional")]
     pub prescription_charges: Option<u8>,
     /// Dispensing fees.
-    #[serde(rename = "DISP_FEES")]
+    #[serde(
+        rename = "DISP_FEES",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub dispensing_fees: Option<u8>,
     /// Broken bulk.
     #[serde(rename = "BB", default, deserialize_with = "crate::de::flag")]
@@ -201,10 +225,14 @@ pub struct ReimbursementInfo {
     #[serde(rename = "CAL_PACK", default, deserialize_with = "crate::de::flag")]
     pub calendar_pack: bool,
     /// Special container (lookup `SPEC_CONT`).
-    #[serde(rename = "SPEC_CONTCD")]
+    #[serde(
+        rename = "SPEC_CONTCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub special_container_code: Option<Code>,
     /// Discount not deducted (lookup `DND`).
-    #[serde(rename = "DND")]
+    #[serde(rename = "DND", default, deserialize_with = "crate::de::optional")]
     pub discount_not_deducted_code: Option<Code>,
     /// FP34D prescription item.
     #[serde(rename = "FP34D", default, deserialize_with = "crate::de::flag")]

@@ -34,7 +34,7 @@ match ods.lookup("A81001") {
 let on_date = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 ```
 
-`lookup` 会去除代码两端的空白并转为大写。如果机构有关闭日期，或（对全科诊所而言）状态代码为 `C` 或 `INACTIVE`，则视为已关闭。`lookup_on(code, date)` 按包含开业与关闭日期当天的方式判断指定日期的状态。不是有效 ODS 代码的字符串返回 `Unknown`。ODS 导出文件由 NHS England Digital 依据开放政府许可（Open Government Licence）v3.0 发布。
+`lookup` 会去除代码两端的空白并转为大写。如果机构有关闭日期，或（对全科诊所而言）状态为已关闭、休眠或拟议，则视为已关闭。`lookup` 不知道今天的日期，因此会把将来的关闭日期视为已关闭。如需查询某一天（包括今天）的状态，请使用 `lookup_on(code, date)`，它把开业与关闭日期当天都算作开业。不是有效 ODS 代码的字符串返回 `Unknown`。ODS 导出文件由 NHS England Digital 依据开放政府许可（Open Government Licence）v3.0 发布。
 
 ## 测试
 

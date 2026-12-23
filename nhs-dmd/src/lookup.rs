@@ -28,7 +28,7 @@ pub struct LookupFile {
     #[serde(rename = "LICENSING_AUTHORITY", default)]
     pub licensing_authority: LookupTable,
     /// Units of measure (SNOMED CT codes).
-    #[serde(rename = "UNIT_OF_MEASURE", default)]
+    #[serde(rename = "UNIT_OF_MEASURE")]
     pub unit_of_measure: LookupTable,
     /// Formulations (SNOMED CT codes).
     #[serde(rename = "FORM", default)]
@@ -43,7 +43,7 @@ pub struct LookupFile {
     #[serde(rename = "DT_PAYMENT_CATEGORY", default)]
     pub dt_payment_category: LookupTable,
     /// Suppliers (SNOMED CT codes).
-    #[serde(rename = "SUPPLIER", default)]
+    #[serde(rename = "SUPPLIER")]
     pub supplier: LookupTable,
     /// Flavours.
     #[serde(rename = "FLAVOUR", default)]
@@ -112,10 +112,10 @@ pub struct LookupInfo {
     #[serde(rename = "CD")]
     pub code: Code,
     /// Date the code applies from.
-    #[serde(rename = "CDDT")]
+    #[serde(rename = "CDDT", default, deserialize_with = "crate::de::optional")]
     pub code_date: Option<Date>,
     /// Previous code.
-    #[serde(rename = "CDPREV")]
+    #[serde(rename = "CDPREV", default, deserialize_with = "crate::de::optional")]
     pub code_previous: Option<Code>,
     /// Invalidity flag (`SUPPLIER` only).
     #[serde(rename = "INVALID", default, deserialize_with = "crate::de::flag")]

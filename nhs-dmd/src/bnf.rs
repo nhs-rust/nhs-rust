@@ -29,16 +29,20 @@ pub struct BnfVmp {
     #[serde(rename = "VPID")]
     pub vmp_id: VmpId,
     /// BNF code.
-    #[serde(rename = "BNF")]
+    #[serde(rename = "BNF", default, deserialize_with = "crate::de::optional")]
     pub bnf: Option<String>,
     /// ATC code.
-    #[serde(rename = "ATC")]
+    #[serde(rename = "ATC", default, deserialize_with = "crate::de::optional")]
     pub atc: Option<String>,
     /// Defined daily dose for the ATC code.
-    #[serde(rename = "DDD")]
+    #[serde(rename = "DDD", default, deserialize_with = "crate::de::optional")]
     pub ddd: Option<Decimal>,
     /// Defined daily dose unit.
-    #[serde(rename = "DDD_UOMCD")]
+    #[serde(
+        rename = "DDD_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub ddd_uom: Option<UnitOfMeasureId>,
 }
 

@@ -26,6 +26,9 @@
 //! | 26 | Prescribing setting (`epraccur`: role ids such as `RO76`; legacy digit) |
 //! | 27 | Null |
 //!
+//! Files must be UTF-8, as the current ODS exports are. A byte that is not UTF-8
+//! is an error, not a replacement character, so convert older files first.
+//!
 //! Only columns 1, 2, 11, and 12 are required; rows may have fewer than 27
 //! columns. Readers do not check which export a file is, so pass each file to
 //! the reader for its kind.
@@ -60,7 +63,8 @@ pub fn read_sub_icb_locations<R: Read>(reader: R) -> Result<Vec<Organisation>, E
 ///
 /// The file also lists government office regions (with one-letter codes), Welsh
 /// bodies, and former IT programmes. Rows are kept only if the name contains
-/// `REGION` but not `GOVERNMENT OFFICE`; the rest are skipped.
+/// `REGION` but not `GOVERNMENT OFFICE`; the rest are skipped. If every row was
+/// skipped, the result is [`Error::NoRegions`].
 pub fn read_nhs_england_regions<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::NhsEnglandRegion)
 }
@@ -76,6 +80,7 @@ pub fn read_standard<R: Read>(
         .trim(csv::Trim::All)
         .from_reader(reader);
     let mut out = Vec::new();
+    let mut skipped = false;
     for record in csv.records() {
         let record = record?;
         let line = record.position().map_or(0, |p| p.line());
@@ -83,6 +88,7 @@ pub fn read_standard<R: Read>(
             continue;
         }
         if kind == OrganisationKind::NhsEnglandRegion && !is_region(record.get(1).unwrap_or("")) {
+            skipped = true;
             continue;
         }
         if record.len() < MIN_COLUMNS {
@@ -125,6 +131,9 @@ pub fn read_standard<R: Read>(
                 None
             },
         });
+    }
+    if skipped && out.is_empty() {
+        return Err(Error::NoRegions);
     }
     Ok(out)
 }

@@ -17,7 +17,6 @@ autotests = false
 
 [dependencies]
 csv = "1.4.0"
-jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
 nhs-core = { version = "0.0.1", path = "../nhs-core" }
 rust_decimal = { version = "1.43.0", default-features = false, features = ["serde-str", "std"] }
 serde = { version = "1.0.230", features = ["derive"] }
@@ -25,6 +24,8 @@ thiserror = "2.0.21"
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
+# A range, so that this can be published before the newest nhs-dmd is 2 days old
+# (see global-min-publish-age in AGENTS.md). Raise the limit with each release of nhs-dmd.
 nhs-dmd = { version = ">=0.0.3, <=0.0.7", path = "../nhs-dmd" }
 nhs-ods = { version = "0.0.6", path = "../nhs-ods" }
 proptest.workspace = true
