@@ -8,6 +8,10 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
+## nhs 0.1.1 (December 2026)
+
+- The `cli` and `fake` features now require nhs-cli 0.1.1 and nhs-fake 0.1.1, so `nhs::cli` has `nhs ods` and `nhs::fake` has `write_dmd`.
+
 ## nhs-cli 0.1.1 and nhs-fake 0.1.1 (2026-12-23)
 
 ### nhs-cli
