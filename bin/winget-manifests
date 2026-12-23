@@ -37,7 +37,7 @@ installer() {
   name="nhs-$version-$2"
   [ "$dir" != "$tmp" ] ||
     curl --fail --silent --show-error --location --output "$dir/$name.zip" "$release/$name.zip"
-  sha256=$(shasum -a 256 "$dir/$name.zip" | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')
+  sha256=$({ sha256sum "$dir/$name.zip" 2>/dev/null || shasum -a 256 "$dir/$name.zip"; } | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')
   [ -n "$sha256" ] || exit 1
   cat <<EOF
 - Architecture: $1
