@@ -30,13 +30,12 @@ Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.m
 
 ## Documentation
 
-- [ ] Add topic pages for nhs-cli and nhs-fake in all 11 locales (the home pages have a short section each), and mention `nhs ods` and `nhs fake dmd` there (nhs-cli 0.1.1 or later).
 - [ ] README and locale home pages: revisit the NHS England merger into DHSC once the planned 2027 transition completes.
-- [ ] Have native speakers review the home pages, Welsh health board terminology, ODS/TRUD updates, and prescribing example in zh-cn, hi-in, cy-gb, and ar-eg.
+- [ ] Have native speakers review the home pages, Welsh health board terminology, ODS/TRUD updates, and prescribing example, and the nhs-cli and nhs-fake topics in zh-cn, hi-in, cy-gb, and ar-eg.
 
 ## Release process
 
-- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. It has the label `Validation-Executable-Error`, probably because `nhs` with no arguments exits with status 2; a comment naming `nhs.exe --version` asks an administrator to clear it. Once it is merged, submit 0.1.1, in which `nhs` with no arguments exits with status 0 (not 0.1.0, which has the same problem as 0.0.3), and remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The locale pages have no such note, so publish the website after the merge.
+- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. It has the label `Validation-Executable-Error`, probably because `nhs` with no arguments exits with status 2; a comment naming `nhs.exe --version` asks an administrator to clear it. Once it is merged, submit 0.1.1, in which `nhs` with no arguments exits with status 0 (not 0.1.0, which has the same problem as 0.0.3), and remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The 11 locale home pages and nhs-cli topics say the same, so change them too, then publish the website.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).
 

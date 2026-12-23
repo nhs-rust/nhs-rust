@@ -53,15 +53,16 @@
 
 `nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数，因此合计可以精确到便士。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。
 
-### nhs-cli 和 nhs-fake：测试用数据
+### [nhs-cli](topics/nhs-命令行工具/) 和 [nhs-fake](topics/nhs-虚构数据/)：测试用数据
 
-测试和演示不应依赖真实的 NHS 数据。`nhs-fake` 生成虚构的 ODS 导出文件、处方数据行和 NHS 号码，相同的种子每次生成相同的结果。`nhs-cli` 以 `nhs fake` 命令提供此功能：
+测试和演示不应依赖真实的 NHS 数据。`nhs-fake` 生成虚构的 ODS 导出文件、dm+d 发布、处方数据行和 NHS 号码，相同的种子每次生成相同的结果。`nhs-cli` 以 `nhs fake` 命令提供此功能，它的 `nhs ods` 命令则可在 CSV 导出文件中查询 ODS 代码：
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
-winget install nhs              # winget (Windows)
+winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
+nhs ods ZZ0001
 ```
 
 ## 数据

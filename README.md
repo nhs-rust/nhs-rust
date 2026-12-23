@@ -35,7 +35,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
 | [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data; `nhs ods` looks ODS codes up. |
-| [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, prescribing rows, and NHS numbers. |
+| [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, dm+d releases, prescribing rows, and NHS numbers. |
 
 ### nhs
 

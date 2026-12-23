@@ -1,0 +1,52 @@
+# nhs-cli
+
+`nhs` 命令：在命令行中按 ODS 代码查询 NHS 机构，并生成虚构的 NHS 数据。
+
+也可以通过 `nhs` crate 的 `cli` feature，以 `nhs::cli` 使用。
+
+- Crate: https://crates.io/crates/nhs-cli
+- 文档: https://docs.rs/nhs-cli
+
+## 安装
+
+```sh
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+cargo install nhs-cli           # Cargo
+```
+
+在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，批准后即可用 `winget install nhs` 安装。
+
+## 查询 ODS 代码：`nhs ods`
+
+把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`eccg.csv`、`eauth.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
+
+```sh
+nhs ods --dir ods A81001 RJ1
+nhs ods --dir ods --on 2020-03-31 A81001
+```
+
+每个代码输出一行，各列以制表符分隔：代码、状态、开业日期、关闭日期、类型和名称。
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+状态为 `open`（开业）、`closed`（已关闭）或 `unknown`（未知）。`closed` 也包括休眠、拟议或尚未开业的机构。只要有一个代码未知，退出状态就是 1。
+
+## 生成虚构数据：`nhs fake`
+
+数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`eccg`、`eauth`、`epd`、`dmd`、`nhs-number` 和 `all`：
+
+```sh
+nhs fake epraccur -n 100 -o epraccur.csv
+nhs fake epd -n 1000 -o epd.csv
+nhs fake dmd -n 50 -o fake-dmd
+nhs fake nhs-number -n 20 --seed 7
+nhs fake all -n 100 -o fake-data
+```
+
+相同的 `--seed` 生成相同的数据。`dmd` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
+
+`nhs ods` 和 `nhs fake dmd` 需要 0.1.1 或更高版本。
+
+翻译： [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

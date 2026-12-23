@@ -53,15 +53,16 @@
 
 تقرأ `nhs-epd` الملف صفًا واحدًا في كل مرة، فيبقى استهلاك الذاكرة ثابتًا، وتقرأ التكاليف أعدادًا عشرية دقيقة، فتأتي المجاميع صحيحة حتى آخر بنس. ويدعم كل صف التسلسل عبر Serde وتحويل شهر التقرير إلى حدود `Date` عبر `YearMonth::first_day` و`last_day`، ويعطي رمز ODS للعيادة (`nhs-ods`) ومنذ يوليو 2025 رمز dm+d للمنتج (`nhs-dmd`).
 
-### nhs-cli و nhs-fake: بيانات للاختبار
+### [nhs-cli](topics/nhs-سطر-الأوامر/) و[nhs-fake](topics/nhs-بيانات-وهمية/): بيانات للاختبار
 
-لا ينبغي أن تحتاج الاختبارات والعروض التوضيحية إلى بيانات NHS حقيقية. تنشئ `nhs-fake` ملفات تصدير ODS وصفوف وصفات طبية وأرقام NHS مختلقة، وتعطي البذرة نفسها البيانات نفسها في كل مرة. وتوفرها `nhs-cli` من خلال الأمر `nhs fake`:
+لا ينبغي أن تحتاج الاختبارات والعروض التوضيحية إلى بيانات NHS حقيقية. تنشئ `nhs-fake` ملفات تصدير ODS وإصدارات dm+d وصفوف وصفات طبية وأرقام NHS مختلقة، وتعطي البذرة نفسها البيانات نفسها في كل مرة. وتوفرها `nhs-cli` من خلال الأمر `nhs fake`، ويبحث أمرها `nhs ods` عن رموز ODS في ملفات CSV المصدَّرة:
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
-winget install nhs              # winget (Windows)
+winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
+nhs ods ZZ0001
 ```
 
 ## البيانات

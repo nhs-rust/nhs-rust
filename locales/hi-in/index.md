@@ -53,15 +53,16 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 
 `nhs-epd` फ़ाइल को एक बार में एक पंक्ति स्ट्रीम करता है, इसलिए मेमोरी स्थिर रहती है, और लागतों को सटीक दशमलव के रूप में पढ़ता है, इसलिए योग पेनी तक सही आते हैं। हर पंक्ति Serde को सपोर्ट करती है, `YearMonth::first_day` / `last_day` से `Date` सीमाओं में बदलती है, और प्रैक्टिस का ODS कोड (`nhs-ods` से खोजें) तथा जुलाई 2025 से उत्पाद का dm+d कोड (`nhs-dmd` से खोजें) देती है।
 
-### nhs-cli और nhs-fake: परीक्षण के लिए डेटा
+### [nhs-cli](topics/nhs-कमांड-लाइन/) और [nhs-fake](topics/nhs-काल्पनिक-डेटा/): परीक्षण के लिए डेटा
 
-परीक्षणों और डेमो के लिए असली NHS डेटा की ज़रूरत नहीं होनी चाहिए। `nhs-fake` काल्पनिक ODS निर्यात, प्रिस्क्रिप्शन पंक्तियाँ और NHS नंबर बनाता है, और एक ही seed से हर बार एक ही डेटा मिलता है। `nhs-cli` इसे `nhs fake` कमांड के रूप में देता है:
+परीक्षणों और डेमो के लिए असली NHS डेटा की ज़रूरत नहीं होनी चाहिए। `nhs-fake` काल्पनिक ODS निर्यात, dm+d रिलीज़, प्रिस्क्रिप्शन पंक्तियाँ और NHS नंबर बनाता है, और एक ही seed से हर बार एक ही डेटा मिलता है। `nhs-cli` इसे `nhs fake` कमांड के रूप में देता है। इसका `nhs ods` कमांड CSV निर्यात में ODS कोड खोजता है:
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
-winget install nhs              # winget (Windows)
+winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
+nhs ods ZZ0001
 ```
 
 ## डेटा
