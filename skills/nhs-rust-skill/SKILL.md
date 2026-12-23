@@ -17,6 +17,8 @@ Pick the crate by the question:
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
 | I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
 
+To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `winget install nhs` (Windows, once the package is approved), or `cargo install nhs-cli`.
+
 ## Typical pipeline
 
 1. `nhs-trud`: download and unzip the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked, `download_and_unzip` extracts nested archives too, and with the optional `pgp` feature, `verify_archive_signature_with_key` checks the archive against TRUD's PGP signature.

@@ -58,8 +58,9 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as the `nhs fake` command:
 
 ```sh
-brew install nhs-rust/tap/nhs   # Homebrew
-cargo install nhs-cli          # Cargo
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+winget install nhs              # winget (Windows)
+cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

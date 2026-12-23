@@ -38,7 +38,7 @@ Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.m
 
 ## Release process
 
-- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. Once it is merged, add `winget install nhs` to the READMEs, `llms.txt` and all 11 locales.
+- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. Once it is merged, remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The locale pages have no such note, so publish the website after the merge.
 - [ ] Homebrew: copy the output of `bin/brew-formula 0.0.3` to `Formula/nhs.rb` in `nhs-rust/homebrew-tap`, which still installs 0.0.2.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Remote mirrors: `origin` pushes to GitHub, GitLab, and Codefloe. Create `nhs-rust/nhs-rust` on Codeberg before re-adding `git@codeberg.org:nhs-rust/nhs-rust.git` as a `pushurl`.

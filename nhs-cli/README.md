@@ -4,13 +4,29 @@ The `nhs` command: NHS data from the command line.
 
 ## Install
 
-With [Homebrew](https://brew.sh), on macOS or Linux:
+### macOS and Linux
+
+With [Homebrew](https://brew.sh):
 
 ```sh
 brew install nhs-rust/tap/nhs
 ```
 
-With Cargo:
+To update it later, run `brew update` and then `brew upgrade nhs`.
+
+### Windows
+
+With [winget](https://learn.microsoft.com/windows/package-manager/winget/), which comes with Windows 11 and current versions of Windows 10:
+
+```sh
+winget install nhs
+```
+
+Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
+
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [nhs 0.0.3 release](https://github.com/nhs-rust/nhs-rust/releases/tag/nhs-cli-v0.0.3) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it.
+
+### With Cargo
 
 ```sh
 cargo install nhs-cli

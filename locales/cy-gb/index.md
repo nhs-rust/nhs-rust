@@ -58,8 +58,9 @@ Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn 
 Ni ddylai profion ac arddangosiadau fod angen data go iawn y GIG. Mae `nhs-fake` yn creu allforion ODS, rhesi rhagnodi a rhifau GIG ffug, ac mae’r un hedyn yn rhoi’r un data bob tro. Mae `nhs-cli` yn ei gynnig fel y gorchymyn `nhs fake`:
 
 ```sh
-brew install nhs-rust/tap/nhs   # Homebrew
-cargo install nhs-cli          # Cargo
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+winget install nhs              # winget (Windows)
+cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

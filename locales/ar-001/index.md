@@ -58,8 +58,9 @@
 لا ينبغي أن تحتاج الاختبارات والعروض التوضيحية إلى بيانات NHS حقيقية. تنشئ `nhs-fake` ملفات تصدير ODS وصفوف وصفات طبية وأرقام NHS مختلقة، وتعطي البذرة نفسها البيانات نفسها في كل مرة. وتوفرها `nhs-cli` من خلال الأمر `nhs fake`:
 
 ```sh
-brew install nhs-rust/tap/nhs   # Homebrew
-cargo install nhs-cli          # Cargo
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+winget install nhs              # winget (Windows)
+cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

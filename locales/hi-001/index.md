@@ -58,8 +58,9 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 परीक्षणों और डेमो के लिए असली NHS डेटा की ज़रूरत नहीं होनी चाहिए। `nhs-fake` काल्पनिक ODS निर्यात, प्रिस्क्रिप्शन पंक्तियाँ और NHS नंबर बनाता है, और एक ही seed से हर बार एक ही डेटा मिलता है। `nhs-cli` इसे `nhs fake` कमांड के रूप में देता है:
 
 ```sh
-brew install nhs-rust/tap/nhs   # Homebrew
-cargo install nhs-cli          # Cargo
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+winget install nhs              # winget (Windows)
+cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

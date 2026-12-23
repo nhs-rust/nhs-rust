@@ -94,9 +94,12 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
-cargo install nhs-cli          # or with Cargo
+winget install nhs              # winget, on Windows
+cargo install nhs-cli           # or with Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
+
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 
 On Debian or Ubuntu, you can [build a package](nhs-cli/README.md#debian-and-ubuntu) and install it with `apt`.
 

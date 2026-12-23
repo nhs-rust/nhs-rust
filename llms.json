@@ -107,6 +107,26 @@
       "entry_points": [
         "nhs fake"
       ],
+      "install": [
+        {
+          "method": "Homebrew",
+          "platforms": ["macOS", "Linux"],
+          "command": "brew install nhs-rust/tap/nhs"
+        },
+        {
+          "method": "winget",
+          "platforms": ["Windows"],
+          "command": "winget install nhs",
+          "package_id": "nhs-rust.nhs",
+          "note": "Waiting for approval: https://github.com/microsoft/winget-pkgs/pull/515209"
+        },
+        {
+          "method": "Cargo",
+          "platforms": ["macOS", "Linux", "Windows"],
+          "command": "cargo install nhs-cli"
+        }
+      ],
+      "releases": "https://github.com/nhs-rust/nhs-rust/releases",
       "docs": "https://docs.rs/nhs-cli"
     }
   ],

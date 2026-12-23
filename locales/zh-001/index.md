@@ -58,8 +58,9 @@
 测试和演示不应依赖真实的 NHS 数据。`nhs-fake` 生成虚构的 ODS 导出文件、处方数据行和 NHS 号码，相同的种子每次生成相同的结果。`nhs-cli` 以 `nhs fake` 命令提供此功能：
 
 ```sh
-brew install nhs-rust/tap/nhs   # Homebrew
-cargo install nhs-cli          # Cargo
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+winget install nhs              # winget (Windows)
+cargo install nhs-cli           # Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 
