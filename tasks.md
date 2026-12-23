@@ -6,7 +6,6 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.md`. The code fixes are written and tested. What is left:
 
-- [ ] S1, S2 nhs-trud: 0.0.7 is published. Publish a GitHub security advisory. Affected: 0.0.4 to 0.0.6.
 - [ ] R6 Raise the `nhs-dmd` `<=0.0.7` limit in `Cargo.toml`, `nhs-epd/Cargo.toml` and `nhs-trud/Cargo.toml` with the next `nhs-dmd` release.
 - [ ] Release every crate that changed. nhs-ods, nhs-epd, nhs-dmd and nhs-core have behaviour changes that need a note: see step 2 of `plan.md`.
 - [ ] R1 Publish `nhs-fake`, `nhs-cli` and `nhs` to crates.io; until then `cargo install nhs-cli` in the docs fails.
