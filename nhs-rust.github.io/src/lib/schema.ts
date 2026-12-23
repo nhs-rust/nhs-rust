@@ -84,7 +84,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'What Rust crates are in the nhs-rust workspace?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes and NHS numbers), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command, including nhs fake).'
+							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes and NHS numbers), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command: nhs fake generates fake data, and nhs ods looks up ODS codes).'
 						}
 					},
 					{

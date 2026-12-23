@@ -426,6 +426,11 @@ section + section {
 	color: var(--color-text-muted);
 }
 
+/* Empty until a link is copied: its margin would push the button out of line. */
+.share-picker-status:empty {
+	margin: 0;
+}
+
 .footer {
 	border-top: 1px solid var(--color-border);
 	background: var(--color-surface);
@@ -781,7 +786,10 @@ pre.code-block {
 	background: var(--color-surface);
 }
 
+/* Code reads left to right in every language: `01632 960000`, not `960000 01632`. */
 .prose :not(pre) > code {
+	direction: ltr;
+	unicode-bidi: isolate;
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	padding: 0.1em 0.3em;
@@ -815,6 +823,12 @@ pre.code-block {
 	padding: 0;
 	margin: 0 0 var(--space-5);
 	list-style: none;
+}
+
+/* These lists are rows, so undo the gap between the items of a `.prose` list. */
+.breadcrumb-nav li + li,
+.pagination-nav li + li {
+	margin-top: 0;
 }
 
 .breadcrumb-nav li + li::before {

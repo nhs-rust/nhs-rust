@@ -57,7 +57,7 @@
 			</NavigationMenu>
 			<PickerBar
 				class="header-utilities"
-				labels={{
+				messages={{
 					theme: t.pickers.theme,
 					locale: t.pickers.locale,
 					textSize: t.pickers.textSize,
