@@ -1,0 +1,52 @@
+# nhs-cli
+
+The `nhs` command: look up NHS organizations by ODS code, and generate fake NHS data, from the command line.
+
+Also available as `nhs::cli`, with the `cli` feature of the `nhs` crate.
+
+- Crate: https://crates.io/crates/nhs-cli
+- Documentation: https://docs.rs/nhs-cli
+
+## Install
+
+```sh
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+cargo install nhs-cli           # Cargo
+```
+
+On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval. After that, `winget install nhs` will install it.
+
+## Look up ODS codes: `nhs ods`
+
+Put any of the ODS exports `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, and `eauth.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
+
+```sh
+nhs ods --dir ods A81001 RJ1
+nhs ods --dir ods --on 2020-03-31 A81001
+```
+
+Each code gets one line, with tabs between the columns: code, state, open date, close date, kind, and name.
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+The state is `open`, `closed`, or `unknown`. `closed` includes organizations that are dormant, proposed, or not open yet. The exit status is 1 if any code is unknown.
+
+## Generate fake data: `nhs fake`
+
+The data comes from [nhs-fake](../nhs-fake/). The kinds are `epraccur` (the default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number`, and `all`:
+
+```sh
+nhs fake epraccur -n 100 -o epraccur.csv
+nhs fake epd -n 1000 -o epd.csv
+nhs fake dmd -n 50 -o fake-dmd
+nhs fake nhs-number -n 20 --seed 7
+nhs fake all -n 100 -o fake-data
+```
+
+The same `--seed` gives the same data. `dmd` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
+
+`nhs ods` and `nhs fake dmd` need version 0.1.1 or later.
+
+Translations: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

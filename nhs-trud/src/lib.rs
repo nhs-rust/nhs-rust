@@ -28,10 +28,11 @@
 //! Or call [`Client::download_and_unzip`] (enabled by the default `unzip`
 //! Cargo feature) to download, verify, and extract the archive (including
 //! nested `.zip` files) into a directory ready for `nhs_dmd::Release::from_dir`.
-//! Enable the optional `pgp` feature to verify the release's detached PGP
-//! signature over its checksum file via [`Client::verify_checksum_signature`],
-//! [`Client::verify_checksum_signature_with_key`], and
-//! [`verify_pgp_signature`].
+//! Enable the optional `pgp` feature to check a downloaded archive against the
+//! release's PGP-signed checksum file with `Client::verify_archive_signature_with_key`.
+//!
+//! Every request has timeouts, and downloads and extraction have size limits.
+//! Change them with [`Client::with_limits`].
 //!
 //! ## Security
 //!
@@ -42,6 +43,9 @@
 mod client;
 mod error;
 #[cfg(feature = "pgp")]
+mod fciv;
+mod limits;
+#[cfg(feature = "pgp")]
 mod pgp_verify;
 mod release;
 mod sha256;
@@ -50,12 +54,13 @@ mod unzip;
 
 pub use client::{Client, DEFAULT_BASE_URL};
 pub use error::Error;
+pub use limits::Limits;
 #[cfg(feature = "pgp")]
 pub use pgp_verify::verify_pgp_signature;
 pub use release::{Release, ReleasesResponse, parse_releases};
 pub use sha256::{sha256_file, sha256_hex, sha256_reader};
 #[cfg(feature = "unzip")]
-pub use unzip::unzip;
+pub use unzip::{unzip, unzip_with_limit};
 
 /// TRUD item numbers. An item's number is in its releases page URL, such as
 /// `.../categories/6/items/24/releases`.

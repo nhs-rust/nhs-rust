@@ -1,16 +1,18 @@
 //! NHS numbers.
 
 use crate::Error;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use std::fmt;
 use std::str::FromStr;
 
 /// A ten digit NHS number with a valid modulus 11 check digit.
 ///
 /// Parsing ignores spaces and hyphens, so `"999 000 0018"` is accepted.
-/// `Debug` hides the digits, because a real number identifies a patient.
-#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+/// `Debug` and errors hide the digits, because a real number identifies a
+/// patient. `0000000000` is rejected: its check digit is valid, but it is used
+/// as a placeholder.
+#[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(into = "String")]
 pub struct NhsNumber(String);
 
 impl NhsNumber {
@@ -34,7 +36,7 @@ impl NhsNumber {
     /// The modulus 11 check digit for the first nine digits. `None` if `stem`
     /// is not nine digits, or if no NHS number starts with it.
     pub fn check_digit(stem: &str) -> Option<u32> {
-        if stem.len() != 9 || !stem.bytes().all(|b| b.is_ascii_digit()) {
+        if stem.len() != 9 || !stem.bytes().all(|b| b.is_ascii_digit()) || stem == "000000000" {
             return None;
         }
         let sum: u32 = stem
@@ -66,6 +68,16 @@ impl TryFrom<String> for NhsNumber {
     type Error = Error;
     fn try_from(s: String) -> Result<Self, Error> {
         Self::new(&s)
+    }
+}
+
+impl<'de> Deserialize<'de> for NhsNumber {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        // Serde's own errors quote the value, such as a number that should have
+        // been a string.
+        let text = String::deserialize(d)
+            .map_err(|_| D::Error::custom("invalid NHS number: expected a string"))?;
+        Self::new(&text).map_err(D::Error::custom)
     }
 }
 

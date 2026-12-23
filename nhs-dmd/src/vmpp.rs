@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct VmppFile {
     /// `<VMPPS>`
-    #[serde(rename = "VMPPS", default)]
+    #[serde(rename = "VMPPS")]
     pub vmpps: Vmpps,
     /// `<DRUG_TARIFF_INFO>`
     #[serde(rename = "DRUG_TARIFF_INFO", default)]
@@ -21,7 +21,7 @@ pub struct VmppFile {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Vmpps {
     /// Items.
-    #[serde(rename = "VMPP", default)]
+    #[serde(rename = "VMPP")]
     pub items: Vec<Vmpp>,
 }
 
@@ -41,13 +41,21 @@ pub struct Vmpp {
     #[serde(rename = "VPID")]
     pub vmp_id: VmpId,
     /// Quantity value.
-    #[serde(rename = "QTYVAL")]
+    #[serde(rename = "QTYVAL", default, deserialize_with = "crate::de::optional")]
     pub quantity_value: Option<Decimal>,
     /// Quantity unit.
-    #[serde(rename = "QTY_UOMCD")]
+    #[serde(
+        rename = "QTY_UOMCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub quantity_uom: Option<UnitOfMeasureId>,
     /// Combination pack indicator (lookup `COMBINATION_PACK_IND`).
-    #[serde(rename = "COMBPACKCD")]
+    #[serde(
+        rename = "COMBPACKCD",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub combination_pack_code: Option<Code>,
 }
 
@@ -69,13 +77,17 @@ pub struct DrugTariffInfo {
     #[serde(rename = "PAY_CATCD")]
     pub payment_category_code: Code,
     /// Drug Tariff price, in pence.
-    #[serde(rename = "PRICE")]
+    #[serde(rename = "PRICE", default, deserialize_with = "crate::de::optional")]
     pub price: Option<u64>,
     /// Date from which the price applies.
-    #[serde(rename = "DT")]
+    #[serde(rename = "DT", default, deserialize_with = "crate::de::optional")]
     pub date: Option<Date>,
     /// Previous price, in pence.
-    #[serde(rename = "PREVPRICE")]
+    #[serde(
+        rename = "PREVPRICE",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub price_previous: Option<u64>,
 }
 

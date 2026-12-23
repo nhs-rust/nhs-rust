@@ -32,7 +32,7 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-`Release::from_dir` 通过根元素而不是文件名来识别每个 XML 文件。调用 `release.index()` 可构建 `Index`，用于按类型化标识符、无类型 SNOMED CT `u64`（包括 `V*IDPREV` 和补充 `HISTORY` 中的历史代码）、GTIN 条码（`ampps_by_gtin` 和 `ampps_by_gtin_on`）或补充 BNF 代码（`bnf_for_vmp` 和 `vmps_by_bnf`）进行 O(1) 查找。也可以使用 `nhs_dmd::from_str` 或 `nhs_dmd::from_reader` 解析单个文件。
+`Release::from_dir` 通过根元素而不是文件名来识别每个 XML 文件。调用 `release.index()` 可构建 `Index`，用于按类型化标识符、无类型 SNOMED CT `u64`（包括 `V*IDPREV` 和补充 `HISTORY` 中的历史代码）、GTIN 条码（`ampps_by_gtin` 和 `ampps_by_gtin_on`）或补充 BNF 代码（`bnf_for_vmp` 和 `vmps_by_bnf`）进行 O(1) 查找。也可以使用 `nhs_dmd::from_str` 或 `nhs_dmd::from_reader` 解析单个文件。历史代码会沿替换链一直追踪到当前代码；GTIN 无论是否带前导零都能匹配。缺少主要部分的文件会返回错误。
 
 ## 数据许可
 

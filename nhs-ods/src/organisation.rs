@@ -66,15 +66,15 @@ pub enum Status {
 }
 
 impl Status {
-    /// Parse a status code; an empty string is `None`.
+    /// Parse a status code or name, ignoring case; an empty string is `None`.
     pub fn from_code(code: &str) -> Option<Self> {
-        Some(match code {
+        Some(match code.to_ascii_uppercase().as_str() {
             "" => return None,
             "A" | "ACTIVE" => Self::Active,
             "C" | "INACTIVE" => Self::Closed,
             "D" | "DORMANT" => Self::Dormant,
             "P" | "PROPOSED" => Self::Proposed,
-            other => Self::Other(other.to_owned()),
+            _ => Self::Other(code.to_owned()),
         })
     }
 }
@@ -110,12 +110,18 @@ pub struct Organisation {
 }
 
 impl Organisation {
-    /// True if the organisation is closed: its status is closed, or it has a close date.
+    /// True if the export does not show the organisation as open: its status is
+    /// closed, dormant, or proposed, or it has a close date.
+    ///
+    /// This does not know today's date, so an organisation that is due to close
+    /// in the future counts as closed already. To ask about a date, including
+    /// today, use [`Organisation::is_open_on`].
     pub fn is_closed(&self) -> bool {
-        self.status == Some(Status::Closed) || self.close_date.is_some()
+        self.is_inactive() || self.close_date.is_some()
     }
 
-    /// True if the organisation is not closed.
+    /// True if the export shows the organisation as open: the opposite of
+    /// [`Organisation::is_closed`].
     pub fn is_open(&self) -> bool {
         !self.is_closed()
     }
@@ -124,16 +130,26 @@ impl Organisation {
     ///
     /// Open and close dates are inclusive: an organisation with close date
     /// `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020.
-    /// When a close date is present, it takes precedence over the snapshot
-    /// [`Status::Closed`] flag.
+    ///
+    /// The status describes the day of the export, not `date`, so a close date
+    /// takes precedence over [`Status::Closed`] and [`Status::Dormant`]. Without
+    /// a close date, those are not open on any date. A [`Status::Proposed`]
+    /// organisation has never opened, so it is not open on any date either.
     pub fn is_open_on(&self, date: Date) -> bool {
-        if self.open_date.is_some_and(|open| date < open) {
+        if self.status == Some(Status::Proposed) || self.open_date.is_some_and(|open| date < open) {
             return false;
         }
         match self.close_date {
             Some(close) => date <= close,
-            None => self.status != Some(Status::Closed),
+            None => !self.is_inactive(),
         }
+    }
+
+    fn is_inactive(&self) -> bool {
+        matches!(
+            self.status,
+            Some(Status::Closed | Status::Dormant | Status::Proposed)
+        )
     }
 
     /// True if the organisation was not open on `date` (not yet opened, or already closed).

@@ -1,0 +1,69 @@
+# Write the winget manifests for a published nhs-cli release, then validate and
+# install them as a Windows user would. Runs when the script or this file changes,
+# for the latest release, or by hand after a release:
+#
+#   gh workflow run winget.yml -f tag=nhs-cli-v0.1.0
+name: winget
+
+on:
+  push:
+    paths: [bin/winget-manifests, .github/workflows/winget.yml]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release, such as nhs-cli-v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install with winget
+    runs-on: windows-latest
+    steps:
+      # Windows line endings would break the shell script.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Write the manifests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag=${INPUT_TAG:-$(gh release view --json tagName --jq .tagName)}
+          version=${tag#nhs-cli-v}
+          bin/winget-manifests "$version"
+          manifests="target/winget/manifests/n/nhs-rust/nhs/$version"
+          tail -n +1 "$manifests"/*.yaml
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "MANIFESTS=$manifests" >> "$GITHUB_ENV"
+
+      # The runner's winget can be older than the manifest schema.
+      - name: Update winget
+        shell: pwsh
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -Latest -Force
+          winget --version
+
+      - name: Validate, install, run and uninstall
+        shell: pwsh
+        run: |
+          winget validate --manifest $env:MANIFESTS --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $env:MANIFESTS --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install: $LASTEXITCODE" }
+          # A new terminal would read the PATH that the install changed.
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
+          (Get-Command nhs).Source
+          $found = nhs --version
+          if ($found -ne "nhs $env:VERSION") { throw "installed: $found" }
+          nhs fake epraccur -n 2
+          if ($LASTEXITCODE -ne 0) { throw "nhs fake: $LASTEXITCODE" }
+          winget uninstall --manifest $env:MANIFESTS --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget uninstall: $LASTEXITCODE" }

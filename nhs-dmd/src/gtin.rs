@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GtinFile {
     /// `<AMPPS>`
-    #[serde(rename = "AMPPS", default)]
+    #[serde(rename = "AMPPS")]
     pub ampps: GtinAmpps,
 }
 
@@ -15,7 +15,7 @@ pub struct GtinFile {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GtinAmpps {
     /// Items.
-    #[serde(rename = "AMPP", default)]
+    #[serde(rename = "AMPP")]
     pub items: Vec<GtinAmpp>,
 }
 
@@ -41,7 +41,7 @@ pub struct Gtin {
     #[serde(rename = "STARTDT")]
     pub start_date: Date,
     /// Date the GTIN became invalid.
-    #[serde(rename = "ENDDT")]
+    #[serde(rename = "ENDDT", default, deserialize_with = "crate::de::optional")]
     pub end_date: Option<Date>,
 }
 

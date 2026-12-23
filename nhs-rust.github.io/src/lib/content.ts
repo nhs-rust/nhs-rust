@@ -1,4 +1,5 @@
 import indexData from './generated/locales-index.json';
+import { bcp47, isWorld, languageOf } from './locales.js';
 
 export type HomeSummary = {
 	peer: string;
@@ -53,6 +54,22 @@ export function peerPath(code: string, peer: string | undefined): string {
 	if (!peer || l.home.peer === peer) return homePath(code);
 	const t = l.topics.find((t) => t.peer === peer);
 	return t ? topicPath(code, t.slug) : homePath(code);
+}
+
+/**
+ * This page's versions in every language, for `hreflang`. Search engines accept
+ * only country codes there, so the World locales (`en-001`) give the bare
+ * language (`en`).
+ */
+export function alternates(peer: string | undefined): { hreflang: string; path: string }[] {
+	const isHome = !peer || locales().some((l) => l.home.peer === peer);
+	return [
+		...localeCodes().map((code) => ({
+			hreflang: isWorld(code) ? languageOf(code) : bcp47(code),
+			path: peerPath(code, peer)
+		})),
+		{ hreflang: 'x-default', path: isHome ? '/' : peerPath(defaultLocale, peer) }
+	];
 }
 
 /** Every page path in a locale. */

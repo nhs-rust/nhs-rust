@@ -39,6 +39,7 @@ pub struct Row {
     /// Actual cost in pounds (`ACTUAL_COST`): NIC less discount, plus container allowances.
     pub actual_cost: Decimal,
     /// True when the prescriber could not be identified (`UNIDENTIFIED` is `Y`).
+    /// False for `N`, or if the column is empty or absent; any other value is an error.
     pub unidentified: bool,
 }
 

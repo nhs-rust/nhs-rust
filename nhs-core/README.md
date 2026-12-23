@@ -3,7 +3,7 @@
 The types and rules that the [nhs-rust](https://github.com/nhs-rust/nhs-rust) crates share.
 
 - `OdsCode`: an NHS organisation code, trimmed and upper-cased.
-- `NhsNumber`: a ten digit NHS number with a valid modulus 11 check digit.
+- `NhsNumber`: a ten digit NHS number with a valid modulus 11 check digit. `0000000000` is rejected, because it is used as a placeholder. `Debug` and errors never show the digits.
 - `Date`: a calendar date (`jiff::civil::Date`).
 
 ```rust

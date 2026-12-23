@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct VtmFile {
     /// Every VTM.
-    #[serde(rename = "VTM", default)]
+    #[serde(rename = "VTM")]
     pub items: Vec<Vtm>,
 }
 
@@ -24,12 +24,16 @@ pub struct Vtm {
     #[serde(rename = "NM")]
     pub name: String,
     /// Abbreviated name (max 60 characters).
-    #[serde(rename = "ABBREVNM")]
+    #[serde(rename = "ABBREVNM", default, deserialize_with = "crate::de::optional")]
     pub abbreviated_name: Option<String>,
     /// Previous identifier.
-    #[serde(rename = "VTMIDPREV")]
+    #[serde(
+        rename = "VTMIDPREV",
+        default,
+        deserialize_with = "crate::de::optional"
+    )]
     pub id_previous: Option<VtmId>,
     /// Date the identifier became valid.
-    #[serde(rename = "VTMIDDT")]
+    #[serde(rename = "VTMIDDT", default, deserialize_with = "crate::de::optional")]
     pub id_date: Option<Date>,
 }

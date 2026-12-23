@@ -64,7 +64,7 @@ Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in 
 | `src/*`, `tests/*` (`nhs`) | `true` | `-p nhs` | — | `nhs` has no workspace dependents |
 | `nhs-core/*` | `true` | `-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs-ods`, `nhs-epd`, and `nhs-fake` depend on `nhs-core` |
 | `nhs-ods/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd` | — | `nhs`, `nhs-cli`, and `nhs-fake` depend on `nhs-ods`; `nhs-epd` dev-depends on it |
-| `nhs-dmd/*` | `true` | `-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs` depends on `nhs-dmd`; `nhs-epd` and `nhs-trud` dev-depend on it (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
+| `nhs-dmd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud` | — | `nhs` depends on `nhs-dmd`; `nhs-epd`, `nhs-trud`, `nhs-fake`, and `nhs-cli` dev-depend on it (`nhs-trud/tests/api.rs` also reads `../nhs-dmd/tests/fixtures/release`) |
 | `nhs-epd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs` depends on `nhs-epd`; `nhs-fake` and `nhs-cli` dev-depend on it |
 | `nhs-fake/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake` | — | `nhs` and `nhs-cli` depend on `nhs-fake` |
 | `nhs-cli/*` | `true` | `-p nhs -p nhs-cli` | — | `nhs` depends on `nhs-cli` |
@@ -77,7 +77,7 @@ When all eight crates are selected, `crates` collapses to `all`.
 
 ## 5. Multi-Mirror `pre-push` Stamp Deduplication
 
-Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, Codefloe, and optionally Codeberg) invokes [`.githooks/pre-push`](../../../.githooks/pre-push) once per destination URL. Installed via `bin/install-hooks` (`make install-hooks`), the hook:
+Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, and Codefloe) invokes [`.githooks/pre-push`](../../../.githooks/pre-push) once per destination URL. Installed via `bin/install-hooks` (`make install-hooks`), the hook:
 
 1. Diffs `remote_sha..local_sha` (or `merge-base` with `origin/main` for new branches) and classifies changed files via `bin/ci-changes --stdin`, always including `docs` when commits are pushed.
 2. Computes a SHA-256 fingerprint over `(CI_PRE_PUSH_MODE, CI_KEEP_CACHE, CARGO_NEXTEST, HEAD, git status --porcelain=v1 --untracked-files=all, git diff --binary HEAD, and untracked non-ignored file contents)`.
@@ -91,7 +91,7 @@ Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, C
 
 The following checks are intentionally excluded from `--smoke` (and from `--changed` in `--smoke` mode) and remain enforced by `--fast`, `--full`, and hosted CI:
 
-- **Integration test binaries (`tests/main.rs`)**: 67 integration and property tests across `nhs-dmd` (19), `nhs-epd` (14), `nhs-ods` (14), and `nhs-trud` (20) — deferred to `--fast`, `--full`, and CI.
+- **Integration test binaries (`tests/main.rs`)**: 88 integration and property tests across `nhs` (6), `nhs-cli` (4), `nhs-core` (4), `nhs-dmd` (19), `nhs-epd` (14), `nhs-fake` (5), `nhs-ods` (16), and `nhs-trud` (20) — deferred to `--fast`, `--full`, and CI.
 - **Non-default features and all targets**: `--all-features` (including `nhs-trud`'s `pgp` feature) and `--all-targets` (examples, benches, test harnesses) — deferred to `--fast`, `--full`, and CI.
 - **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
 - **Doctests**: 9 doc-tests (`nhs-dmd`: 2, `nhs-epd`: 2, `nhs-ods`: 2, `nhs-trud`: 3) — deferred to `--fast`, `--full`, and CI.

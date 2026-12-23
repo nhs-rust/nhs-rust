@@ -199,8 +199,8 @@ fn year_month_date_conversions_and_serde_preserve_boundaries_and_decimals() {
     assert_eq!(YearMonth::try_from(Date::constant(0, 1, 31)).unwrap(), zero);
     let max_year = YearMonth::new(9999, 12).unwrap();
     assert_eq!(max_year.last_day(), Some(Date::constant(9999, 12, 31)));
-    assert_eq!(YearMonth::new(10000, 1).unwrap().first_day(), None);
-    assert_eq!(YearMonth::new(40000, 1).unwrap().first_day(), None);
+    // Five digits could not be read back.
+    assert_eq!(YearMonth::new(10000, 1), None);
 
     let bce = Date::constant(-1, 2, 15);
     assert!(!std_feb.contains(bce));
@@ -221,4 +221,69 @@ fn year_month_date_conversions_and_serde_preserve_boundaries_and_decimals() {
     assert!(json.contains("\"year_month\":\"2026-09\""));
     let decoded: Row = serde_json::from_str(&json).unwrap();
     assert_eq!(decoded, row);
+}
+
+const HEADER: &str =
+    "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,UNIDENTIFIED,ACTUAL_COST";
+const GOOD: &str = "202609,Y99001,X,2,1,2,0.20,N,123.45";
+
+fn read(row: &str) -> Result<Row, Error> {
+    let input = format!("{HEADER}\n{row}");
+    Reader::new(input.as_bytes()).unwrap().next().unwrap()
+}
+
+#[test]
+fn rows_must_have_as_many_columns_as_the_header() {
+    // The file ends part way through a row, at every possible place.
+    for end in 1..GOOD.rfind(',').unwrap() {
+        let result = read(&GOOD[..end]);
+        assert!(
+            matches!(
+                result,
+                Err(Error::ColumnCount { line: 2, expected: 9, found }) if found < 9
+            ),
+            "{}: {result:?}",
+            &GOOD[..end]
+        );
+    }
+    let long = read(&format!("{GOOD},1")).unwrap_err();
+    assert_eq!(long.to_string(), "line 2: expected 9 columns, found 10");
+
+    let input = format!("{HEADER}\n202609,Y99001\n{GOOD}\n");
+    let mut rows = Reader::new(input.as_bytes()).unwrap();
+    assert!(rows.next().unwrap().is_err());
+    assert_eq!(rows.next().unwrap().unwrap().actual_cost, d("123.45"));
+    assert!(rows.next().is_none());
+}
+
+#[test]
+fn rows_need_a_practice_code_and_a_presentation_code() {
+    for (code, column) in [("Y99001", "PRACTICE_CODE"), ("X", "BNF_PRESENTATION_CODE")] {
+        for empty in [",,", ", ,"] {
+            let result = read(&GOOD.replace(&format!(",{code},"), empty));
+            assert!(
+                matches!(&result, Err(Error::InvalidValue { line: 2, column: c, value }) if *c == column && value.is_empty()),
+                "{result:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unidentified_is_y_n_or_empty() {
+    for (text, expected) in [
+        ("Y", true),
+        ("y", true),
+        ("N", false),
+        ("n", false),
+        ("", false),
+    ] {
+        let row = read(&GOOD.replace(",N,", &format!(",{text},"))).unwrap();
+        assert_eq!(row.unidentified, expected, "{text:?}");
+    }
+    let result = read(&GOOD.replace(",N,", ",Yes,"));
+    assert!(
+        matches!(&result, Err(Error::InvalidValue { column: "UNIDENTIFIED", value, .. }) if value == "Yes"),
+        "{result:?}"
+    );
 }

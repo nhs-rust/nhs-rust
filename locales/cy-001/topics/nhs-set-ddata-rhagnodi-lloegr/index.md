@@ -19,6 +19,8 @@ Mae gan bob `Row` y mis adrodd, cod y practis, codau sylwedd cemegol a chyflwyni
 
 Caiff colofnau eu canfod yn ôl enw'r pennawd, felly mae'r cynllun presennol a'r cynllun a ymddeolwyd yn gweithio.
 
+Mae'r rhain yn wallau sy'n rhoi rhif y llinell: rhes â rhy ychydig neu ormod o golofnau, cod practis neu god cyflwyniad gwag, a gwerth `UNIDENTIFIED` nad yw'n `Y`, yn `N`, nac yn wag.
+
 ## Defnydd
 
 ```rust

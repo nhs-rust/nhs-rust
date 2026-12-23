@@ -234,24 +234,6 @@ fi
 logs="${CI_LOG_DIR:-$root/target/ci-local}"
 mkdir -p "$logs"
 
-now_secs() {
-    if command -v python3 >/dev/null 2>&1; then
-        python3 -c 'import time; print(f"{time.monotonic():.2f}")'
-    else
-        date +%s
-    fi
-}
-
-elapsed_secs() {
-    start="$1"
-    end="$2"
-    if command -v python3 >/dev/null 2>&1; then
-        python3 -c "print(f'{float(\"$end\") - float(\"$start\"):.2f}')"
-    else
-        printf '%s' "$((end - start))"
-    fi
-}
-
 run_docs_check() {
     if [ -f "$root/llms.json" ]; then
         if command -v python3 >/dev/null 2>&1; then
@@ -285,11 +267,31 @@ for md in sorted(root.rglob("*.md")):
         if not resolved.exists():
             broken.append(f"{md.relative_to(root)}: {href}")
 
-if broken:
+# Versions of this workspace's crates in dependency examples.
+crates = {}
+for manifest in [root / "Cargo.toml", *root.glob("nhs-*/Cargo.toml")]:
+    if manifest.exists():
+        text = manifest.read_text(encoding="utf-8")
+        name = re.search(r'^name = "([^"]+)"', text, re.M)
+        version = re.search(r'^version = "([^"]+)"', text, re.M)
+        if name and version:
+            crates[name.group(1)] = version.group(1)
+version_re = re.compile(r'^(nhs[a-z-]*) = (?:\{.*?version = )?"([^"]+)"', re.M)
+stale = []
+for md in sorted(root.rglob("*.md")):
+    if any(part in skip_dirs for part in md.parts):
+        continue
+    for name, version in version_re.findall(md.read_text(encoding="utf-8")):
+        if crates.get(name, version) != version:
+            stale.append(f"{md.relative_to(root)}: {name} {version}, but its version is {crates[name]}")
+
+if broken or stale:
     for item in broken:
         print(f"broken markdown link: {item}", file=sys.stderr)
+    for item in stale:
+        print(f"wrong crate version: {item}", file=sys.stderr)
     sys.exit(1)
-print("docs-check: llms.json valid and 0 broken relative markdown links")
+print("docs-check: llms.json valid, 0 broken relative markdown links, crate versions match")
 PY
         elif command -v node >/dev/null 2>&1; then
             node -e "JSON.parse(require('fs').readFileSync('llms.json','utf8'))"
@@ -422,7 +424,7 @@ trap 'rm -f "$summary_file"' EXIT
 overall_exit=0
 for gate in $gates; do
     log="$logs/$gate.log"
-    t0="$(now_secs)"
+    t0="$(date +%s)"
     # A subshell with its own `set -e`, so a gate with several commands fails
     # on the first failing one instead of reporting only the last status.
     set +e
@@ -432,8 +434,7 @@ for gate in $gates; do
     ) >"$log" 2>&1
     rc=$?
     set -e
-    t1="$(now_secs)"
-    dt="$(elapsed_secs "$t0" "$t1")"
+    dt=$(($(date +%s) - t0))
 
     if [ "$rc" -eq 0 ]; then
         status="PASS"

@@ -34,8 +34,8 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
-| [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data. |
-| [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, prescribing rows, and NHS numbers. |
+| [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data; `nhs ods` looks ODS codes up. |
+| [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, dm+d releases, prescribing rows, and NHS numbers. |
 
 ### nhs
 
@@ -80,7 +80,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 **TRUD** (Technology Reference Update Distribution) is how NHS England Digital distributes terminologies such as dm+d and SNOMED CT UK Edition. You need a TRUD account, a subscription to each item (accepting its licence), and an API key.
 
-`nhs-trud` lists an item's releases, downloads one, verifies its size and SHA-256 checksum before keeping the file, can verify the checksum file's PGP signature (via the optional `pgp` feature), and can unzip the archive (via the default `unzip` feature, including `download_and_unzip`). It is the companion to `nhs-dmd`: fetch and unzip the dm+d archive with `nhs-trud`, then parse it with `nhs-dmd`.
+`nhs-trud` lists an item's releases, downloads one, verifies its size and SHA-256 checksum before keeping the file, can check the archive with TRUD's PGP signature (via the optional `pgp` feature), and can unzip the archive (via the default `unzip` feature, including `download_and_unzip`). It is the companion to `nhs-dmd`: fetch and unzip the dm+d archive with `nhs-trud`, then parse it with `nhs-dmd`.
 
 ### nhs-epd: what was prescribed, where, and at what cost?
 
@@ -90,13 +90,16 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 ### nhs-cli and nhs-fake: data to test with
 
-Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as a command:
+Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, dm+d releases, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as a command:
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
-cargo install nhs-cli          # or with Cargo
+winget install nhs              # winget, on Windows
+cargo install nhs-cli           # or with Cargo
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
+
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 
 On Debian or Ubuntu, you can [build a package](nhs-cli/README.md#debian-and-ubuntu) and install it with `apt`.
 
@@ -123,6 +126,7 @@ This repository contains code only. Download the data from its publishers:
 - `skills/`: agent skills for users (`nhs-rust-skill`) and maintainers (`nhs-rust-maintainer-skill`)
 - `bin/`: scripts behind the `make` targets
 - `AGENTS.md`: guidance for coding agents; `llms.txt` and `llms.json`: machine-readable summary
+- `CHANGELOG.md`: what changed in each release
 - `tasks.md`: pending work
 
 ## Development

@@ -12,13 +12,25 @@ const LICENSES = [
 	'https://opensource.org/license/bsd-3-clause'
 ];
 
-const stripHtml = (s: string) => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+/** Rendered markdown as plain text, for attributes and JSON-LD. */
+export const plainText = (html: string) =>
+	html
+		.replace(/<[^>]*>/g, '')
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&#39;/g, "'")
+		// Last, so an escaped entity such as &amp;lt; is decoded only once.
+		.replace(/&amp;/g, '&')
+		.replace(/\s+/g, ' ')
+		.trim();
 
-const pageUrl = (path: string) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
+/** Absolute URL of a site path, with each segment (native-script slugs) encoded. */
+export const pageUrl = (path: string) => ORIGIN + path.split('/').map(encodeURIComponent).join('/');
 
 /** Serialize a Schema.org JSON-LD object safely for `<svelte:head>` `{@html ...}`. */
 export function jsonLdScript(schema: Record<string, unknown>): string {
-	const json = JSON.stringify(schema).replace(/<\//g, '<\\/');
+	const json = JSON.stringify(schema).replace(/</g, '\\u003c');
 	return `<script type="application/ld+json">${json}</script>`;
 }
 
@@ -72,7 +84,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'What Rust crates are in the nhs-rust workspace?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes and NHS numbers), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command, including nhs fake).'
+							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes and NHS numbers), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and O(1) lookup index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command: nhs fake generates fake data, and nhs ods looks up ODS codes).'
 						}
 					},
 					{
@@ -115,7 +127,7 @@ export function localeHomeSchema(
 		'@type': 'WebPage',
 		url: pageUrl(homePath(localeCode)),
 		name: title,
-		description: stripHtml(descriptionHtml),
+		description: plainText(descriptionHtml),
 		inLanguage: bcp47(localeCode),
 		isPartOf: { '@id': `${ORIGIN}/#website` },
 		about: { '@id': `${ORIGIN}/#software` }

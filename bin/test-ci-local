@@ -59,6 +59,10 @@ AGENTS.md
 llms.txt"
 assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::true:false:false:false" "docs-only sets rust=false"
 
+# nhs-core's README is its rustdoc
+eval_changes "nhs-core/README.md"
+assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "true:-p nhs-core:true:false:false:false" "nhs-core README is docs and Rust"
+
 # Locales trigger docs + site, rust=false
 eval_changes "locales/en-us/index.md"
 assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "false::true:true:false:false" "locales sets docs+site, rust=false"
@@ -79,9 +83,9 @@ assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs
 eval_changes "nhs-ods/src/lib.rs"
 assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
 
-# nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud
+# nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud + nhs-fake + nhs-cli
 eval_changes "nhs-dmd/src/release.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to nhs-epd and nhs-trud"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud" "nhs-dmd fans out to its dev-dependents"
 
 # nhs-epd -> nhs-epd and its dev-dependents
 eval_changes "nhs-epd/src/row.rs"
@@ -206,6 +210,22 @@ set -e
 assert_eq "$broken_rc" "1" "broken markdown link fails docs-check"
 git -C "$docs_repo" checkout -q README.md
 
+# So must a README that names an old version of a crate.
+mkdir -p "$docs_repo/nhs-x"
+printf '[package]\nname = "nhs-x"\nversion = "0.0.2"\n' >"$docs_repo/nhs-x/Cargo.toml"
+for case in '0:nhs-x = "0.0.2"' '1:nhs-x = "0.0.1"' '1:nhs-x = { version = "0.0.1", features = ["a"] }' '0:other = "0.0.1"'; do
+    printf '%s\n' "${case#*:}" >"$docs_repo/nhs-x/README.md"
+    git -C "$docs_repo" add nhs-x
+    git -C "$docs_repo" commit -q -m "version"
+    set +e
+    printf 'more\n' >>"$docs_repo/README.md"
+    PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed >/dev/null 2>&1
+    version_rc=$?
+    set -e
+    assert_eq "$version_rc" "${case%%:*}" "docs-check on ${case#*:}"
+    git -C "$docs_repo" checkout -q README.md
+done
+
 # Non-ASCII paths classify like any other path (git quotes them by default).
 mkdir -p "$docs_repo/locales/zh-cn"
 printf "text\n" >"$docs_repo/locales/zh-cn/药品.md"
@@ -315,7 +335,7 @@ assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "lagging mirror runs initial
 line1="$(sed -n '1p' "$runner_log")"
 line2="$(sed -n '2p' "$runner_log")"
 assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
-assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
+assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
 
 # Test E: Untracked file modification invalidates stamp, and CI_PRE_PUSH_NO_CACHE=1 bypasses stamp
 c3_sha="$(git -C "$work" rev-parse HEAD)"

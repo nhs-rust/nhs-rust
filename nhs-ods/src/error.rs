@@ -32,7 +32,11 @@ pub enum Error {
         /// The value.
         value: String,
     },
-    /// A CSV error.
+    /// No row in an NHS England region export was a region, so it is probably
+    /// another export.
+    #[error("no NHS England regions found; is this the eauth export?")]
+    NoRegions,
+    /// A CSV error, including text that is not UTF-8.
     #[error("CSV error: {0}")]
     Csv(#[from] csv::Error),
     /// An I/O error.

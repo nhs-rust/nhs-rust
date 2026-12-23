@@ -1,6 +1,6 @@
 # nhs-fake
 
-Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, English Prescribing Dataset rows, and NHS numbers. Everything is invented. No real organisation, patient, medicine, or price is included.
+Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers. Everything is invented. No real organisation, patient, medicine, or price is included.
 
 Also available as `nhs::fake`, with the `fake` feature of the `nhs` crate.
 
@@ -9,7 +9,7 @@ For the command line, see [nhs-cli](../nhs-cli/): `nhs fake`.
 ## Usage
 
 ```rust,no_run
-use nhs_fake::{Fake, OrganisationKind};
+use nhs_fake::{DmdFile, Fake, OrganisationKind};
 
 let fake = Fake::new(42);
 let practices = std::fs::File::create("epraccur.csv")?;
@@ -19,11 +19,19 @@ fake.write_ods(OrganisationKind::GpPractice, 100, practices)?;
 let epd = std::io::BufWriter::new(std::fs::File::create("epd.csv")?);
 fake.write_epd(2026, 9, 100, 1_000, epd)?;
 
+// A dm+d release of 10 medicines, as XML files.
+for file in DmdFile::ALL {
+    let out = std::io::BufWriter::new(std::fs::File::create(file.file_name())?);
+    fake.write_dmd(*file, 10, out)?;
+}
+
 let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 # Ok::<(), std::io::Error>(())
 ```
 
-The same seed always gives the same data. Practice codes and names depend only on the seed and the row number, so prescribing rows join to the practice export made with the same seed. Every eighth organisation is closed.
+The same seed always gives the same data. Practice codes and names depend only on the seed and the row number, so prescribing rows join to the practice export made with the same seed. Every eighth organisation is closed, and prescribing rows use only the practices that were open in the month.
+
+The first six medicines of a dm+d release are the ones in the prescribing rows, with the same codes, names, and prices, so write at least six to join them. Each medicine has two pack sizes and two suppliers. Every eighth has a historic code, and every eighth actual pack is discontinued. The release has the seven main files, barcodes, BNF codes, and historic codes, but not the VTM ingredient or trade family files. `write_dmd` needs version 0.1.1 or later.
 
 ## What marks the data as fake
 
@@ -35,6 +43,8 @@ The same seed always gives the same data. Practice codes and names depend only o
 | Telephone | `01632 960000` to `960999`, reserved by Ofcom for drama |
 | NHS number | Starts `999`, not issued to patients; valid check digit |
 | BNF and SNOMED CT codes | Placeholders that identify no product |
+| Barcode (GTIN) | Starts `952`, which GS1 keeps for examples; valid check digit |
+| Supplier and lookup descriptions | Contain `Example`, except units, forms, and routes |
 
 The prescribing rows have the columns that `nhs-epd` reads, plus the practice address: a subset of the published dataset.
 

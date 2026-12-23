@@ -36,6 +36,8 @@ Download a month from the dataset page; each resource is named like `EPD_SNOMED_
 
 Columns are found by header name, so either layout works, and extra columns are ignored.
 
+These are errors that give the line number: a row with more or fewer columns than the header, an empty practice code or presentation code, and an `UNIDENTIFIED` value that is not `Y`, `N`, or empty. Blank rows are skipped.
+
 ## Usage
 
 ```rust,no_run

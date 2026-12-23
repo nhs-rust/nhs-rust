@@ -1,0 +1,52 @@
+# nhs-cli
+
+Y gorchymyn `nhs`: chwiliwch am sefydliadau'r GIG yn ôl cod ODS, a chreu data GIG ffug, o'r llinell orchymyn.
+
+Ar gael hefyd fel `nhs::cli`, gyda nodwedd `cli` y crate `nhs`.
+
+- Crate: https://crates.io/crates/nhs-cli
+- Dogfennaeth: https://docs.rs/nhs-cli
+
+## Gosod
+
+```sh
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+cargo install nhs-cli           # Cargo
+```
+
+Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diweddaraf](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` i'r rhan fwyaf, `aarch64` ar gyfer Arm), a rhedwch y ffeil `nhs.exe` sydd ynddi. Mae'r pecyn winget yn aros am gymeradwyaeth Microsoft. Ar ôl hynny, bydd `winget install nhs` yn ei osod.
+
+## Chwilio am godau ODS: `nhs ods`
+
+Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv` ac `eauth.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
+
+```sh
+nhs ods --dir ods A81001 RJ1
+nhs ods --dir ods --on 2020-03-31 A81001
+```
+
+Mae pob cod yn cael un llinell, gyda thabiau rhwng y colofnau: cod, statws, dyddiad agor, dyddiad cau, math ac enw.
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+Y statws yw `open` (agored), `closed` (ar gau) neu `unknown` (anhysbys). Mae `closed` yn cynnwys sefydliadau sy'n segur, yn arfaethedig neu heb agor eto. Y statws gadael yw 1 os oes unrhyw god yn anhysbys.
+
+## Creu data ffug: `nhs fake`
+
+Daw'r data o [nhs-fake](../nhs-data-ffug/). Y mathau yw `epraccur` (y rhagosodiad), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number` ac `all`:
+
+```sh
+nhs fake epraccur -n 100 -o epraccur.csv
+nhs fake epd -n 1000 -o epd.csv
+nhs fake dmd -n 50 -o fake-dmd
+nhs fake nhs-number -n 20 --seed 7
+nhs fake all -n 100 -o fake-data
+```
+
+Mae'r un `--seed` yn rhoi'r un data. Mae `dmd` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
+
+Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`.
+
+Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

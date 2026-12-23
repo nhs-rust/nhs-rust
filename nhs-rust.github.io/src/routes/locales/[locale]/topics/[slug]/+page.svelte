@@ -11,13 +11,16 @@
 	} from '@lilydesignsystem/svelte-headless';
 	import { ui } from '#lib/i18n.js';
 	import { homePath, topicPath } from '#lib/content.js';
-	import { jsonLdScript, topicSchema } from '#lib/schema.js';
+	import { jsonLdScript, plainText, topicSchema } from '#lib/schema.js';
 
 	let { data } = $props();
 	const t = $derived(ui(data.locale));
+	// The first paragraph says what the topic is.
+	const description = $derived(plainText(data.topic.bodyHtml.match(/<p>([\s\S]*?)<\/p>/)?.[1] ?? data.topic.title));
 </script>
 
 <svelte:head>
+	<meta name="description" content={description} />
 	{@html jsonLdScript(topicSchema(data.locale!, data.home.title, data.topic.slug, data.topic.title))}
 </svelte:head>
 

@@ -1,0 +1,52 @@
+# nhs-cli
+
+الأمر `nhs`: ابحث عن مؤسسات NHS برمز ODS، وأنشئ بيانات NHS وهمية، من سطر الأوامر.
+
+متاح أيضًا باسم `nhs::cli`، مع الميزة `cli` في الحزمة `nhs`.
+
+- الحزمة: https://crates.io/crates/nhs-cli
+- التوثيق: https://docs.rs/nhs-cli
+
+## التثبيت
+
+```sh
+brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+cargo install nhs-cli           # Cargo
+```
+
+على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وبعدها سيثبّتها الأمر `winget install nhs`.
+
+## البحث عن رموز ODS: ‏`nhs ods`
+
+ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`eccg.csv` و`eauth.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
+
+```sh
+nhs ods --dir ods A81001 RJ1
+nhs ods --dir ods --on 2020-03-31 A81001
+```
+
+يظهر كل رمز في سطر واحد، وتفصل بين الأعمدة علامات جدولة: الرمز، والحالة، وتاريخ الافتتاح، وتاريخ الإغلاق، والنوع، والاسم.
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+الحالة هي `open` (مفتوحة) أو `closed` (مغلقة) أو `unknown` (غير معروفة). وتشمل `closed` المؤسسات الخاملة أو المقترحة أو التي لم تُفتتح بعد. وتكون حالة الخروج 1 إذا كان أي رمز غير معروف.
+
+## إنشاء بيانات وهمية: ‏`nhs fake`
+
+تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`eccg` و`eauth` و`epd` و`dmd` و`nhs-number` و`all`:
+
+```sh
+nhs fake epraccur -n 100 -o epraccur.csv
+nhs fake epd -n 1000 -o epd.csv
+nhs fake dmd -n 50 -o fake-dmd
+nhs fake nhs-number -n 20 --seed 7
+nhs fake all -n 100 -o fake-data
+```
+
+تعطي قيمة `--seed` نفسها البيانات نفسها. ويكتب `dmd` و`all` عدة ملفات، لذلك يحتاجان إلى مجلد. ولا تُستبدل الملفات الموجودة دون `--force`.
+
+يتطلب `nhs ods` و`nhs fake dmd` الإصدار 0.1.1 أو أحدث.
+
+الترجمات: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

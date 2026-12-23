@@ -31,7 +31,23 @@ println!("extracted to {}", dir.display());
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`download` writes `<name>.part` and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again.
+`download` writes a temporary `.part` file and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again.
+
+## Limits
+
+Connections that stall time out, a download stops if it passes the size stated in the release, and extraction stops at a total size. There is no limit on total time, because archives are large. Change the limits with `Client::with_limits`:
+
+```rust
+use nhs_trud::{Client, Limits};
+use std::time::Duration;
+
+let mut limits = Limits::default();
+limits.stall_timeout = Duration::from_secs(300);
+limits.max_extracted_bytes = 100 * 1024 * 1024 * 1024; // the default is 32 GiB
+let client = Client::new("key").with_limits(limits);
+```
+
+## Unzipping
 
 With the default `unzip` Cargo feature enabled, `download_and_unzip` (and `nhs_trud::unzip(archive, dir)`) extracts the archive and any top-level nested `.zip` sub-archives (such as dm+d's GTIN zip), rejecting path traversal entries and symlinks. Disable default features (`default-features = false`) if you only want to download and verify archives without `zip`.
 
@@ -42,7 +58,7 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 TRUD_API_KEY=... cargo run -p nhs-trud --features pgp --example download_dmd -- downloads
 ```
 
-The example downloads, verifies SHA-256, and unzips the latest weekly dm+d release by default (and verifies the checksum file's PGP signature first when built with `--features pgp`).
+The example downloads, verifies SHA-256, and unzips the latest weekly dm+d release by default (and checks the archive with TRUD's PGP signature before unzipping it, when built with `--features pgp`).
 
 ## Item numbers
 
@@ -72,10 +88,10 @@ The API key is part of every TRUD URL, including each release's download URLs. T
 
 ## PGP signature verification
 
-Enable the optional `pgp` Cargo feature to verify the release's detached PGP signature over its checksum file using pure-Rust OpenPGP (`pgp`):
+Enable the optional `pgp` Cargo feature to check an archive with TRUD's detached PGP signature, using pure-Rust OpenPGP (`pgp`). TRUD signs a checksum file, not the archive, so there are two steps: verify the signature on the checksum file, then compare the archive with that file. `verify_archive_signature_with_key` does both:
 
 ```toml
-nhs-trud = { version = "0.0.5", features = ["pgp"] }
+nhs-trud = { version = "0.1.0", features = ["pgp"] }
 ```
 
 ```rust,no_run
@@ -84,17 +100,21 @@ use nhs_trud::{Client, items};
 let client = Client::new(std::env::var("TRUD_API_KEY")?);
 let latest = client.latest_release(items::DMD)?;
 
-// Fetch checksum, signature, and public key from the release URLs:
-let checksum_xml = client.verify_checksum_signature(&latest)?;
+let archive = client.download(&latest, "downloads")?;
 
-// Or verify against an out-of-band pinned TRUD public key:
+// A TRUD public key that you obtained and checked separately.
 let pinned_key = std::fs::read("trud-public-key.pgp")?;
-let checksum_xml = client.verify_checksum_signature_with_key(&latest, &pinned_key)?;
-# let _ = checksum_xml;
+client.verify_archive_signature_with_key(&latest, &archive, &pinned_key)?;
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-Pinning the TRUD public key out-of-band avoids trusting `publicKeyFileUrl` from the same HTTP response. `nhs_trud::verify_pgp_signature(data, signature, public_key)` is also available for offline verification.
+- `verify_archive_signature(release, archive)` uses the key at `publicKeyFileUrl` instead. That key comes from the same place as the signature, so it gives no protection if TRUD's response itself is forged.
+- `verify_checksum_signature` and `verify_checksum_signature_with_key` check only the signature, and return the checksum file.
+- `nhs_trud::verify_pgp_signature(data, signature, public_key)` checks a signature offline.
+
+The checksum file normally holds MD5 or SHA-1 hashes, which are weaker than SHA-256. This check therefore adds to the SHA-256 check in `download`, and does not replace it.
+
+Revoked keys, keys that may not sign, and expired signatures are rejected. So is a signature dated after its key expired. A signature dated before its key expired is still accepted, so that old releases can be checked; that date is set by the signer.
 
 ## Tests
 

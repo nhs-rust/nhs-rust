@@ -4,13 +4,29 @@ The `nhs` command: NHS data from the command line.
 
 ## Install
 
-With [Homebrew](https://brew.sh), on macOS or Linux:
+### macOS and Linux
+
+With [Homebrew](https://brew.sh):
 
 ```sh
 brew install nhs-rust/tap/nhs
 ```
 
-With Cargo:
+To update it later, run `brew update` and then `brew upgrade nhs`.
+
+### Windows
+
+With [winget](https://learn.microsoft.com/windows/package-manager/winget/), which comes with Windows 11 and current versions of Windows 10:
+
+```sh
+winget install nhs
+```
+
+Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
+
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it.
+
+### With Cargo
 
 ```sh
 cargo install nhs-cli
@@ -38,10 +54,30 @@ nhs fake                                  # 10 fake GP practices as epraccur CSV
 nhs fake etr -n 5                         # 5 fake NHS trusts
 nhs fake epd -n 1000 -o epd.csv           # 1,000 prescribing rows
 nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers
+nhs fake dmd -n 50 -o fake-dmd            # a dm+d release of 50 medicines (0.1.1 or later)
 nhs fake all -n 100 -o fake-data          # every kind, into a directory
 ```
 
-Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `nhs-number`, and `all`. The same `--seed` gives the same data. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. The same `--seed` gives the same data. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+
+## nhs ods
+
+Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). This needs nhs-cli 0.1.1 or later.
+
+Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv` and `eauth.csv` into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data`.
+
+```sh
+nhs ods --dir fake-data ZZ0001 ZT001         # open today?
+nhs ods --dir fake-data --on 2019-04-01 ZZ0008   # open on that date?
+```
+
+Each code gets a line, with tabs between the columns: code, state, open date, close date, kind, and name.
+
+```text
+ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
+```
+
+The state is `open`, `closed` or `unknown`. `closed` includes organisations that are dormant, proposed, or not open yet. The exit status is 1 if any code is unknown. Without `--dir`, the command reads the current directory; without `--on`, it uses today's date in UTC.
 
 ## License
 

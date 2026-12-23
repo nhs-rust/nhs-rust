@@ -1,7 +1,7 @@
 //! `nhs fake`.
 
 use clap::ValueEnum;
-use nhs_fake::{Fake, OrganisationKind};
+use nhs_fake::{DmdFile, Fake, OrganisationKind};
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ pub struct Args {
     /// What to generate
     #[arg(value_enum, default_value_t = Kind::Epraccur)]
     kind: Kind,
-    /// Number of rows (NHS numbers for nhs-number)
+    /// Number of rows (medicines for dmd, NHS numbers for nhs-number)
     #[arg(short = 'n', long, default_value_t = 10)]
     count: usize,
     /// The same seed always gives the same data
@@ -23,7 +23,7 @@ pub struct Args {
     /// GP practices that prescribing rows are spread over
     #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u32).range(1..))]
     practices: u32,
-    /// Output file, or a directory for `all` [default: standard output]
+    /// Output file, or a directory for `dmd` and `all` [default: standard output]
     #[arg(short, long)]
     output: Option<PathBuf>,
     /// Overwrite existing files
@@ -45,9 +45,11 @@ enum Kind {
     Eauth,
     /// English Prescribing Dataset rows (CSV)
     Epd,
+    /// A dm+d release, as XML files in the --output directory
+    Dmd,
     /// NHS numbers, one per line
     NhsNumber,
-    /// Every kind above, as files in the --output directory
+    /// Every kind above, as files in the --output directory (dm+d in `dmd`)
     All,
 }
 
@@ -71,8 +73,17 @@ fn month(s: &str) -> Result<(u16, u8), String> {
 }
 
 pub fn run(args: Args) -> io::Result<()> {
-    if args.kind == Kind::All {
-        return all(&args);
+    // Check first, so that a refusal writes nothing.
+    let (most, what) = match args.kind {
+        Kind::NhsNumber | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
+        Kind::Dmd => (Fake::MAX_MEDICINES, "medicines"),
+        _ => (usize::MAX, "rows"),
+    };
+    if args.count > most {
+        return Err(invalid(format!("there are only {most} fake {what}")));
+    }
+    if matches!(args.kind, Kind::Dmd | Kind::All) {
+        return directory(&args);
     }
     match &args.output {
         Some(path) => generate(&args, args.kind, create(path, args.force)?),
@@ -80,23 +91,43 @@ pub fn run(args: Args) -> io::Result<()> {
     }
 }
 
-fn all(args: &Args) -> io::Result<()> {
+/// Write the kinds that need more than one file.
+fn directory(args: &Args) -> io::Result<()> {
+    let all = args.kind == Kind::All;
     let dir = args.output.as_deref().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "`fake all` needs --output DIR")
+        let kind = if all { "all" } else { "dmd" };
+        invalid(format!("`fake {kind}` needs --output DIR"))
     })?;
-    fs::create_dir_all(dir)?;
+    let dmd_dir = if all { dir.join("dmd") } else { dir.to_owned() };
+    let files = if all { &FILES[..] } else { &[] };
+    let files: Vec<_> = files.iter().map(|(k, name)| (*k, dir.join(name))).collect();
+    let dmd: Vec<_> = DmdFile::ALL
+        .iter()
+        .map(|file| (*file, dmd_dir.join(file.file_name())))
+        .collect();
+
+    fs::create_dir_all(&dmd_dir)?;
     // Check every file first, so a refusal writes nothing.
+    let mut paths = files.iter().map(|f| &f.1).chain(dmd.iter().map(|f| &f.1));
     if !args.force
-        && let Some((_, name)) = FILES.iter().find(|(_, name)| dir.join(name).exists())
+        && let Some(path) = paths.find(|path| path.exists())
     {
-        return Err(exists(&dir.join(name)));
+        return Err(exists(path));
     }
-    for (kind, name) in FILES {
-        let path = dir.join(name);
+    for (kind, path) in files {
         generate(args, kind, create(&path, args.force)?)?;
         eprintln!("wrote {}", path.display());
     }
+    for (file, path) in dmd {
+        let out = create(&path, args.force)?;
+        Fake::new(args.seed).write_dmd(file, args.count, out)?;
+        eprintln!("wrote {}", path.display());
+    }
     Ok(())
+}
+
+fn invalid(message: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
 fn exists(path: &Path) -> io::Error {
@@ -134,16 +165,12 @@ fn generate<W: Write>(args: &Args, kind: Kind, mut out: W) -> io::Result<()> {
             return fake.write_epd(year, month, args.practices as usize, args.count, out);
         }
         Kind::NhsNumber => {
-            let mut numbers = fake.nhs_numbers();
-            for _ in 0..args.count {
-                let number = numbers.next().ok_or_else(|| {
-                    io::Error::new(io::ErrorKind::InvalidInput, "no more fake NHS numbers")
-                })?;
+            for number in fake.nhs_numbers().take(args.count) {
                 writeln!(out, "{number}")?;
             }
             return out.flush();
         }
-        Kind::All => unreachable!("`all` is split into the other kinds"),
+        Kind::Dmd | Kind::All => unreachable!("`directory` writes these"),
     };
     fake.write_ods(kind, args.count, out)
 }

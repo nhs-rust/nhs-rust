@@ -35,6 +35,14 @@ pub(crate) struct Organisation {
     telephone: String,
 }
 
+impl Organisation {
+    /// True if this was open on any day of `month`, written `YYYYMM`.
+    pub(crate) fn is_open_in(&self, month: &str) -> bool {
+        // Dates are `YYYYMMDD`, so text order is date order.
+        &self.open[..6] <= month && (self.close.is_empty() || month <= &self.close[..6])
+    }
+}
+
 impl Fake {
     pub(crate) fn organisation(&self, kind: OrganisationKind, index: usize) -> Organisation {
         use OrganisationKind::*;

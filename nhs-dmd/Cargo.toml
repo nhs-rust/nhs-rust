@@ -1,6 +1,6 @@
 [package]
 name = "nhs-dmd"
-version = "0.0.7"
+version = "0.1.0"
 description = "Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d) weekly XML release files."
 readme = "README.md"
 keywords = ["nhs", "dmd", "medicines", "snomed", "healthcare"]
@@ -25,6 +25,7 @@ thiserror = "2.0.21"
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
 proptest.workspace = true
+serde_json = "1.0.157"
 tempfile = "3"
 
 [[test]]

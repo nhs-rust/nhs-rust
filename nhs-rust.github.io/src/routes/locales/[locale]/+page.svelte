@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Hero, HeroHeadline } from '@lilydesignsystem/svelte-headless';
-	import { jsonLdScript, localeHomeSchema } from '#lib/schema.js';
+	import { jsonLdScript, localeHomeSchema, plainText } from '#lib/schema.js';
 
 	let { data } = $props();
-	const description = $derived(data.home.intro.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
+	const description = $derived(plainText(data.home.intro));
 </script>
 
 <svelte:head>

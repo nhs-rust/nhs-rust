@@ -131,6 +131,13 @@ classify_path() {
             scripts=true
             ;;
 
+        # Included as the crate's rustdoc, so its examples are doctests.
+        nhs-core/README.md)
+            docs=true
+            rust=true
+            pkg_nhs_core=true
+            ;;
+
         # Documentation and metadata files (placed before crate dir catch-alls).
         README.md|AGENTS.md|CLAUDE.md|CONTRIBUTING.md|LICENSE.md|tasks.md|llms.txt|llms.json|.gitignore|spec/*|skills/*|nhs-*/README.md|*.md)
             docs=true
@@ -163,11 +170,13 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-dmd` is depended on by `nhs`, and dev-depended on by `nhs-epd` and `nhs-trud`.
+        # `nhs-dmd` is depended on by `nhs`, and dev-depended on by `nhs-epd`, `nhs-trud`, `nhs-fake`, and `nhs-cli`.
         nhs-dmd/*)
             rust=true
             pkg_nhs_dmd=true
             pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
             pkg_nhs_trud=true
             pkg_nhs=true
             ;;

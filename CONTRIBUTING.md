@@ -7,11 +7,9 @@ Thank you for helping. Issues and pull requests are welcome at https://github.co
 Run the same checks as CI:
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
-make ci-minimum-supported-rust-version
+bin/ci-local --fast                      # formatting, Clippy, tests, and docs, with every feature
+make ci-minimum-supported-rust-version   # Rust N-2 and N-1
+make test-coverage                       # must stay at 99% of lines or more
 ```
 
 The toolchain is pinned in `rust-toolchain.toml`; the minimum supported Rust version is in `Cargo.toml` (`rust-version`).

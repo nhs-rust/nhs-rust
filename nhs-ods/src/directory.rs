@@ -15,9 +15,10 @@ pub struct Directory {
 /// The result of looking a code up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lookup<'a> {
-    /// A known organisation that is open.
+    /// A known organisation that is open (see [`Organisation::is_open`]).
     Open(&'a Organisation),
-    /// A known organisation that is closed (see [`Organisation::is_closed`]).
+    /// A known organisation that is not open: closed, dormant, or proposed
+    /// (see [`Organisation::is_closed`]).
     Closed(&'a Organisation),
     /// No organisation has this code, or it is not a valid ODS code.
     Unknown,
@@ -66,6 +67,10 @@ impl Directory {
     }
 
     /// Look a code up, trimming and uppercasing it first.
+    ///
+    /// Answers from the export alone, without today's date: any close date means
+    /// [`Lookup::Closed`], even one in the future. To ask whether an organisation
+    /// is open on a date, including today, use [`Directory::lookup_on`].
     pub fn lookup(&self, code: impl AsRef<str>) -> Lookup<'_> {
         match OdsCode::new(code.as_ref())
             .ok()

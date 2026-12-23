@@ -3,3 +3,4 @@
 mod index;
 mod properties;
 mod release;
+mod values;

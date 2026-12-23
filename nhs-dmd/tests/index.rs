@@ -265,3 +265,73 @@ fn gtin_and_bnf_lookups_work_with_optional_supplementary_files() {
     assert_eq!(sparse.bnf_for_vmp(VmpId(200000001)), None);
     assert!(sparse.vmps_by_bnf("04070100").is_empty());
 }
+
+#[test]
+fn gtins_match_with_or_without_the_leading_zero() {
+    let release = fixture_release();
+    let index = release.index();
+    // Stored with 13 digits, and with 14.
+    for gtin in [
+        "5000000000001",
+        "05000000000001",
+        "5000000000018",
+        "05000000000018",
+    ] {
+        assert_eq!(index.ampps_by_gtin(gtin).len(), 1, "{gtin}");
+    }
+    for gtin in ["50000000000010", "500000000001", "", "0"] {
+        assert!(index.ampps_by_gtin(gtin).is_empty(), "{gtin}");
+    }
+    let date = jiff::civil::date(2020, 6, 1);
+    assert_eq!(index.ampps_by_gtin_on("05000000000001", date).len(), 1);
+}
+
+#[test]
+fn chains_of_historic_identifiers_are_followed() {
+    let mut release = fixture_release();
+    let entry = |id_previous, id_current| HistoryEntry {
+        id_current,
+        id_previous,
+        start_date: jiff::civil::date(2010, 1, 1),
+        end_date: None,
+    };
+    let history = release.history.get_or_insert_with(HistoryFile::default);
+    history.vtms.items = vec![
+        // 1 -> 2 -> 3 -> 100000001, in an order that needs several passes.
+        entry(1, 2),
+        entry(2, 3),
+        entry(3, 100000001),
+        // Joins the chain through the VTM file's own VTMIDPREV.
+        entry(4, 100000000),
+        // A loop, and an identifier that no longer exists.
+        entry(5, 6),
+        entry(6, 5),
+        entry(7, 7),
+        entry(8, 999),
+    ];
+    history.vmps.items = vec![entry(11, 12), entry(12, 200000001)];
+    history.ingredients.items = vec![entry(21, 22), entry(22, 300000001)];
+
+    let index = release.index();
+    for id in 1..=4 {
+        assert_eq!(index.resolve_vtm(VtmId(id)).unwrap().id, VtmId(100000001));
+        assert_eq!(index.resolve_concept(id).unwrap().id(), 100000001);
+    }
+    for id in 5..=8 {
+        assert_eq!(index.resolve_vtm(VtmId(id)), None, "{id}");
+    }
+    assert_eq!(index.resolve_vmp(VmpId(11)).unwrap().id, VmpId(200000001));
+    let ingredient = index.resolve_ingredient(IngredientId(21)).unwrap();
+    assert_eq!(ingredient.id, IngredientId(300000001));
+}
+
+#[test]
+fn gtins_of_unknown_packs_are_left_out() {
+    let mut release = fixture_release();
+    let ampps = &mut release.gtin.as_mut().unwrap().ampps.items;
+    let mut unknown = ampps[0].clone();
+    unknown.ampp_id = AmppId(1);
+    unknown.gtins[0].gtin = "00000000000123".to_owned();
+    ampps.push(unknown);
+    assert!(release.index().ampps_by_gtin("00000000000123").is_empty());
+}

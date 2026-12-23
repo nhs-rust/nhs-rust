@@ -5,7 +5,8 @@
 //!
 //! The same seed always gives the same data. Practice codes and names depend
 //! only on the seed and the row number, so fake prescribing rows join to the
-//! fake GP practice export made with the same seed.
+//! fake GP practice export made with the same seed. Their medicines are in the
+//! fake dm+d release.
 //!
 //! ```
 //! use nhs_fake::{Fake, OrganisationKind};
@@ -26,12 +27,15 @@
 //!   for drama.
 //! - NHS numbers start with `999`, a range that is not issued to patients.
 //! - BNF and SNOMED CT codes are placeholders that identify no product.
+//! - Barcodes (GTINs) start with `952`, which GS1 keeps for examples.
 
+mod dmd;
 mod epd;
 mod nhs_number;
 mod ods;
 mod rng;
 
+pub use dmd::DmdFile;
 pub use nhs_number::NhsNumbers;
 pub use nhs_ods::OrganisationKind;
 

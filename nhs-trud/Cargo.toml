@@ -1,6 +1,6 @@
 [package]
 name = "nhs-trud"
-version = "0.0.6"
+version = "0.1.0"
 description = "Client for the NHS TRUD API: list releases, download and verify SHA-256 checksums, optionally verify PGP signatures, and unzip archives."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"
@@ -17,15 +17,20 @@ autotests = false
 
 [features]
 default = ["unzip"]
-pgp = ["dep:pgp"]
+pgp = ["dep:base64", "dep:md-5", "dep:pgp", "dep:quick-xml", "dep:sha1"]
 unzip = ["dep:flate2", "dep:zip"]
 
 [dependencies]
+# For TRUD's signed checksum files. These match the versions that `pgp` uses.
+base64 = { version = "0.22", optional = true }
 flate2 = { version = "1.1.11", optional = true }
 jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"] }
+md-5 = { version = "0.10", optional = true }
 pgp = { version = "0.22", optional = true, default-features = false }
+quick-xml = { version = "0.42.0", optional = true, features = ["serialize"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+sha1 = { version = "0.10", optional = true }
 sha2 = "0.11.3"
 thiserror = "2.0.21"
 ureq = { version = "3.6.0", features = ["json"] }
@@ -33,7 +38,7 @@ zip = { version = "9", optional = true, default-features = false, features = ["d
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
-nhs-dmd = { version = ">=0.0.3, <=0.0.7", path = "../nhs-dmd" }
+nhs-dmd = { version = "0.1.0", path = "../nhs-dmd" }
 proptest.workspace = true
 rand = "0.8"
 tempfile = "3"

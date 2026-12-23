@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # New advisories appear without any change here.
+    - cron: "17 5 * * 1"
 
 permissions:
   contents: read
@@ -11,17 +14,15 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
+# rust-toolchain.toml picks the Rust version. The only actions used are GitHub's own.
 jobs:
   test:
     name: fmt + clippy + test + doc
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          persist-credentials: false
 
       - name: Cache cargo registry and build artifacts
         uses: actions/cache@v6
@@ -34,34 +35,101 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
 
+      - name: Test the local CI scripts
+        run: bin/test-ci-local
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
       - name: Clippy (warnings are errors)
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
       - name: Test
-        run: cargo test --workspace --all-features
+        run: cargo test --locked --workspace --all-features
 
       - name: Check nhs-trud without default features
-        run: cargo test -p nhs-trud --lib --no-default-features && cargo check -p nhs-trud --all-targets --no-default-features
+        run: cargo test --locked -p nhs-trud --lib --no-default-features && cargo check --locked -p nhs-trud --all-targets --no-default-features
 
       - name: Check each nhs feature on its own
         run: |
           for feature in "" ods dmd epd trud pgp fake cli; do
-            cargo clippy -p nhs --all-targets --no-default-features --features "$feature" -- -D warnings
+            cargo clippy --locked -p nhs --all-targets --no-default-features --features "$feature" -- -D warnings
           done
 
       - name: Docs (warnings are errors)
-        run: cargo doc --workspace --no-deps --all-features
+        run: cargo doc --locked --workspace --no-deps --all-features
         env:
           RUSTDOCFLAGS: -D warnings
+
+  macos:
+    name: Test on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test --locked --workspace --all-features
+
+  windows:
+    name: Test the nhs command on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo test --locked -p nhs-cli
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-llvm-cov@0.9.2
+      # The target is in spec/tests/coverage/index.md.
+      - run: bin/test-coverage
+        env:
+          COVERAGE_MIN: 99
+
+  audit:
+    name: Advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-audit@0.22.2
+      # .cargo/audit.toml lists the advisories that are ignored, and why.
+      - run: cargo audit
+
+  site:
+    name: Website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nhs-rust.github.io
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Install pnpm, at the version in package.json
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run gen:content
+      - run: pnpm run check
+      - run: pnpm run build
 
   msrv:
     name: MSRV
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Keep in step with rust-version in Cargo.toml (N-2) and the
       # channel in rust-toolchain.toml (N). See
