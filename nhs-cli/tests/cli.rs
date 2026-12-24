@@ -29,6 +29,10 @@ fn all_writes_readable_files_and_will_not_overwrite() {
     let release = nhs_dmd::Release::from_dir(dir.path().join("dmd")).unwrap();
     assert_eq!(release.vmp.vmps.items.len(), 20);
 
+    let memberships = std::fs::File::open(dir.path().join("epcncorepartnerdetails.csv")).unwrap();
+    let memberships = nhs_ods::read_network_memberships(memberships).unwrap();
+    assert_eq!(memberships[0].network.as_str(), "ZP0001");
+
     let again = nhs(&["fake", "all", "--output", path]);
     assert!(!again.status.success());
     assert!(String::from_utf8_lossy(&again.stderr).contains("--force"));
@@ -206,7 +210,7 @@ fn ods_reads_what_fake_writes() {
     let path = dir.path().to_str().unwrap();
     assert!(nhs(&["fake", "all", "-o", path]).status.success());
     let mut codes = Vec::new();
-    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth"] {
+    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth", "epcn"] {
         let text = std::fs::read_to_string(dir.path().join(format!("{name}.csv"))).unwrap();
         let code = text.split(',').next().unwrap().trim_matches('"');
         codes.push(code.to_owned());
@@ -227,7 +231,8 @@ fn ods_reads_what_fake_writes() {
             "NHS trust",
             "local health board",
             "Sub-ICB location",
-            "NHS England region"
+            "NHS England region",
+            "primary care network"
         ]
     );
 }

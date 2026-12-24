@@ -42,6 +42,7 @@ proptest! {
             open_date: Some(open),
             close_date: Some(close),
             status: Some(Status::Closed),
+            commissioner: None,
             telephone: String::new(),
             prescribing_setting: None,
         };

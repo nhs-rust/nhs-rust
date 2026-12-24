@@ -11,7 +11,8 @@ pub struct Args {
     /// What to generate
     #[arg(value_enum, default_value_t = Kind::Epraccur)]
     kind: Kind,
-    /// Number of rows (medicines for dmd, NHS numbers for nhs-number)
+    /// Number of rows (medicines for dmd, NHS numbers for nhs-number, GP
+    /// practices for epcncorepartnerdetails)
     #[arg(short = 'n', long, default_value_t = 10)]
     count: usize,
     /// The same seed always gives the same data
@@ -43,6 +44,10 @@ enum Kind {
     Eccg,
     /// NHS England regions (ODS CSV)
     Eauth,
+    /// Primary care networks (ODS CSV)
+    Epcn,
+    /// The network that each GP practice belongs to (ODS CSV)
+    Epcncorepartnerdetails,
     /// English Prescribing Dataset rows (CSV)
     Epd,
     /// A dm+d release, as XML files in the --output directory
@@ -53,12 +58,14 @@ enum Kind {
     All,
 }
 
-const FILES: [(Kind, &str); 7] = [
+const FILES: [(Kind, &str); 9] = [
     (Kind::Epraccur, "epraccur.csv"),
     (Kind::Etr, "etr.csv"),
     (Kind::Wlhb, "wlhb.csv"),
     (Kind::Eccg, "eccg.csv"),
     (Kind::Eauth, "eauth.csv"),
+    (Kind::Epcn, "epcn.csv"),
+    (Kind::Epcncorepartnerdetails, "epcncorepartnerdetails.csv"),
     (Kind::Epd, "epd.csv"),
     (Kind::NhsNumber, "nhs-numbers.txt"),
 ];
@@ -160,6 +167,8 @@ fn generate<W: Write>(args: &Args, kind: Kind, mut out: W) -> io::Result<()> {
         Kind::Wlhb => OrganisationKind::LocalHealthBoard,
         Kind::Eccg => OrganisationKind::SubIcbLocation,
         Kind::Eauth => OrganisationKind::NhsEnglandRegion,
+        Kind::Epcn => OrganisationKind::PrimaryCareNetwork,
+        Kind::Epcncorepartnerdetails => return fake.write_network_memberships(args.count, out),
         Kind::Epd => {
             let (year, month) = args.month;
             return fake.write_epd(year, month, args.practices as usize, args.count, out);

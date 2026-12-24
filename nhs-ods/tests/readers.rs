@@ -160,6 +160,10 @@ fn kind_names_and_practice_status_codes() {
         OrganisationKind::NhsEnglandRegion.name(),
         "NHS England region"
     );
+    assert_eq!(
+        OrganisationKind::PrimaryCareNetwork.name(),
+        "primary care network"
+    );
     assert_eq!(Status::from_code(""), None);
     assert_eq!(Status::from_code("D"), Some(Status::Dormant));
     assert_eq!(Status::from_code("P"), Some(Status::Proposed));
@@ -227,15 +231,13 @@ fn filters_by_kind_and_date_and_iterates_directory() {
     ods.extend(read_local_health_boards(fixture("wlhb.csv")).unwrap());
     ods.extend(read_sub_icb_locations(fixture("eccg.csv")).unwrap());
     ods.extend(read_nhs_england_regions(fixture("eauth.csv")).unwrap());
+    ods.extend(read_primary_care_networks(fixture("epcn.csv")).unwrap());
 
-    let mut non_empty_kinds = 0;
-    for kind in OrganisationKind::ALL {
+    for &kind in OrganisationKind::ALL {
         let count = ods.by_kind(kind).count();
         assert!(count > 0, "expected entries for {kind:?}");
         assert!(ods.by_kind(kind).all(|o| o.kind == kind));
-        non_empty_kinds += 1;
     }
-    assert_eq!(non_empty_kinds, 5);
 
     let open_2019: Vec<_> = ods
         .open_on(Date::constant(2019, 6, 1))

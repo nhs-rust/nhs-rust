@@ -8,9 +8,27 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
-## nhs 0.2.0 (December 2026)
+## nhs 0.2.0, nhs-ods 0.2.0, nhs-fake 0.2.0 and nhs-cli 0.1.2 (December 2026)
 
-- The `dmd`, `trud` and `pgp` features now use nhs-dmd 0.2.0 and nhs-trud 0.2.0. Nothing else changed.
+### nhs
+
+- The `dmd`, `trud`, `pgp`, `ods`, `fake` and `cli` features use the new versions of those crates, so the changes below and in nhs-dmd 0.2.0 and nhs-trud 0.2.0 apply.
+
+### nhs-ods
+
+- Added primary care networks: `OrganisationKind::PrimaryCareNetwork` and `read_primary_care_networks`, for `epcn.csv`.
+- Added `read_network_memberships` and `NetworkMembership`, which say which GP practices are in which network (`epcncorepartnerdetails.csv`).
+- Added `Organisation::commissioner`, the Sub-ICB location or Welsh local health board that commissions a GP practice or network. If your code builds an `Organisation`, add this field. A practice whose commissioner is not a valid ODS code is now an error.
+- `OrganisationKind` is now `#[non_exhaustive]`, so a `match` on it needs a `_` arm, and a new kind will not be a breaking change again. `OrganisationKind::ALL` is now a slice: write `for &kind in OrganisationKind::ALL`.
+
+### nhs-fake
+
+- Added fake primary care networks, and `Fake::write_network_memberships` for the practices in them. Everything else is the same as before for each seed. It is 0.2.0 because it re-exports `OrganisationKind`.
+
+### nhs-cli
+
+- `nhs ods` also reads `epcn.csv`.
+- Added `nhs fake epcn` and `nhs fake epcncorepartnerdetails`. `nhs fake all` writes them too.
 
 ## nhs-dmd 0.2.0 and nhs-trud 0.2.0 (2026-12-24)
 

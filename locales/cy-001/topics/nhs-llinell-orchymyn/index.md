@@ -18,7 +18,7 @@ Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diw
 
 ## Chwilio am godau ODS: `nhs ods`
 
-Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv` ac `eauth.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
+Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` ac `epcn.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -35,7 +35,7 @@ Y statws yw `open` (agored), `closed` (ar gau) neu `unknown` (anhysbys). Mae `cl
 
 ## Creu data ffug: `nhs fake`
 
-Daw'r data o [nhs-fake](../nhs-data-ffug/). Y mathau yw `epraccur` (y rhagosodiad), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number` ac `all`:
+Daw'r data o [nhs-fake](../nhs-data-ffug/). Y mathau yw `epraccur` (y rhagosodiad), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` ac `all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -47,6 +47,6 @@ nhs fake all -n 100 -o fake-data
 
 Mae'r un `--seed` yn rhoi'r un data. Mae `dmd` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
 
-Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`.
+Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`. Mae angen fersiwn 0.1.2 neu ddiweddarach ar `epcn` ac `epcncorepartnerdetails`.
 
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

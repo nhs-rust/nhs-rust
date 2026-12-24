@@ -18,7 +18,7 @@ cargo install nhs-cli           # Cargo
 
 ## البحث عن رموز ODS: ‏`nhs ods`
 
-ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`eccg.csv` و`eauth.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
+ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`eccg.csv` و`eauth.csv` و`epcn.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -35,7 +35,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## إنشاء بيانات وهمية: ‏`nhs fake`
 
-تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`eccg` و`eauth` و`epd` و`dmd` و`nhs-number` و`all`:
+تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`eccg` و`eauth` و`epcn` و`epcncorepartnerdetails` و`epd` و`dmd` و`nhs-number` و`all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -47,6 +47,6 @@ nhs fake all -n 100 -o fake-data
 
 تعطي قيمة `--seed` نفسها البيانات نفسها. ويكتب `dmd` و`all` عدة ملفات، لذلك يحتاجان إلى مجلد. ولا تُستبدل الملفات الموجودة دون `--force`.
 
-يتطلب `nhs ods` و`nhs fake dmd` الإصدار 0.1.1 أو أحدث.
+يتطلب `nhs ods` و`nhs fake dmd` الإصدار 0.1.1 أو أحدث. وتتطلب `epcn` و`epcncorepartnerdetails` الإصدار 0.1.2 أو أحدث.
 
 الترجمات: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

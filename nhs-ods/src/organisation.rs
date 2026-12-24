@@ -5,7 +5,10 @@ use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
 /// Which export an organisation came from.
+///
+/// More kinds may be added, so a `match` needs a `_` arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[non_exhaustive]
 pub enum OrganisationKind {
     /// A GP practice (`epraccur`).
     GpPractice,
@@ -17,16 +20,19 @@ pub enum OrganisationKind {
     SubIcbLocation,
     /// An NHS England region (`eauth`).
     NhsEnglandRegion,
+    /// A primary care network of GP practices (`epcn`).
+    PrimaryCareNetwork,
 }
 
 impl OrganisationKind {
-    /// All organisation kinds supported by the 27-column readers.
-    pub const ALL: [OrganisationKind; 5] = [
+    /// Every kind that [`read_standard`](crate::read_standard) reads.
+    pub const ALL: &'static [OrganisationKind] = &[
         Self::GpPractice,
         Self::NhsTrust,
         Self::LocalHealthBoard,
         Self::SubIcbLocation,
         Self::NhsEnglandRegion,
+        Self::PrimaryCareNetwork,
     ];
 
     /// A display name, such as `"GP practice"`.
@@ -37,6 +43,7 @@ impl OrganisationKind {
             Self::LocalHealthBoard => "local health board",
             Self::SubIcbLocation => "Sub-ICB location",
             Self::NhsEnglandRegion => "NHS England region",
+            Self::PrimaryCareNetwork => "primary care network",
         }
     }
 }
@@ -80,6 +87,9 @@ impl Status {
 }
 
 /// One organisation from an ODS export.
+///
+/// The column numbers are those of the standard layout. Primary care networks
+/// have their own; see [`read_primary_care_networks`](crate::read_primary_care_networks).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Organisation {
     /// ODS code (column 1).
@@ -102,6 +112,10 @@ pub struct Organisation {
     pub close_date: Option<Date>,
     /// Status (column 13, GP practices only).
     pub status: Option<Status>,
+    /// The organisation that commissions this one (column 15; GP practices and
+    /// primary care networks only): a Sub-ICB location, or a local health board
+    /// for a practice in Wales.
+    pub commissioner: Option<OdsCode>,
     /// Contact telephone number (column 18).
     pub telephone: String,
     /// Prescribing setting (column 26, GP practices only); 4 is a GP practice.

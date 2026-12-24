@@ -28,7 +28,7 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 
 ## Features
 
-- [ ] nhs-ods: non-standard ODS datasets (for example PCNs, full ICB role reports, and Scotland's ODS API/XML feed). PCNs are downloadable as `getReport?report=epcn` from ODS Data Search and Export (12 columns, no header). Adding a kind changes the length of `OrganisationKind::ALL`.
+- [ ] nhs-ods: more ODS datasets (for example full ICB role reports, and Scotland's ODS API/XML feed). A new kind is no longer a breaking change.
 - [ ] nhs-fake: fake TRUD release JSON.
 - [ ] nhs-cli: a command to look medicines up in a dm+d release, once a real release has been parsed (see Data validation).
 
@@ -39,8 +39,8 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 
 ## Release process
 
-- [ ] Publish `nhs` 0.2.0, then tag that commit `nhs-v0.2.0`. The two-day age rule allows it from 2026-12-26 09:10 UTC, when `nhs-dmd` and `nhs-trud` 0.2.0 are old enough. Until then, the `dmd`, `trud` and `pgp` features of `nhs` 0.1.1 use the 0.1.0 crates.
-- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. It has the label `Validation-Executable-Error`, probably because `nhs` with no arguments exits with status 2; a comment naming `nhs.exe --version` asks an administrator to clear it. Once it is merged, submit 0.1.1, in which `nhs` with no arguments exits with status 0 (not 0.1.0, which has the same problem as 0.0.3), and remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The 11 locale home pages and nhs-cli topics say the same, so change them too, then publish the website.
+- [ ] From 2026-12-26 09:10 UTC, when the two-day age rule accepts `nhs-dmd` and `nhs-trud` 0.2.0, publish `nhs-ods` 0.2.0, `nhs-fake` 0.2.0, `nhs-cli` 0.1.2 and `nhs` 0.2.0, in one `cargo publish` command so that they accept each other. Tag that commit `nhs-ods-v0.2.0`, `nhs-fake-v0.2.0`, `nhs-cli-v0.1.2` and `nhs-v0.2.0`; update the Homebrew formula once `release.yml` finishes; then run `make publish`, because the website already describes these versions. Until then, the `dmd`, `trud` and `pgp` features of `nhs` 0.1.1 use the 0.1.0 crates.
+- [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. It has the label `Validation-Executable-Error`, probably because `nhs` with no arguments exits with status 2; a comment naming `nhs.exe --version` asks an administrator to clear it. Once it is merged, submit the latest version (0.1.1 or later, in which `nhs` with no arguments exits with status 0; 0.1.0 has the same problem as 0.0.3), and remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The 11 locale home pages and nhs-cli topics say the same, so change them too, then publish the website.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).
 

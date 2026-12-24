@@ -9,7 +9,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 
 ## 支持的导出文件
 
-全部采用 ODS 标准的 27 列 CSV 格式，没有标题行，日期格式为 `YYYYMMDD`。
+除初级保健网络（12 列）外，全部采用 ODS 标准的 27 列 CSV 格式。文件没有标题行，日期格式为 `YYYYMMDD`。
 
 | 导出 | 文件 | 读取函数 |
 |---|---|---|
@@ -18,6 +18,9 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | 威尔士地方卫生委员会 | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB 机构（Sub-ICB locations） | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England 区域 | `eauth.csv` | `read_nhs_england_regions` |
+| 初级保健网络（PCN） | `epcn.csv` | `read_primary_care_networks` |
+
+`read_network_memberships` 从 `epcncorepartnerdetails.csv` 读取各全科诊所所属的网络。初级保健网络需要 0.2.0 或更高版本。
 
 ## 用法
 

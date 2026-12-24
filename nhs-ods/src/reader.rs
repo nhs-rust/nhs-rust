@@ -32,12 +32,54 @@
 //! Only columns 1, 2, 11, and 12 are required; rows may have fewer than 27
 //! columns. Readers do not check which export a file is, so pass each file to
 //! the reader for its kind.
+//!
+//! Primary care networks (`epcn`) have a layout of their own, with 12 columns:
+//!
+//! | Column | Field |
+//! |---|---|
+//! | 1 | Organisation code |
+//! | 2 | Name |
+//! | 3 | Sub-ICB location code |
+//! | 4 | Sub-ICB location name |
+//! | 5 | Open date (`YYYYMMDD`) |
+//! | 6 | Close date (`YYYYMMDD`) |
+//! | 7–11 | Address lines 1–5 |
+//! | 12 | Postcode |
 
-use crate::{Error, OdsCode, Organisation, OrganisationKind, Status};
+use crate::{Error, NetworkMembership, OdsCode, Organisation, OrganisationKind, Status};
 use jiff::civil::Date;
 use std::io::Read;
+use std::ops::RangeInclusive;
 
+/// Where a layout keeps each field, counting columns from 1.
+struct Layout {
+    address: RangeInclusive<usize>,
+    postcode: usize,
+    open_date: usize,
+    close_date: usize,
+    commissioner: usize,
+}
+
+const STANDARD: Layout = Layout {
+    address: 5..=9,
+    postcode: 10,
+    open_date: 11,
+    close_date: 12,
+    commissioner: 15,
+};
+
+const NETWORK: Layout = Layout {
+    address: 7..=11,
+    postcode: 12,
+    open_date: 5,
+    close_date: 6,
+    commissioner: 3,
+};
+
+/// The fewest columns in a row of either layout.
 const MIN_COLUMNS: usize = 12;
+/// The fewest columns in a row of `epcncorepartnerdetails`.
+const MIN_MEMBERSHIP_COLUMNS: usize = 10;
 
 /// Read a GP practice export (`epraccur.csv`).
 pub fn read_gp_practices<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
@@ -69,64 +111,95 @@ pub fn read_nhs_england_regions<R: Read>(reader: R) -> Result<Vec<Organisation>,
     read_standard(reader, OrganisationKind::NhsEnglandRegion)
 }
 
-/// Read any export in the ODS standard layout, labelling each row with `kind`.
+/// Read a primary care network export (`epcn.csv`).
+///
+/// It has 12 columns, not 27. The [`commissioner`](Organisation::commissioner)
+/// is the Sub-ICB location. For the practices in each network, see
+/// [`read_network_memberships`].
+pub fn read_primary_care_networks<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::PrimaryCareNetwork)
+}
+
+/// Read which GP practices are, or were, core partners of which primary care
+/// networks (`epcncorepartnerdetails.csv`).
+///
+/// A practice that changed network has a row for each. The export has 11 columns
+/// and no header row: practice code and name, the practice's Sub-ICB location
+/// code and name, network code and name, the network's Sub-ICB location code and
+/// name, start date, end date, and whether the two Sub-ICB locations match. The
+/// codes and dates are read; look the codes up in a [`Directory`](crate::Directory)
+/// for the rest.
+pub fn read_network_memberships<R: Read>(reader: R) -> Result<Vec<NetworkMembership>, Error> {
+    let mut out = Vec::new();
+    for record in csv_reader(reader).records() {
+        let row = Row::new(record?);
+        if row.is_empty() {
+            continue;
+        }
+        row.need(MIN_MEMBERSHIP_COLUMNS)?;
+        out.push(NetworkMembership {
+            practice: row.code(1)?,
+            network: row.code(5)?,
+            start_date: row.date(9, "start date")?,
+            end_date: row.date(10, "end date")?,
+        });
+    }
+    Ok(out)
+}
+
+/// Read an export of any kind, labelling each row with `kind`.
+///
+/// All kinds use the ODS standard layout, except for primary care networks.
 pub fn read_standard<R: Read>(
     reader: R,
     kind: OrganisationKind,
 ) -> Result<Vec<Organisation>, Error> {
-    let mut csv = csv::ReaderBuilder::new()
-        .has_headers(false)
-        .flexible(true)
-        .trim(csv::Trim::All)
-        .from_reader(reader);
+    let is_gp = kind == OrganisationKind::GpPractice;
+    let is_network = kind == OrganisationKind::PrimaryCareNetwork;
+    let layout = if is_network { NETWORK } else { STANDARD };
     let mut out = Vec::new();
     let mut skipped = false;
-    for record in csv.records() {
-        let record = record?;
-        let line = record.position().map_or(0, |p| p.line());
-        if record.iter().all(str::is_empty) {
+    for record in csv_reader(reader).records() {
+        let row = Row::new(record?);
+        if row.is_empty() {
             continue;
         }
-        if kind == OrganisationKind::NhsEnglandRegion && !is_region(record.get(1).unwrap_or("")) {
+        if kind == OrganisationKind::NhsEnglandRegion && !is_region(row.col(2)) {
             skipped = true;
             continue;
         }
-        if record.len() < MIN_COLUMNS {
-            return Err(Error::TooFewColumns {
-                line,
-                expected: MIN_COLUMNS,
-                found: record.len(),
-            });
-        }
-        let col = |n: usize| record.get(n - 1).unwrap_or("");
-        let code = OdsCode::new(col(1)).map_err(|_| Error::InvalidCodeAt {
-            line,
-            value: col(1).to_owned(),
-        })?;
-        let date = |n: usize, column: &'static str| parse_date(col(n), line, column);
-        let is_gp = kind == OrganisationKind::GpPractice;
+        row.need(MIN_COLUMNS)?;
+        // Empty for networks, which have other fields in these columns.
+        let standard = |n: usize| if is_network { "" } else { row.col(n) };
         out.push(Organisation {
-            code,
-            name: col(2).to_owned(),
+            code: row.code(1)?,
+            name: row.col(2).to_owned(),
             kind,
-            national_grouping: col(3).to_owned(),
-            high_level_health_geography: col(4).to_owned(),
-            address: (5..=9)
-                .map(col)
+            national_grouping: standard(3).to_owned(),
+            high_level_health_geography: standard(4).to_owned(),
+            address: layout
+                .address
+                .clone()
+                .map(|n| row.col(n))
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned)
                 .collect(),
-            postcode: col(10).to_owned(),
-            open_date: date(11, "open date")?,
-            close_date: date(12, "close date")?,
+            postcode: row.col(layout.postcode).to_owned(),
+            open_date: row.date(layout.open_date, "open date")?,
+            close_date: row.date(layout.close_date, "close date")?,
             status: if is_gp {
-                Status::from_code(col(13))
+                Status::from_code(row.col(13))
             } else {
                 None
             },
-            telephone: col(18).to_owned(),
+            commissioner: if (is_gp || is_network) && !row.col(layout.commissioner).is_empty() {
+                Some(row.code(layout.commissioner)?)
+            } else {
+                None
+            },
+            telephone: standard(18).to_owned(),
             prescribing_setting: if is_gp {
-                prescribing_setting(col(26))
+                prescribing_setting(row.col(26))
             } else {
                 None
             },
@@ -136,6 +209,59 @@ pub fn read_standard<R: Read>(
         return Err(Error::NoRegions);
     }
     Ok(out)
+}
+
+fn csv_reader<R: Read>(reader: R) -> csv::Reader<R> {
+    csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(true)
+        .trim(csv::Trim::All)
+        .from_reader(reader)
+}
+
+/// A CSV row, with columns counted from 1.
+struct Row {
+    record: csv::StringRecord,
+    line: u64,
+}
+
+impl Row {
+    fn new(record: csv::StringRecord) -> Self {
+        let line = record.position().map_or(0, |p| p.line());
+        Self { record, line }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.record.iter().all(str::is_empty)
+    }
+
+    fn need(&self, expected: usize) -> Result<(), Error> {
+        let found = self.record.len();
+        if found < expected {
+            return Err(Error::TooFewColumns {
+                line: self.line,
+                expected,
+                found,
+            });
+        }
+        Ok(())
+    }
+
+    /// The text of column `n`; empty if the row is shorter.
+    fn col(&self, n: usize) -> &str {
+        self.record.get(n - 1).unwrap_or("")
+    }
+
+    fn code(&self, n: usize) -> Result<OdsCode, Error> {
+        OdsCode::new(self.col(n)).map_err(|_| Error::InvalidCodeAt {
+            line: self.line,
+            value: self.col(n).to_owned(),
+        })
+    }
+
+    fn date(&self, n: usize, column: &'static str) -> Result<Option<Date>, Error> {
+        parse_date(self.col(n), self.line, column)
+    }
 }
 
 fn is_region(name: &str) -> bool {

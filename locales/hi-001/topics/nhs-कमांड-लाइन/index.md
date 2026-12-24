@@ -18,7 +18,7 @@ Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-r
 
 ## ODS कोड खोजना: `nhs ods`
 
-ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv` और `eauth.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
+ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -35,7 +35,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## काल्पनिक डेटा बनाना: `nhs fake`
 
-यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार हैं: `epraccur` (डिफ़ॉल्ट), `etr`, `wlhb`, `eccg`, `eauth`, `epd`, `dmd`, `nhs-number` और `all`:
+यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार हैं: `epraccur` (डिफ़ॉल्ट), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` और `all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -47,6 +47,6 @@ nhs fake all -n 100 -o fake-data
 
 एक ही `--seed` से एक ही डेटा मिलता है। `dmd` और `all` कई फ़ाइलें लिखते हैं, इसलिए उन्हें एक डायरेक्टरी चाहिए। `--force` के बिना मौजूदा फ़ाइलें बदली नहीं जातीं।
 
-`nhs ods` और `nhs fake dmd` के लिए संस्करण 0.1.1 या उसके बाद का चाहिए।
+`nhs ods` और `nhs fake dmd` के लिए संस्करण 0.1.1 या उसके बाद का चाहिए। `epcn` और `epcncorepartnerdetails` के लिए संस्करण 0.1.2 या उसके बाद का चाहिए।
 
 अनुवाद: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)
