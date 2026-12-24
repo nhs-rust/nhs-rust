@@ -1,15 +1,23 @@
 #!/bin/sh
 # Print the Homebrew formula that installs the `nhs` command (crate nhs-cli)
-# from the prebuilt binaries of a GitHub release.
+# from the prebuilt binaries of a GitHub release, and write its bottles to
+# target/bottles.
+#
+# A bottle is Homebrew's own package format, here with the same binary. Without
+# one, Homebrew treats the formula as a build from source, and refuses to install
+# it on a Mac whose Command Line Tools are out of date.
 #
 # Usage: bin/brew-formula VERSION [DIR]
 #
 # VERSION is the nhs-cli version. Its release, tagged nhs-cli-vVERSION, must
 # have been built by .github/workflows/release.yml. Give a DIR that holds the
-# release archives to test the formula without downloading them.
+# release archives to test the formula without publishing or downloading: it then
+# names local files.
 #
-# The formula belongs in the tap repository nhs-rust/homebrew-tap, as
-# Formula/nhs.rb, so that users can run: brew install nhs-rust/tap/nhs
+# Run it once for each release, because each run makes bottles with new
+# checksums. In the tap repository nhs-rust/homebrew-tap, attach the bottles to a
+# release named nhs-VERSION, and then commit the formula, which names them, as
+# Formula/nhs.rb. Users can then run: brew install nhs-rust/tap/nhs
 set -eu
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
@@ -18,15 +26,20 @@ if [ $# -lt 1 ] || [ $# -gt 2 ]; then
 fi
 version=$1
 release="https://github.com/nhs-rust/nhs-rust/releases/download/nhs-cli-v$version"
+bottles="$(cd "$(dirname "$0")/.." && pwd)/target/bottles"
+rm -rf "$bottles"
+mkdir -p "$bottles"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [ $# -eq 2 ]; then
   dir=$(cd "$2" && pwd)
   base="file://$dir"
+  bottle_base="file://$bottles"
 else
   dir=$tmp
   base=$release
+  bottle_base="https://github.com/nhs-rust/homebrew-tap/releases/download/nhs-$version"
 fi
 
 # Print the url and sha256 lines for one target.
@@ -44,12 +57,14 @@ mac_intel=$(source_lines x86_64-apple-darwin)
 linux_arm=$(source_lines aarch64-unknown-linux-musl)
 linux_intel=$(source_lines x86_64-unknown-linux-musl)
 
-cat <<EOF
+# Print the formula, with the lines in $1 after the licence.
+formula() {
+  cat <<EOF
 class Nhs < Formula
   desc "Command-line interface for NHS England data"
   homepage "https://nhs-rust.github.io/"
   license any_of: ["MIT", "Apache-2.0", "GPL-2.0-only", "GPL-3.0-only", "BSD-3-Clause"]
-
+$1
   head do
     url "https://github.com/nhs-rust/nhs-rust.git", branch: "main"
     depends_on "rust" => :build
@@ -87,3 +102,38 @@ $linux_intel
   end
 end
 EOF
+}
+
+formula "" > "$tmp/nhs.rb"
+
+# Write the bottle for one Homebrew platform, and print its line of the formula.
+# Homebrew expects the installed files, and the formula without its bottles.
+bottle() {
+  keg="$tmp/$1/nhs/$version"
+  mkdir -p "$keg/bin" "$keg/.brew"
+  tar -xzf "$dir/nhs-$version-$2.tar.gz" -C "$keg" --strip-components 1
+  mv "$keg/nhs" "$keg/bin/nhs"
+  cp "$tmp/nhs.rb" "$keg/.brew/nhs.rb"
+  file="$bottles/nhs-$version.$1.bottle.tar.gz"
+  # COPYFILE_DISABLE keeps macOS metadata out of the archive.
+  COPYFILE_DISABLE=1 tar -czf "$file" -C "$tmp/$1" nhs
+  sha256=$(shasum -a 256 "$file" | cut -d ' ' -f 1)
+  printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sha256"
+}
+
+# Big Sur is the oldest macOS that the binaries and Homebrew's names both cover;
+# newer versions use its bottles too.
+mac_arm_bottle=$(bottle arm64_big_sur aarch64-apple-darwin)
+mac_intel_bottle=$(bottle big_sur x86_64-apple-darwin)
+linux_arm_bottle=$(bottle arm64_linux aarch64-unknown-linux-musl)
+linux_intel_bottle=$(bottle x86_64_linux x86_64-unknown-linux-musl)
+
+formula "
+  bottle do
+    root_url \"$bottle_base\"
+$mac_arm_bottle
+$mac_intel_bottle
+$linux_arm_bottle
+$linux_intel_bottle
+  end
+"
