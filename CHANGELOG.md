@@ -8,6 +8,22 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
+## nhs 0.2.0 (December 2026)
+
+- The `dmd`, `trud` and `pgp` features now use nhs-dmd 0.2.0 and nhs-trud 0.2.0. Nothing else changed.
+
+## nhs-dmd 0.2.0 and nhs-trud 0.2.0 (2026-12-24)
+
+Nothing changes in how they read or check data. They are 0.2.0 because their error types contain types from the updated packages.
+
+### nhs-dmd
+
+- Updated `quick-xml` to 0.43. `Error::Xml` holds its `DeError`, so if your own code uses `quick-xml` with that error, update it too.
+
+### nhs-trud
+
+- Updated `pgp` to 0.23, for the optional `pgp` feature. It no longer brings in the versions of `rsa`, `crypto-bigint` and `curve25519-dalek` that have security advisories (RUSTSEC-2023-0071, RUSTSEC-2026-0387 and RUSTSEC-2026-0620). They were not known to affect this crate, which only checks signatures. `Error::Pgp` holds an error from `pgp`, so if your own code uses `pgp` with that error, update it too.
+
 ## nhs 0.1.1 (December 2026)
 
 - The `cli` and `fake` features now require nhs-cli 0.1.1 and nhs-fake 0.1.1, so `nhs::cli` has `nhs ods` and `nhs::fake` has `write_dmd`.

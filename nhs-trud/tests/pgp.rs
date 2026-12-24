@@ -32,7 +32,7 @@ fn secret_key() -> SignedSecretKey {
         )
         .build()
         .unwrap()
-        .generate(rand::thread_rng())
+        .generate(&mut rand::rng())
         .unwrap()
 }
 
@@ -58,7 +58,7 @@ fn config(
     day: u32,
     extra: Vec<SubpacketData>,
 ) -> SignatureConfig {
-    let mut config = SignatureConfig::from_key(rand::thread_rng(), key, typ).unwrap();
+    let mut config = SignatureConfig::from_key(&mut rand::rng(), key, typ).unwrap();
     let mut data = vec![
         SubpacketData::SignatureCreationTime(Timestamp::from_secs(CREATED + day * DAY)),
         SubpacketData::IssuerFingerprint(key.fingerprint()),
@@ -181,7 +181,7 @@ fn signatures_cannot_be_older_than_the_key() {
     let sec = secret_key();
     let cert = sec.to_public_key();
     let mut early =
-        SignatureConfig::from_key(rand::thread_rng(), &sec.primary_key, SignatureType::Binary)
+        SignatureConfig::from_key(&mut rand::rng(), &sec.primary_key, SignatureType::Binary)
             .unwrap();
     early.hashed_subpackets = [
         SubpacketData::SignatureCreationTime(Timestamp::from_secs(CREATED - 1)),
