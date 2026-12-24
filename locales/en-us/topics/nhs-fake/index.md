@@ -23,7 +23,7 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 The same seed always gives the same data, and the parts fit together. Prescribing rows name practices in the practice export made with the same seed. Their medicines are the first six in the dm+d release, so write at least six medicines to join the two. Every eighth organization is closed.
 
-`write_dmd` needs version 0.1.1 or later, and `write_network_memberships` needs 0.2.0 or later.
+`write_dmd` needs version 0.1.1 or later. `write_network_memberships` and `write_trud_releases` need 0.2.0 or later. `write_trud_releases` writes a list of releases as the TRUD API gives it, to test code that uses `nhs-trud` against your own server.
 
 ## What marks the data as fake
 

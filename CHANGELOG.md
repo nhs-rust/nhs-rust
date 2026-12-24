@@ -24,6 +24,7 @@ Nothing yet.
 ### nhs-fake
 
 - Added fake primary care networks, and `Fake::write_network_memberships` for the practices in them. Everything else is the same as before for each seed. It is 0.2.0 because it re-exports `OrganisationKind`.
+- Added `Fake::write_trud_releases` and `Fake::TRUD_ARCHIVE`, to test code that uses nhs-trud with a server of your own instead of TRUD's.
 
 ### nhs-cli
 

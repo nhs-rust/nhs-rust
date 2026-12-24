@@ -1634,6 +1634,7 @@ dependencies = [
  "nhs-dmd",
  "nhs-epd",
  "nhs-ods",
+ "nhs-trud",
  "tempfile",
 ]
 

@@ -28,12 +28,15 @@
 //! - NHS numbers start with `999`, a range that is not issued to patients.
 //! - BNF and SNOMED CT codes are placeholders that identify no product.
 //! - Barcodes (GTINs) start with `952`, which GS1 keeps for examples.
+//! - TRUD release lists have the API key `deadc0de`, which TRUD's documentation
+//!   uses, and their archives are empty.
 
 mod dmd;
 mod epd;
 mod nhs_number;
 mod ods;
 mod rng;
+mod trud;
 
 pub use dmd::DmdFile;
 pub use nhs_number::NhsNumbers;

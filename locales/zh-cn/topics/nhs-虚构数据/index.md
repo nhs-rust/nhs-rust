@@ -23,7 +23,7 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 相同的种子总是生成相同的数据，而且各部分可以相互关联。处方数据行中的诊所，都在用同一种子生成的诊所导出文件里；其中的药品是 dm+d 发布中的前六种，因此至少要生成六种药品才能关联两者。每八个机构中有一个已关闭。
 
-`write_dmd` 需要 0.1.1 或更高版本，`write_network_memberships` 需要 0.2.0 或更高版本。
+`write_dmd` 需要 0.1.1 或更高版本，`write_network_memberships` 和 `write_trud_releases` 需要 0.2.0 或更高版本。`write_trud_releases` 按 TRUD API 的格式写出发布列表，便于用您自己的服务器测试使用 `nhs-trud` 的代码。
 
 ## 如何识别虚构数据
 
