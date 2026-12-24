@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stop with an explanation if `cargo` is not the one from rustup, as when
-# Homebrew's comes first on PATH. Only rustup's understands `cargo +1.98` and has
+# Homebrew's comes first on PATH. Only rustup's understands `cargo +1.99` and has
 # the llvm-tools component that coverage needs.
 #
 # Usage: bin/require-rustup-cargo

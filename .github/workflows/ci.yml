@@ -140,7 +140,7 @@ jobs:
       # channel in rust-toolchain.toml (N). See
       # bin/make-ci-minimum-supported-rust-version.
       - name: Install Rust N-2 and N-1
-        run: rustup toolchain install 1.98 1.99 --profile minimal
+        run: rustup toolchain install 1.99 1.100 --profile minimal
 
       - name: Check with Rust N-2 and N-1
         run: bin/make-ci-minimum-supported-rust-version

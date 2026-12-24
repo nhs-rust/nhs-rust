@@ -9,7 +9,7 @@ set -eu
 
 "$(dirname "$0")/require-rustup-cargo"
 
-for toolchain in 1.98 1.99; do
+for toolchain in 1.99 1.100; do
     echo "==> cargo +$toolchain check --workspace --all-targets --all-features"
     cargo "+$toolchain" check --workspace --all-targets --all-features
 done

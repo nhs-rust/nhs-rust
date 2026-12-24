@@ -131,12 +131,12 @@ This repository contains code only. Download the data from its publishers:
 
 ## Development
 
-The toolchain is pinned in `rust-toolchain.toml` (Rust 1.100.1). The minimum supported Rust version is 1.98.
+The toolchain is pinned in `rust-toolchain.toml` (Rust 1.101.0). The minimum supported Rust version is 1.99.
 
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-make ci-minimum-supported-rust-version   # check with Rust 1.98 and 1.99
+make ci-minimum-supported-rust-version   # check with Rust 1.99 and 1.100
 make test-benchmarks                     # criterion benchmarks
 make test-coverage                       # cargo-llvm-cov report
 ```

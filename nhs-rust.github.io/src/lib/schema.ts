@@ -62,7 +62,7 @@ export function homeSchema(): Record<string, unknown> {
 				url: `${ORIGIN}/`,
 				codeRepository: REPO,
 				programmingLanguage: 'Rust',
-				runtimePlatform: 'Rust 1.98+ (Edition 2024)',
+				runtimePlatform: 'Rust 1.99+ (Edition 2024)',
 				license: LICENSES,
 				author: { '@id': `${ORIGIN}/#organization` },
 				hasPart: crates.map((c) => ({
@@ -108,7 +108,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'What license and Minimum Supported Rust Version (MSRV) does nhs-rust use?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'The workspace is multi-licensed under MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause, uses Rust Edition 2024, and sets MSRV to Rust 1.98.'
+							text: 'The workspace is multi-licensed under MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause, uses Rust Edition 2024, and sets MSRV to Rust 1.99.'
 						}
 					}
 				]

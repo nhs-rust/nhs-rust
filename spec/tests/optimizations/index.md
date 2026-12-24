@@ -12,7 +12,7 @@ Every local optimization preserves the repository's correctness and safety guara
 
 1. **Overflow checking remains enabled in release builds.** Root [`Cargo.toml`](../../../Cargo.toml) sets `[profile.release] overflow-checks = true`, and dev/test profiles retain default overflow checking.
 2. **Zero retries and strict warnings.** [`.config/nextest.toml`](../../../.config/nextest.toml) sets `retries = 0` across `[profile.default]`, `[profile.ci]`, and `[profile.smoke]`. Every `cargo clippy` invocation keeps `-D warnings`, and `rustdoc` keeps `RUSTDOCFLAGS="-D warnings"`.
-3. **No silent skips.** Gates omitted by `--smoke` or `--changed` are named explicitly in the terminal summary. Missing external prerequisites (`pnpm`, `node_modules`, or rustup `1.98` in `--full`) report `SKIP` and exit `2` unless `CI_ALLOW_SKIP=1`.
+3. **No silent skips.** Gates omitted by `--smoke` or `--changed` are named explicitly in the terminal summary. Missing external prerequisites (`pnpm`, `node_modules`, or rustup `1.99` in `--full`) report `SKIP` and exit `2` unless `CI_ALLOW_SKIP=1`.
 4. **Full parity remains in `--fast`, `--full`, and hosted CI.** Any check deferred from `--smoke` or `--changed` continues to run in `--fast`, `--full`, and [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
 
 ---
@@ -25,8 +25,8 @@ Every local optimization preserves the repository's correctness and safety guara
 | Changed slice | `bin/ci-local --changed [BASE]` / `make test-changed` | Classifies uncommitted working tree + untracked files (or `BASE`) via `bin/ci-changes`; zero Cargo calls on docs/site/clean trees | Fail-fast (`--keep-going` overrides) |
 | Smoke (default) | `bin/ci-local --smoke` / `make smoke` | Cheap-first: `docs-check`, `scripts-syntax`, `bin/test-ci-local`, `cargo fmt --all -- --check`, `bin/check-crypto`, single-pass default-feature `cargo clippy -- -D warnings`, and `cargo nextest run --profile smoke --lib` (`cargo test --lib` fallback) | Fail-fast (`--keep-going` overrides) |
 | Fast | `bin/ci-local --fast` / `make ci-fast` | Full workspace `clippy --all-targets --all-features`, `nhs-trud --no-default-features` test + check, each `nhs` feature on its own (`nhs-features`), `rustdoc --all-features`, all unit + integration tests (`--profile ci --all-features`), and doctests | Keep-going (`--fail-fast` overrides) |
-| Full | `bin/ci-local --full` | Adds `nhs-rust.github.io` `gen:content` + `build`, MSRV check (`1.98` and `1.99`), and `cargo bench --no-run` | Keep-going (`--fail-fast` overrides) |
-| Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, `bin/check-crypto`, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.98`, `1.99`) | Independent CI jobs |
+| Full | `bin/ci-local --full` | Adds `nhs-rust.github.io` `gen:content` + `build`, MSRV check (`1.99` and `1.100`), and `cargo bench --no-run` | Keep-going (`--fail-fast` overrides) |
+| Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, `bin/check-crypto`, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.99`, `1.100`) | Independent CI jobs |
 
 ### Controls and Overrides
 
@@ -96,7 +96,7 @@ The following checks are intentionally excluded from `--smoke` (and from `--chan
 - **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
 - **Doctests** — deferred to `--fast`, `--full`, and CI.
 - **Documentation build (`rustdoc`)**: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features` — deferred to `--fast`, `--full`, and CI.
-- **Static site build and MSRV / benchmarks**: `nhs-rust.github.io` `gen:content` + `build`, Rust `1.98` / `1.99` MSRV checks, and `cargo bench --no-run` — deferred to `--full` and CI (`msrv` job).
+- **Static site build and MSRV / benchmarks**: `nhs-rust.github.io` `gen:content` + `build`, Rust `1.99` / `1.100` MSRV checks, and `cargo bench --no-run` — deferred to `--full` and CI (`msrv` job).
 
 ---
 

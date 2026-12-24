@@ -20,7 +20,7 @@ Read `AGENTS.md` first; this skill is the release and upkeep checklist.
 bin/ci-local --smoke                     # cheap-first smoke checks (default)
 bin/ci-local --changed                   # scope checks to changed files
 bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc
-bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), bench compile
+bin/ci-local --full                      # adds site build, MSRV (1.99/1.100), bench compile
 bin/check-crypto                         # cryptography inventory
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, pre-push
 bin/install-hooks                        # install .githooks/pre-push
