@@ -25,12 +25,14 @@ use std::io::Cursor;
 /// A signature made while its key was valid is still accepted after the key
 /// expires, so old releases can be checked. The date comes from the signer.
 pub fn verify_pgp_signature(data: &[u8], signature: &[u8], public_key: &[u8]) -> Result<(), Error> {
-    let (cert, _) = SignedPublicKey::from_reader_single(Cursor::new(public_key))?;
-    cert.verify_bindings()?;
+    let (cert, _) =
+        SignedPublicKey::from_reader_single(Cursor::new(public_key)).map_err(pgp_error)?;
+    cert.verify_bindings().map_err(pgp_error)?;
     if !cert.details.revocation_signatures.is_empty() {
         return Err(rejected("public key is revoked"));
     }
-    let (sig, _) = DetachedSignature::from_reader_single(Cursor::new(signature))?;
+    let (sig, _) =
+        DetachedSignature::from_reader_single(Cursor::new(signature)).map_err(pgp_error)?;
 
     let users = cert.details.users.iter().flat_map(|user| &user.signatures);
     let primary = newest(
@@ -47,7 +49,7 @@ pub fn verify_pgp_signature(data: &[u8], signature: &[u8], public_key: &[u8]) ->
             .public_subkeys
             .iter()
             .find(|subkey| sig.verify(*subkey, data).is_ok())
-            .ok_or(Error::Pgp(not_primary))?;
+            .ok_or_else(|| pgp_error(not_primary))?;
         let has_type = |s: &Signature, typ| s.typ() == Some(typ);
         if (subkey.signatures.iter()).any(|s| has_type(s, SignatureType::SubkeyRevocation)) {
             return Err(rejected("subkey is revoked"));
@@ -67,10 +69,12 @@ pub fn verify_pgp_signature(data: &[u8], signature: &[u8], public_key: &[u8]) ->
 }
 
 fn rejected(message: &str) -> Error {
-    Error::Pgp(::pgp::errors::Error::Message {
-        message: message.to_owned(),
-        backtrace: None,
-    })
+    Error::Pgp(message.to_owned())
+}
+
+// Not a `From` impl, which would make `pgp` part of the public API.
+fn pgp_error(error: ::pgp::errors::Error) -> Error {
+    Error::Pgp(error.to_string())
 }
 
 /// The latest self-signature that has not expired. It replaces earlier ones.

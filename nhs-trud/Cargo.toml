@@ -1,6 +1,6 @@
 [package]
 name = "nhs-trud"
-version = "0.2.0"
+version = "0.3.0"
 description = "Client for the NHS TRUD API: list releases, download and verify SHA-256 checksums, optionally verify PGP signatures, and unzip archives."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"
@@ -38,7 +38,7 @@ zip = { version = "9", optional = true, default-features = false, features = ["d
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }
-nhs-dmd = { version = "0.2.0", path = "../nhs-dmd" }
+nhs-dmd = { version = "0.3.0", path = "../nhs-dmd" }
 proptest.workspace = true
 rand = "0.10"
 tempfile = "3"

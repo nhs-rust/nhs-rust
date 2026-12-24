@@ -86,7 +86,7 @@ impl FileKind {
         loop {
             match reader
                 .read_event_into(&mut buf)
-                .map_err(quick_xml::DeError::from)?
+                .map_err(crate::error::xml)?
             {
                 Event::Start(tag) | Event::Empty(tag) => {
                     return Ok(Self::from_root_element(tag.name().as_ref()));

@@ -131,7 +131,7 @@ fn sign(key: &impl SigningKey, day: u32, extra: Vec<SubpacketData>) -> Vec<u8> {
 fn verify(signature: &[u8], cert: &SignedPublicKey) -> Result<(), String> {
     match verify_pgp_signature(DATA, signature, &cert.to_bytes().unwrap()) {
         Ok(()) => Ok(()),
-        Err(Error::Pgp(e)) => Err(e.to_string()),
+        Err(Error::Pgp(reason)) => Err(reason),
         Err(other) => panic!("{other:?}"),
     }
 }

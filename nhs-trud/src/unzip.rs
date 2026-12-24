@@ -70,11 +70,11 @@ fn extract_archive(
     budget: &mut Budget,
 ) -> Result<(), Error> {
     std::fs::create_dir_all(dir)?;
-    let mut zip = zip::ZipArchive::new(File::open(archive)?)?;
+    let mut zip = zip::ZipArchive::new(File::open(archive)?).map_err(zip_error)?;
     let mut nested_zips = Vec::new();
     for i in 0..zip.len() {
-        let mut entry = zip.by_index(i)?;
-        let name = entry.name()?.into_owned();
+        let mut entry = zip.by_index(i).map_err(zip_error)?;
+        let name = entry.name().map_err(zip_error)?.into_owned();
         if entry.is_symlink() {
             return Err(Error::UnsafeFileName(name));
         }
@@ -108,6 +108,14 @@ fn extract_archive(
         extract_archive(&nested, &nested_dir, false, budget)?;
     }
     Ok(())
+}
+
+// Not a `From` impl, which would make `zip` part of the public API.
+fn zip_error(error: zip::result::ZipError) -> Error {
+    match error {
+        zip::result::ZipError::Io(e) => Error::Io(e),
+        e => Error::Zip(e.to_string()),
+    }
 }
 
 /// A nested archive and the directory to extract it into, which is its path

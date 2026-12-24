@@ -141,7 +141,7 @@ make test-benchmarks                     # criterion benchmarks
 make test-coverage                       # cargo-llvm-cov report
 ```
 
-See `CONTRIBUTING.md` before opening a pull request.
+See `CONTRIBUTING.md` before opening a pull request, and `CODE_OF_CONDUCT.md` for how we treat each other.
 
 ## License
 

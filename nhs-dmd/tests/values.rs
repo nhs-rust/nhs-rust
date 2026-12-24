@@ -72,7 +72,7 @@ fn files_without_their_main_section_are_errors() {
             panic!("{section}: expected an error");
         };
         let expected = format!("missing field `{section}`");
-        assert!(error.to_string().contains(&expected), "{error}");
+        assert!(error.contains(&expected), "{error}");
     }
     missing::<vtm::VtmFile>("<VIRTUAL_THERAPEUTIC_MOIETIES/>", "VTM");
     missing::<ingredient::IngredientFile>("<INGREDIENT_SUBSTANCES/>", "ING");
@@ -150,4 +150,19 @@ fn a_damaged_supplementary_file_is_an_error() {
         assert!(matches!(result, Err(Error::Xml(_))), "{}", path.display());
         std::fs::write(&copy, whole).unwrap();
     }
+}
+
+#[test]
+fn a_file_that_cannot_be_read_is_an_io_error() {
+    struct Broken;
+    impl std::io::Read for Broken {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::TimedOut.into())
+        }
+    }
+    let result = nhs_dmd::from_reader::<vtm::VtmFile, _>(std::io::BufReader::new(Broken));
+    let Err(Error::Io(error)) = result else {
+        panic!("{result:?}");
+    };
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
 }
