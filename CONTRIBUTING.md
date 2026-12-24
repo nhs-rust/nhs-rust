@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. Issues and pull requests are welcome at https://github.com/nhs-rust/nhs-rust.
+Thank you for helping. Issues and pull requests are welcome at https://github.com/nhs-rust/nhs-rust. Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Before you open a pull request
 
