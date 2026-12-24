@@ -14,8 +14,7 @@
 # release archives to test the formula without publishing or downloading: it then
 # names local files.
 #
-# Run it once for each release, because each run makes bottles with new
-# checksums. In the tap repository nhs-rust/homebrew-tap, attach the bottles to a
+# In the tap repository nhs-rust/homebrew-tap, attach the bottles to a
 # release named nhs-VERSION, and then commit the formula, which names them, as
 # Formula/nhs.rb. Users can then run: brew install nhs-rust/tap/nhs
 set -eu
@@ -106,8 +105,17 @@ EOF
 
 formula "" > "$tmp/nhs.rb"
 
+# The two kinds of tar name these options differently.
+if tar --version | grep -q bsdtar; then
+  anonymous="--uid 0 --gid 0 --numeric-owner"
+else
+  anonymous="--owner=0 --group=0 --numeric-owner"
+fi
+
 # Write the bottle for one Homebrew platform, and print its line of the formula.
 # Homebrew expects the installed files, and the formula without its bottles.
+# The owner, dates and order are fixed, so that a bottle does not name the user
+# who made it, and a second run makes the same file.
 bottle() {
   keg="$tmp/$1/nhs/$version"
   mkdir -p "$keg/bin" "$keg/.brew"
@@ -115,8 +123,13 @@ bottle() {
   mv "$keg/nhs" "$keg/bin/nhs"
   cp "$tmp/nhs.rb" "$keg/.brew/nhs.rb"
   file="$bottles/nhs-$version.$1.bottle.tar.gz"
+  chmod -R u=rwX,go=rX "$tmp/$1/nhs"
+  find "$tmp/$1/nhs" -exec env TZ=UTC touch -t 202001010000 {} +
+  (cd "$tmp/$1" && find nhs | LC_ALL=C sort) > "$tmp/files"
   # COPYFILE_DISABLE keeps macOS metadata out of the archive.
-  COPYFILE_DISABLE=1 tar -czf "$file" -C "$tmp/$1" nhs
+  # shellcheck disable=SC2086 # the options are separate words
+  COPYFILE_DISABLE=1 tar $anonymous --no-recursion -cf "$tmp/bottle.tar" -C "$tmp/$1" -T "$tmp/files"
+  gzip -nc "$tmp/bottle.tar" > "$file"
   sha256=$(shasum -a 256 "$file" | cut -d ' ' -f 1)
   printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sha256"
 }
