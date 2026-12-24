@@ -66,7 +66,9 @@ jobs:
 
   macos:
     name: Test on macOS
-    runs-on: macos-latest
+    # Intel: arm64 macOS runners are often unavailable, and the job then fails
+    # without running. Maintainers test on arm64 with bin/ci-local.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
         with:
