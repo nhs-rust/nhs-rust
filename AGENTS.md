@@ -21,8 +21,8 @@ Dependency order (for publishing): `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, 
 
 ## Toolchain
 
-- Rust N is pinned in `rust-toolchain.toml` (1.100.1, with clippy, llvm-tools, rustfmt).
-- MSRV is N-2: `rust-version = "1.98"` in the workspace `Cargo.toml`. Do not use language or library features newer than 1.98.
+- Rust N is pinned in `rust-toolchain.toml` (1.101.0, with clippy, llvm-tools, rustfmt).
+- MSRV is N-2: `rust-version = "1.99"` in the workspace `Cargo.toml`. Do not use language or library features newer than 1.99.
 - Edition 2024, resolver 3.
 - Cargo here enforces a 2-day minimum publish age (`global-min-publish-age`). Do not bump a dependency to a version younger than that; use the version cargo suggests.
 
@@ -32,7 +32,7 @@ Dependency order (for publishing): `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, 
 bin/ci-local --smoke                     # default cheap-first smoke checks (nextest --lib)
 bin/ci-local --changed                   # scope checks to changed files (skips Cargo on docs/site-only)
 bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc + nhs-trud --no-default-features
-bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), and bench compile
+bin/ci-local --full                      # adds site build, MSRV (1.99/1.100), and bench compile
 bin/check-crypto                         # every cryptographic package is in the inventory, and ring is not built
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
 bin/brew-formula VERSION                 # print the Homebrew formula for a release built by release.yml, and write its bottles to target/bottles
@@ -44,7 +44,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
-make ci-minimum-supported-rust-version   # cargo +1.98 and +1.99 check
+make ci-minimum-supported-rust-version   # cargo +1.99 and +1.100 check
 make test-benchmarks                     # criterion, benches/*.rs
 make test-coverage                       # cargo-llvm-cov, HTML in target/llvm-cov/html/ (CI needs 99% of lines)
 make publish                             # push nhs-rust.github.io/ to the pages repo

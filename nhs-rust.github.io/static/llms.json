@@ -6,7 +6,7 @@
   "license": "MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause",
   "language": "Rust",
   "edition": "2024",
-  "rust_version": "1.98",
+  "rust_version": "1.99",
   "crates": [
     {
       "name": "nhs",

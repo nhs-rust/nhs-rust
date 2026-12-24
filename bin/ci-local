@@ -10,7 +10,7 @@
 #             and `cargo nextest run --profile smoke --lib` (fallback: `cargo test --lib`).
 #   --fast    full workspace checks (--all-targets --all-features, doctests, rustdoc,
 #             and `nhs-trud --no-default-features` per .github/workflows/ci.yml).
-#   --full    adds site gen:content/build, MSRV (1.98/1.99), and benchmark compilation.
+#   --full    adds site gen:content/build, MSRV (1.99/1.100), and benchmark compilation.
 #   --changed [BASE]
 #             classify changed files via bin/ci-changes (working tree + untracked, or
 #             against BASE) and scope gates/packages accordingly. Exits 0 with no Cargo
@@ -412,7 +412,7 @@ run_gate_cmd() {
             ;;
         msrv)
             if ! rustup toolchain list 2>/dev/null | grep -q '^1\.98'; then
-                echo "SKIP: rustup toolchain 1.98 not installed"
+                echo "SKIP: rustup toolchain 1.99 not installed"
                 return 125
             fi
             sh "$root/bin/make-ci-minimum-supported-rust-version"
