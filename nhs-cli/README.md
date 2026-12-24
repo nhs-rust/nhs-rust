@@ -53,18 +53,26 @@ Generate fake data with [nhs-fake](../nhs-fake/), for tests and demos.
 nhs fake                                  # 10 fake GP practices as epraccur CSV
 nhs fake etr -n 5                         # 5 fake NHS trusts
 nhs fake epd -n 1000 -o epd.csv           # 1,000 prescribing rows
-nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers
+nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers, the same ones every time
 nhs fake dmd -n 50 -o fake-dmd            # a dm+d release of 50 medicines (0.1.1 or later)
 nhs fake all -n 100 -o fake-data          # every kind, into a directory
 ```
 
-Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. The same `--seed` gives the same data. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.1.2 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.2.0 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+
+Each run gives different data. The command prints the seed that it picked to standard error, so the data on standard output stays clean:
+
+```text
+random seed; to repeat it: --seed 2207475143
+```
+
+To repeat that run exactly, use the same options and add that `--seed`. In tests, always give a seed. Before nhs-cli 0.2.0, a run without `--seed` always used seed 1.
 
 ## nhs ods
 
 Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). This needs nhs-cli 0.1.1 or later.
 
-Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.1.2 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data`.
+Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
 
 ```sh
 nhs ods --dir fake-data ZZ0001 ZT001         # open today?

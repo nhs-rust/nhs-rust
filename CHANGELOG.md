@@ -8,7 +8,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
-## nhs 0.2.0, nhs-ods 0.2.0, nhs-fake 0.2.0 and nhs-cli 0.1.2 (December 2026)
+## nhs 0.2.0, nhs-ods 0.2.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (December 2026)
 
 ### nhs
 
@@ -27,6 +27,7 @@ Nothing yet.
 
 ### nhs-cli
 
+- `nhs fake` now gives different data on each run. It prints the seed that it picked to standard error, and `--seed` with that number and the same options repeats the run exactly. Before, a run without `--seed` always used seed 1: if you rely on that, add `--seed 1`.
 - `nhs ods` also reads `epcn.csv`.
 - Added `nhs fake epcn` and `nhs fake epcncorepartnerdetails`. `nhs fake all` writes them too.
 

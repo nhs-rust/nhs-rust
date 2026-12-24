@@ -46,7 +46,7 @@ full = ["ods", "dmd", "epd", "trud", "pgp", "fake", "cli"]
 
 [dependencies]
 nhs-core = { path = "nhs-core", version = "0.1.0" }
-nhs-cli = { path = "nhs-cli", version = "0.1.2", optional = true }
+nhs-cli = { path = "nhs-cli", version = "0.2.0", optional = true }
 nhs-dmd = { path = "nhs-dmd", version = "0.2.0", optional = true }
 nhs-epd = { path = "nhs-epd", version = "0.1.0", optional = true }
 nhs-fake = { path = "nhs-fake", version = "0.2.0", optional = true }

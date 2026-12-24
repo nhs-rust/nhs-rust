@@ -45,8 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
-Mae'r un `--seed` yn rhoi'r un data. Mae `dmd` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
+Mae pob rhediad yn rhoi data gwahanol. Mae'r gorchymyn yn argraffu'r hedyn a ddewisodd i'r gwall safonol (stderr); i ailadrodd y rhediad hwnnw'n union, defnyddiwch yr un opsiynau ac ychwanegwch `--seed` gyda'r rhif hwnnw. Mae `dmd` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
 
-Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`. Mae angen fersiwn 0.1.2 neu ddiweddarach ar `epcn` ac `epcncorepartnerdetails`.
+Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`. Mae angen fersiwn 0.2.0 neu ddiweddarach ar `epcn` ac `epcncorepartnerdetails`. Cyn 0.2.0, roedd rhediad heb `--seed` bob amser yn defnyddio hedyn 1.
 
 Cyfieithiadau: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

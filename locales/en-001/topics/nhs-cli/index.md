@@ -45,8 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
-The same `--seed` gives the same data. `dmd` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
+Each run gives different data. The command prints the seed that it picked to standard error; to repeat that run exactly, use the same options and add `--seed` with that number. `dmd` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
 
-`nhs ods` and `nhs fake dmd` need version 0.1.1 or later. `epcn` and `epcncorepartnerdetails` need 0.1.2 or later.
+`nhs ods` and `nhs fake dmd` need version 0.1.1 or later. `epcn` and `epcncorepartnerdetails` need 0.2.0 or later. Before 0.2.0, a run without `--seed` always used seed 1.
 
 Translations: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)
