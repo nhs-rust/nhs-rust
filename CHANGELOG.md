@@ -8,7 +8,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
-## nhs 0.2.0, nhs-ods 0.2.0, nhs-dmd 0.3.0, nhs-trud 0.3.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (December 2026)
+## nhs 0.2.0, nhs-ods 0.2.0, nhs-dmd 0.3.0, nhs-trud 0.3.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (2026-12-24)
 
 ### nhs
 
