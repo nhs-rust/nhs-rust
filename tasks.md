@@ -29,7 +29,6 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 ## Features
 
 - [ ] nhs-ods: more ODS datasets (for example full ICB role reports, and Scotland's ODS API/XML feed). A new kind is no longer a breaking change.
-- [ ] nhs-fake: fake TRUD release JSON.
 - [ ] nhs-cli: a command to look medicines up in a dm+d release, once a real release has been parsed (see Data validation).
 
 ## Documentation

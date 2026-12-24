@@ -99,6 +99,7 @@
         "Fake::write_ods",
         "Fake::write_epd",
         "Fake::write_dmd",
+        "Fake::write_trud_releases",
         "Fake::nhs_numbers"
       ],
       "docs": "https://docs.rs/nhs-fake"

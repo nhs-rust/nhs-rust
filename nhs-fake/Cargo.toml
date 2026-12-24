@@ -22,6 +22,7 @@ nhs-ods = { version = "0.2.0", path = "../nhs-ods" }
 [dev-dependencies]
 nhs-dmd = { version = "0.2.0", path = "../nhs-dmd" }
 nhs-epd = { version = "0.1.0", path = "../nhs-epd" }
+nhs-trud = { version = "0.2.0", path = "../nhs-trud" }
 tempfile = "3"
 
 [[test]]

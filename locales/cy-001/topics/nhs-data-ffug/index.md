@@ -23,7 +23,7 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 Mae'r un hedyn bob amser yn rhoi'r un data, ac mae'r rhannau'n cyd-fynd â'i gilydd. Mae'r practisau yn y rhesi rhagnodi i'w cael yn yr allforio practisau a wnaed gyda'r un hedyn. Eu meddyginiaethau yw'r chwech cyntaf yn y rhyddhad dm+d, felly ysgrifennwch o leiaf chwe meddyginiaeth i gysylltu'r ddau. Mae pob wythfed sefydliad ar gau.
 
-Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`, a fersiwn 0.2.0 neu ddiweddarach ar `write_network_memberships`.
+Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`, a fersiwn 0.2.0 neu ddiweddarach ar `write_network_memberships` a `write_trud_releases`. Mae `write_trud_releases` yn ysgrifennu rhestr o ryddhadau fel y mae API TRUD yn ei rhoi, i brofi cod sy'n defnyddio `nhs-trud` gyda'ch gweinydd eich hun.
 
 ## Beth sy'n dangos bod y data'n ffug
 

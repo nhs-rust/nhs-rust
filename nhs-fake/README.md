@@ -1,6 +1,6 @@
 # nhs-fake
 
-Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers. Everything is invented. No real organisation, patient, medicine, or price is included.
+Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, NHS numbers, and TRUD release lists. Everything is invented. No real organisation, patient, medicine, or price is included.
 
 Also available as `nhs::fake`, with the `fake` feature of the `nhs` crate.
 
@@ -25,6 +25,10 @@ for file in DmdFile::ALL {
     fake.write_dmd(*file, 10, out)?;
 }
 
+// The latest five releases, as a test server at this address would list them.
+let list = std::fs::File::create("releases.json")?;
+fake.write_trud_releases("http://127.0.0.1:8080", 5, list)?;
+
 let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 # Ok::<(), std::io::Error>(())
 ```
@@ -34,6 +38,8 @@ The same seed always gives the same data. Practice codes and names depend only o
 Primary care networks (`OrganisationKind::PrimaryCareNetwork`) and `write_network_memberships`, which says which practice is in which network, need version 0.2.0 or later. Networks join to the Sub-ICB locations, and memberships to the practices and networks, of the same seed and count.
 
 The first six medicines of a dm+d release are the ones in the prescribing rows, with the same codes, names, and prices, so write at least six to join them. Each medicine has two pack sizes and two suppliers. Every eighth has a historic code, and every eighth actual pack is discontinued. The release has the seven main files, barcodes, BNF codes, and historic codes, but not the VTM ingredient or trade family files. `write_dmd` needs version 0.1.1 or later.
+
+`write_trud_releases` writes a list of weekly dm+d releases as the TRUD API gives it, to test code that uses [nhs-trud](../nhs-trud/) without an account or an API key. Every archive in the list is `Fake::TRUD_ARCHIVE`, a ZIP file with nothing in it, so a test server can answer its downloads and `nhs-trud` accepts them. There are no PGP signatures. It needs version 0.2.0 or later.
 
 ## What marks the data as fake
 
@@ -46,6 +52,7 @@ The first six medicines of a dm+d release are the ones in the prescribing rows, 
 | NHS number | Starts `999`, not issued to patients; valid check digit |
 | BNF and SNOMED CT codes | Placeholders that identify no product |
 | Barcode (GTIN) | Starts `952`, which GS1 keeps for examples; valid check digit |
+| TRUD release | API key `deadc0de`, from TRUD's documentation; the archive is empty |
 | Supplier and lookup descriptions | Contain `Example`, except units, forms, and routes |
 
 The prescribing rows have the columns that `nhs-epd` reads, plus the practice address: a subset of the published dataset.
