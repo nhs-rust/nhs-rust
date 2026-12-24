@@ -8,11 +8,18 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 Nothing yet.
 
-## nhs 0.2.0, nhs-ods 0.2.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (December 2026)
+## nhs 0.2.0, nhs-ods 0.2.0, nhs-dmd 0.3.0, nhs-trud 0.3.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (December 2026)
 
 ### nhs
 
 - The `dmd`, `trud`, `pgp`, `ods`, `fake` and `cli` features use the new versions of those crates, so the changes below and in nhs-dmd 0.2.0 and nhs-trud 0.2.0 apply.
+
+### nhs-dmd and nhs-trud
+
+- `nhs_dmd::Error::Xml`, `nhs_trud::Error::Pgp` and `nhs_trud::Error::Zip` now hold the message as a `String`, not an error from `quick-xml`, `pgp` or `zip`. The text is the same. So an update to one of those packages will no longer be a breaking change here.
+- The `From` conversions from those packages' errors are gone.
+- Both `Error` types are now `#[non_exhaustive]`, so a `match` on one needs a `_` arm.
+- A dm+d file or archive that cannot be read, as when a disk fails, is now always `Error::Io`.
 
 ### nhs-ods
 

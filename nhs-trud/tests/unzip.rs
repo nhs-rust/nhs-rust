@@ -95,3 +95,15 @@ fn directories_are_made_and_nameless_entries_are_refused() {
         );
     }
 }
+
+#[test]
+fn archives_that_cannot_be_read_are_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dir.path().join("a.zip");
+    std::fs::write(&archive, "<html>Sorry</html>").unwrap();
+    let result = unzip(&archive, dir.path().join("out"));
+    assert!(matches!(&result, Err(Error::Zip(_))), "{result:?}");
+
+    let result = unzip(dir.path().join("missing.zip"), dir.path().join("out"));
+    assert!(matches!(&result, Err(Error::Io(_))), "{result:?}");
+}

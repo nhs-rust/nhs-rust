@@ -6,10 +6,8 @@ Pending work for the nhs-rust monorepo, in priority order within each section. U
 
 The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md) is closed: everything it found is fixed, or is a task here.
 
-- [ ] Decide whether to pin GitHub Actions to commit hashes. Recommended: yes, with Dependabot to update them. Dependabot alerts are off for both repositories; turning them on would also cover the website's packages, which nothing checks on a schedule today.
 - [ ] R5: the refusal in `release.yml` to replace a published release has not been tried.
 - [ ] TRUD's server accepts only TLS 1.2 with a classical key exchange (measured 2026-12-24; see `spec/post-quantum-cryptography/inventory.md`). Consider asking NHS England for TLS 1.3 with `X25519MLKEM768`. Measure again, and review the inventory, by 2027-12-24.
-- [ ] Decide whether `nhs_dmd::Error` and `nhs_trud::Error` should stop holding error types from `quick-xml`, `pgp` and `zip`. While they do, each breaking update of those packages is a breaking release here, as 0.2.0 was.
 
 ## Speed
 
@@ -17,7 +15,6 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 
 ## Quality
 
-- [ ] Decide whether to add a `CODE_OF_CONDUCT.md`.
 - [ ] Review the website's accessibility in full: contrast, keyboard use, and screen readers. Only its structure has been checked.
 
 ## Data validation (needs the maintainer's accounts or downloads)
@@ -38,7 +35,7 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 
 ## Release process
 
-- [ ] From 2026-12-26 09:10 UTC, when the two-day age rule accepts `nhs-dmd` and `nhs-trud` 0.2.0, publish `nhs-ods` 0.2.0, `nhs-fake` 0.2.0, `nhs-cli` 0.2.0 and `nhs` 0.2.0, in one `cargo publish` command so that they accept each other. Tag that commit `nhs-ods-v0.2.0`, `nhs-fake-v0.2.0`, `nhs-cli-v0.2.0` and `nhs-v0.2.0`; update the Homebrew formula once `release.yml` finishes; then run `make publish`, because the website already describes these versions. Until then, the `dmd`, `trud` and `pgp` features of `nhs` 0.1.1 use the 0.1.0 crates.
+- [ ] On 2026-12-26, publish `nhs-ods` 0.2.0, `nhs-dmd` 0.3.0, `nhs-trud` 0.3.0, `nhs-fake` 0.2.0, `nhs-cli` 0.2.0 and `nhs` 0.2.0, in one `cargo publish` command so that they accept each other despite the two-day age rule. Tag that commit with each crate's name and version, such as `nhs-dmd-v0.3.0`; update the Homebrew formula once `release.yml` finishes; then run `make publish`, because the website already describes these versions. Until then, the `dmd`, `trud` and `pgp` features of `nhs` 0.1.1 use the 0.1.0 crates.
 - [ ] winget: `nhs-rust.nhs` 0.0.3 is submitted as https://github.com/microsoft/winget-pkgs/pull/515209. It has the label `Validation-Executable-Error`, probably because `nhs` with no arguments exits with status 2; a comment naming `nhs.exe --version` asks an administrator to clear it. Once it is merged, submit the latest version (0.1.1 or later, in which `nhs` with no arguments exits with status 0; 0.1.0 has the same problem as 0.0.3), and remove the "waiting for approval" notes from `README.md`, `nhs-cli/README.md`, `llms.txt`, `llms.json` and `skills/nhs-rust-skill/SKILL.md`. The 11 locale home pages and nhs-cli topics say the same, so change them too, then publish the website.
 - [ ] apt: choose a signing key and a host for the repository (for example GitHub Pages on a new `nhs-rust/apt`), run `bin/build-deb` and `bin/apt-repo KEY_ID`, publish `target/apt/`, then replace the build-it-yourself steps in the READMEs with the repository setup and `apt install nhs` (all 11 locales). Back up the key: users must trust a new one if it is lost.
 - [ ] Site deploys need `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io` after locale or crate changes, because pushes to this repo do not trigger the pages repo. Consider automating that (for example a `repository_dispatch` from this repo's CI).

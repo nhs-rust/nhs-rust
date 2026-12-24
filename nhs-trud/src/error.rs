@@ -1,5 +1,6 @@
 /// Errors from the TRUD client.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     /// The API answered with an error status, such as 400 for an invalid API
     /// key, or 404 for an unknown item or one the account is not subscribed to.
@@ -59,7 +60,7 @@ pub enum Error {
     /// A PGP key or detached signature could not be parsed or verified.
     #[cfg(feature = "pgp")]
     #[error("PGP error: {0}")]
-    Pgp(#[from] ::pgp::errors::Error),
+    Pgp(String),
     /// The signed checksum file could not be read, or does not list the archive.
     #[cfg(feature = "pgp")]
     #[error("checksum file: {0}")]
@@ -92,7 +93,7 @@ pub enum Error {
     /// A ZIP archive could not be extracted.
     #[cfg(feature = "unzip")]
     #[error("ZIP error: {0}")]
-    Zip(#[from] zip::result::ZipError),
+    Zip(String),
     /// An I/O error.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),

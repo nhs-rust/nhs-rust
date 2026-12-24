@@ -87,12 +87,12 @@ pub type Decimal = rust_decimal::Decimal;
 /// assert_eq!(file.items.len(), 1);
 /// ```
 pub fn from_str<T: serde::de::DeserializeOwned>(xml: &str) -> Result<T, Error> {
-    Ok(quick_xml::de::from_str(xml)?)
+    quick_xml::de::from_str(xml).map_err(error::xml)
 }
 
 /// Parse any dm+d XML file from a buffered reader.
 pub fn from_reader<T: serde::de::DeserializeOwned, R: std::io::BufRead>(
     reader: R,
 ) -> Result<T, Error> {
-    Ok(quick_xml::de::from_reader(reader)?)
+    quick_xml::de::from_reader(reader).map_err(error::xml)
 }

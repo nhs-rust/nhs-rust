@@ -1597,7 +1597,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-dmd"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "jiff",
@@ -1653,7 +1653,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-trud"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64",
  "criterion",
