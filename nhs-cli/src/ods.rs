@@ -19,12 +19,13 @@ pub struct Args {
     on: Option<Date>,
 }
 
-const FILES: [(OrganisationKind, &str); 5] = [
+const FILES: [(OrganisationKind, &str); 6] = [
     (OrganisationKind::GpPractice, "epraccur.csv"),
     (OrganisationKind::NhsTrust, "etr.csv"),
     (OrganisationKind::LocalHealthBoard, "wlhb.csv"),
     (OrganisationKind::SubIcbLocation, "eccg.csv"),
     (OrganisationKind::NhsEnglandRegion, "eauth.csv"),
+    (OrganisationKind::PrimaryCareNetwork, "epcn.csv"),
 ];
 
 /// Print a line for each code. Fails if any code is unknown, after printing them all.

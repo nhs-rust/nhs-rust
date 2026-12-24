@@ -1,6 +1,6 @@
 [package]
 name = "nhs-ods"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline NHS Organisation Data Service (ODS) lookup: ODS codes, date-relative lookups, and readers for standard ODS CSV exports."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-ods"

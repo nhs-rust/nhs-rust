@@ -31,13 +31,15 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 The same seed always gives the same data. Practice codes and names depend only on the seed and the row number, so prescribing rows join to the practice export made with the same seed. Every eighth organisation is closed, and prescribing rows use only the practices that were open in the month.
 
+Primary care networks (`OrganisationKind::PrimaryCareNetwork`) and `write_network_memberships`, which says which practice is in which network, need version 0.2.0 or later. Networks join to the Sub-ICB locations, and memberships to the practices and networks, of the same seed and count.
+
 The first six medicines of a dm+d release are the ones in the prescribing rows, with the same codes, names, and prices, so write at least six to join them. Each medicine has two pack sizes and two suppliers. Every eighth has a historic code, and every eighth actual pack is discontinued. The release has the seven main files, barcodes, BNF codes, and historic codes, but not the VTM ingredient or trade family files. `write_dmd` needs version 0.1.1 or later.
 
 ## What marks the data as fake
 
 | Field | Value |
 |---|---|
-| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZS`, or `ZR` |
+| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZS`, `ZR`, or `ZP` |
 | Organisation name | Starts `EXAMPLE` |
 | Postcode | Starts `ZZ99` |
 | Telephone | `01632 960000` to `960999`, reserved by Ofcom for drama |

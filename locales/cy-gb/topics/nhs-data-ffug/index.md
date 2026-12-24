@@ -23,13 +23,13 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 Mae'r un hedyn bob amser yn rhoi'r un data, ac mae'r rhannau'n cyd-fynd â'i gilydd. Mae'r practisau yn y rhesi rhagnodi i'w cael yn yr allforio practisau a wnaed gyda'r un hedyn. Eu meddyginiaethau yw'r chwech cyntaf yn y rhyddhad dm+d, felly ysgrifennwch o leiaf chwe meddyginiaeth i gysylltu'r ddau. Mae pob wythfed sefydliad ar gau.
 
-Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`.
+Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`, a fersiwn 0.2.0 neu ddiweddarach ar `write_network_memberships`.
 
 ## Beth sy'n dangos bod y data'n ffug
 
 | Maes | Gwerth |
 |---|---|
-| Cod sefydliad | Yn dechrau â `ZZ`, `ZT`, `ZW`, `ZS` neu `ZR` |
+| Cod sefydliad | Yn dechrau â `ZZ`, `ZT`, `ZW`, `ZS`, `ZR` neu `ZP` |
 | Enw sefydliad | Yn dechrau ag `EXAMPLE` |
 | Cod post | Yn dechrau â `ZZ99` |
 | Ffôn | `01632 960000` i `960999`, a gedwir gan Ofcom ar gyfer dramâu |

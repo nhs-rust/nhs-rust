@@ -12,7 +12,7 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | `nhs-core` | `nhs-core/` | Shared types and rules: `OdsCode`, `NhsNumber`, `Date`. Logic used by more than one crate goes here. |
 | `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`, `nhs ods`). |
 | `nhs-fake` | `nhs-fake/` | Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers. |
-| `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`) and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
+| `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`) and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
 | `nhs-dmd` | `nhs-dmd/` | dm+d weekly XML release parser (`Release::from_dir`) and zero-copy `Index` (`Release::index`). |
 | `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256, optional PGP verification, and unzip archives. |
 | `nhs-epd` | `nhs-epd/` | Streaming English Prescribing Dataset CSV reader with exact decimals, `Date` month bounds, and Serde support. |

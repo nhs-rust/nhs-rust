@@ -4,7 +4,7 @@
 //! published CSV exports, then look an organisation up by its ODS code to get
 //! its name, type, and open and close dates.
 //!
-//! Supported exports, all in the ODS standard 27-column layout with no header row:
+//! Supported exports, none of which has a header row:
 //!
 //! | Export | File | Reader | Kind |
 //! |---|---|---|---|
@@ -13,6 +13,10 @@
 //! | Local health boards (Wales) | `wlhb.csv` | [`read_local_health_boards`] | [`OrganisationKind::LocalHealthBoard`] |
 //! | Sub-ICB locations | `eccg.csv` | [`read_sub_icb_locations`] | [`OrganisationKind::SubIcbLocation`] |
 //! | NHS England regions | `eauth.csv` | [`read_nhs_england_regions`] | [`OrganisationKind::NhsEnglandRegion`] |
+//! | Primary care networks | `epcn.csv` | [`read_primary_care_networks`] | [`OrganisationKind::PrimaryCareNetwork`] |
+//!
+//! [`read_network_memberships`] reads which GP practices are in which network, from
+//! `epcncorepartnerdetails.csv`.
 //!
 //! ## Example
 //!
@@ -44,6 +48,7 @@
 
 mod directory;
 mod error;
+mod membership;
 mod organisation;
 mod reader;
 
@@ -52,9 +57,11 @@ pub type Date = nhs_core::Date;
 
 pub use directory::{Directory, Lookup};
 pub use error::Error;
+pub use membership::NetworkMembership;
 pub use nhs_core::OdsCode;
 pub use organisation::{Organisation, OrganisationKind, Status};
 pub use reader::{
-    read_gp_practices, read_local_health_boards, read_nhs_england_regions, read_nhs_trusts,
-    read_standard, read_sub_icb_locations,
+    read_gp_practices, read_local_health_boards, read_network_memberships,
+    read_nhs_england_regions, read_nhs_trusts, read_primary_care_networks, read_standard,
+    read_sub_icb_locations,
 };

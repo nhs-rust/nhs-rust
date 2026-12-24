@@ -1,5 +1,5 @@
 use nhs_fake::{Fake, OrganisationKind};
-use nhs_ods::{Directory, Lookup, read_standard};
+use nhs_ods::{Directory, Lookup, read_network_memberships, read_standard};
 use std::collections::HashSet;
 
 fn ods(seed: u64, kind: OrganisationKind, count: usize) -> Vec<u8> {
@@ -10,7 +10,7 @@ fn ods(seed: u64, kind: OrganisationKind, count: usize) -> Vec<u8> {
 
 #[test]
 fn every_kind_reads_back() {
-    for kind in OrganisationKind::ALL {
+    for &kind in OrganisationKind::ALL {
         let rows = read_standard(ods(1, kind, 16).as_slice(), kind).unwrap();
         assert_eq!(rows.len(), 16, "{kind}");
         assert_eq!(rows.iter().filter(|o| o.is_closed()).count(), 2, "{kind}");
@@ -54,6 +54,47 @@ fn prescribing_rows_join_to_practices() {
         );
         assert!(row.actual_cost <= row.nic);
     }
+}
+
+#[test]
+fn networks_join_to_practices_and_sub_icb_locations() {
+    use OrganisationKind::*;
+    let count = 100;
+    let mut directory = Directory::new();
+    for kind in [GpPractice, SubIcbLocation, PrimaryCareNetwork] {
+        directory.extend(read_standard(ods(3, kind, count).as_slice(), kind).unwrap());
+    }
+    for network in directory.by_kind(PrimaryCareNetwork) {
+        let sub_icb = directory.lookup(network.commissioner.as_ref().unwrap());
+        assert!(sub_icb.is_open(), "{network:?}");
+        assert_eq!(sub_icb.organisation().unwrap().kind, SubIcbLocation);
+    }
+
+    let mut csv = Vec::new();
+    Fake::new(3)
+        .write_network_memberships(count, &mut csv)
+        .unwrap();
+    let memberships = read_network_memberships(csv.as_slice()).unwrap();
+    let mut practices = HashSet::new();
+    for m in &memberships {
+        assert!(practices.insert(&m.practice), "{m:?}");
+        let practice = directory.get(&m.practice).unwrap();
+        assert_eq!(practice.kind, GpPractice);
+        assert_eq!(practice.close_date, m.end_date);
+        let network = directory.get(&m.network).unwrap();
+        assert_eq!(network.kind, PrimaryCareNetwork);
+        assert!(network.is_open());
+        assert!(network.open_date <= m.start_date);
+        assert!(m.end_date.is_none_or(|end| Some(end) > m.start_date));
+    }
+    // Only a practice that closed before networks began has no row.
+    let began = memberships[0].start_date;
+    for practice in directory.by_kind(GpPractice) {
+        let too_early = practice.close_date.is_some() && practice.close_date < began;
+        assert_eq!(practices.contains(&practice.code), !too_early);
+    }
+    assert!(memberships.iter().any(|m| m.end_date.is_some()));
+    assert!(memberships.len() < count);
 }
 
 #[test]
@@ -114,9 +155,22 @@ fn output_for_a_seed_does_not_change_between_releases() {
             1,
             r#""ZR001","EXAMPLE FOXLEY COMMISSIONING REGION 1","","","125 MILL LANE","","","EXAMPLE FOXLEY","","ZZ99 3JY","19980401","","","","","","","01632 960493","","","","1","","","","","""#,
         ),
+        (
+            OrganisationKind::PrimaryCareNetwork,
+            8,
+            r#""ZP0008","EXAMPLE FOXLEY PCN 8","ZS001","EXAMPLE HOLLOWAY SUB ICB LOCATION 1","20190701","20220331","106 CHURCH STREET","","","EXAMPLE FOXLEY","","ZZ99 0BH""#,
+        ),
     ] {
         assert_eq!(last(kind, count), expected);
     }
+    let mut memberships = Vec::new();
+    Fake::new(42)
+        .write_network_memberships(1, &mut memberships)
+        .unwrap();
+    assert_eq!(
+        String::from_utf8(memberships).unwrap(),
+        "\"ZZ0001\",\"EXAMPLE FOXLEY SURGERY 1\",\"ZS001\",\"EXAMPLE HOLLOWAY SUB ICB LOCATION 1\",\"ZP0001\",\"EXAMPLE FOXLEY PCN 1\",\"ZS001\",\"EXAMPLE HOLLOWAY SUB ICB LOCATION 1\",\"20190701\",\"\",\"TRUE\"\n"
+    );
     let numbers: Vec<_> = Fake::new(42).nhs_numbers().take(5).collect();
     assert_eq!(
         numbers,

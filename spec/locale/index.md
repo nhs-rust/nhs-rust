@@ -16,7 +16,7 @@ Updated 2026-12-23. Content lives in `locales/<code>/`: a home page (`index.md`)
 | ar-eg | العربية (مصر) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | `nhs-سطر-الأوامر` | `nhs-بيانات-وهمية` | translation (Modern Standard Arabic) |
 | ar-001 | العربية (العالم) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | `nhs-سطر-الأوامر` | `nhs-بيانات-وهمية` | copy of ar-eg |
 
-Each home page has three paragraphs between its title and first section. They supply the subheadline, introduction and translation links, in that order. The ODS topic and home page cover GP practices, NHS trusts, Sub-ICB locations, NHS England regions and Welsh local health boards.
+Each home page has three paragraphs between its title and first section. They supply the subheadline, introduction and translation links, in that order. The ODS topic and home page cover GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks and Welsh local health boards.
 
 Peer ids:
 

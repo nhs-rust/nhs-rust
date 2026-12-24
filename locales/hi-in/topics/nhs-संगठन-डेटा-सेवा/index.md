@@ -9,7 +9,7 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 
 ## समर्थित निर्यात
 
-सभी ODS मानक 27-कॉलम CSV प्रारूप का उपयोग करते हैं, जिसमें हेडर पंक्ति नहीं होती और तारीखें `YYYYMMDD` रूप में होती हैं।
+प्राथमिक देखभाल नेटवर्क (12 कॉलम) को छोड़कर सभी ODS मानक 27-कॉलम CSV प्रारूप का उपयोग करते हैं। इनमें हेडर पंक्ति नहीं होती और तारीखें `YYYYMMDD` रूप में होती हैं।
 
 | निर्यात | फ़ाइल | रीडर |
 |---|---|---|
@@ -18,6 +18,9 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 | वेल्स के स्थानीय स्वास्थ्य बोर्ड | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB स्थान | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England क्षेत्र | `eauth.csv` | `read_nhs_england_regions` |
+| प्राथमिक देखभाल नेटवर्क (PCN) | `epcn.csv` | `read_primary_care_networks` |
+
+`read_network_memberships` फ़ाइल `epcncorepartnerdetails.csv` से पढ़ता है कि कौन-सी GP प्रैक्टिस किस नेटवर्क में है। प्राथमिक देखभाल नेटवर्क के लिए संस्करण 0.2.0 या उसके बाद का चाहिए।
 
 ## उपयोग
 

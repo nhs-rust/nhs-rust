@@ -33,7 +33,7 @@
 
 每个 NHS 机构都有一个 **ODS 代码**：例如，全科诊所的代码形如 `A81001`，NHS 信托的代码形如 `RJ1`。其他 NHS 数据集只用这些代码来指代机构，因此要把代码转换为名称、类型以及开业或关闭状态，就需要 ODS。
 
-`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind` 和 `open_on` 可按类别或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
+`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、初级保健网络的 `epcn.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind` 和 `open_on` 可按类别或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
 
 ### [nhs-dmd](topics/nhs-药品与器械字典/)：这是什么药品？
 

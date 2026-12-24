@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 fn nhs(args: &[&str]) -> Output {
@@ -15,6 +17,86 @@ fn fake_alone_prints_gp_practices() {
     assert_eq!(rows.len(), 10);
 }
 
+/// The seed that a run without `--seed` says it used.
+fn reported_seed(out: &Output) -> String {
+    let message = String::from_utf8_lossy(&out.stderr);
+    let (_, rest) = message.split_once("--seed ").expect("no seed reported");
+    rest.lines().next().unwrap().to_owned()
+}
+
+#[test]
+fn each_run_is_random_and_its_seed_repeats_it() {
+    for kind in [
+        "epraccur",
+        "etr",
+        "wlhb",
+        "eccg",
+        "eauth",
+        "epcn",
+        "epcncorepartnerdetails",
+        "epd",
+        "nhs-number",
+    ] {
+        let first = nhs(&["fake", kind, "-n", "50"]);
+        assert!(first.status.success(), "{first:?}");
+        let seed = reported_seed(&first);
+        let again = nhs(&["fake", kind, "-n", "50", "--seed", &seed]);
+        assert!(again.status.success(), "{again:?}");
+        assert!(first.stdout == again.stdout, "{kind} --seed {seed}");
+        // Nothing to say when the seed was given.
+        assert!(again.stderr.is_empty(), "{again:?}");
+    }
+    // Two of three runs could share a seed by chance once in a billion times.
+    let runs = [(); 3].map(|()| nhs(&["fake"]));
+    let seeds = runs.each_ref().map(reported_seed);
+    assert!(
+        seeds[0] != seeds[1] && seeds[1] != seeds[2] && seeds[0] != seeds[2],
+        "{seeds:?}"
+    );
+    assert_ne!(runs[0].stdout, runs[1].stdout);
+}
+
+/// Every file under `dir`, by its path from there.
+fn files_in(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = PathBuf::from(path.file_name().unwrap());
+        if path.is_dir() {
+            files.extend(files_in(&path).into_iter().map(|(k, v)| (name.join(k), v)));
+        } else {
+            files.insert(name, std::fs::read(&path).unwrap());
+        }
+    }
+    files
+}
+
+#[test]
+fn a_reported_seed_repeats_every_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name).to_str().unwrap().to_owned();
+    let first = nhs(&["fake", "all", "-n", "30", "-o", &path("first")]);
+    assert!(first.status.success(), "{first:?}");
+    let seed = reported_seed(&first);
+    let args = ["fake", "all", "-n", "30", "--seed", &seed, "-o"];
+    assert!(
+        nhs(&[&args[..], &[&path("again")]].concat())
+            .status
+            .success()
+    );
+    let files = files_in(&dir.path().join("first"));
+    assert!(files.len() > 9, "{:?}", files.keys());
+    assert!(
+        files == files_in(&dir.path().join("again")),
+        "--seed {seed}"
+    );
+
+    // A refusal does not report a seed, because no data has it.
+    let refused = nhs(&["fake", "all", "-o", &path("first")]);
+    assert_eq!(refused.status.code(), Some(1));
+    assert!(!String::from_utf8_lossy(&refused.stderr).contains("--seed"));
+}
+
 #[test]
 fn all_writes_readable_files_and_will_not_overwrite() {
     let dir = tempfile::tempdir().unwrap();
@@ -28,6 +110,10 @@ fn all_writes_readable_files_and_will_not_overwrite() {
 
     let release = nhs_dmd::Release::from_dir(dir.path().join("dmd")).unwrap();
     assert_eq!(release.vmp.vmps.items.len(), 20);
+
+    let memberships = std::fs::File::open(dir.path().join("epcncorepartnerdetails.csv")).unwrap();
+    let memberships = nhs_ods::read_network_memberships(memberships).unwrap();
+    assert_eq!(memberships[0].network.as_str(), "ZP0001");
 
     let again = nhs(&["fake", "all", "--output", path]);
     assert!(!again.status.success());
@@ -55,7 +141,7 @@ fn bad_arguments_fail() {
 #[test]
 fn a_closed_pipe_is_not_an_error() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_nhs"))
-        .args(["fake", "epd", "-n", "100000"])
+        .args(["fake", "epd", "-n", "100000", "--seed", "1"])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -206,7 +292,7 @@ fn ods_reads_what_fake_writes() {
     let path = dir.path().to_str().unwrap();
     assert!(nhs(&["fake", "all", "-o", path]).status.success());
     let mut codes = Vec::new();
-    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth"] {
+    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth", "epcn"] {
         let text = std::fs::read_to_string(dir.path().join(format!("{name}.csv"))).unwrap();
         let code = text.split(',').next().unwrap().trim_matches('"');
         codes.push(code.to_owned());
@@ -227,7 +313,8 @@ fn ods_reads_what_fake_writes() {
             "NHS trust",
             "local health board",
             "Sub-ICB location",
-            "NHS England region"
+            "NHS England region",
+            "primary care network"
         ]
     );
 }

@@ -9,7 +9,7 @@ Ar gael hefyd fel `nhs::ods`.
 
 ## Allforion a gefnogir
 
-Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, heb res bennawd a gyda dyddiadau `YYYYMMDD`.
+Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweithiau gofal sylfaenol, sydd â 12 colofn. Nid oes rhes bennawd, ac mae'r dyddiadau ar ffurf `YYYYMMDD`.
 
 | Allforio | Ffeil | Darllenydd |
 |---|---|---|
@@ -18,6 +18,9 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, heb res bennawd a gyd
 | Byrddau iechyd lleol Cymru | `wlhb.csv` | `read_local_health_boards` |
 | Lleoliadau Sub-ICB | `eccg.csv` | `read_sub_icb_locations` |
 | Rhanbarthau NHS England | `eauth.csv` | `read_nhs_england_regions` |
+| Rhwydweithiau gofal sylfaenol | `epcn.csv` | `read_primary_care_networks` |
+
+Mae `read_network_memberships` yn darllen pa bractisau meddygon teulu sydd ym mha rwydwaith, o `epcncorepartnerdetails.csv`. Mae angen fersiwn 0.2.0 neu ddiweddarach ar gyfer rhwydweithiau gofal sylfaenol.
 
 ## Defnydd
 

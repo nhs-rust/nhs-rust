@@ -23,13 +23,13 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 The same seed always gives the same data, and the parts fit together. Prescribing rows name practices in the practice export made with the same seed. Their medicines are the first six in the dm+d release, so write at least six medicines to join the two. Every eighth organisation is closed.
 
-`write_dmd` needs version 0.1.1 or later.
+`write_dmd` needs version 0.1.1 or later, and `write_network_memberships` needs 0.2.0 or later.
 
 ## What marks the data as fake
 
 | Field | Value |
 |---|---|
-| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZS`, or `ZR` |
+| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZS`, `ZR`, or `ZP` |
 | Organisation name | Starts `EXAMPLE` |
 | Postcode | Starts `ZZ99` |
 | Telephone | `01632 960000` to `960999`, reserved by Ofcom for drama |

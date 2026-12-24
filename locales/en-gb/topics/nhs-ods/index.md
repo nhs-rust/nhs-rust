@@ -9,7 +9,7 @@ Also available as `nhs::ods`.
 
 ## Supported exports
 
-All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD` dates.
+All use the ODS standard 27-column CSV layout, except for primary care networks, which have 12 columns. There is no header row, and dates are `YYYYMMDD`.
 
 | Export | File | Reader |
 |---|---|---|
@@ -18,6 +18,9 @@ All use the ODS standard 27-column CSV layout, with no header row and `YYYYMMDD`
 | Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
+| Primary care networks | `epcn.csv` | `read_primary_care_networks` |
+
+`read_network_memberships` reads which GP practices are in which network, from `epcncorepartnerdetails.csv`. Primary care networks need version 0.2.0 or later.
 
 ## Usage
 

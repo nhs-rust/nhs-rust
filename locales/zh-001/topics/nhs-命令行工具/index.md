@@ -18,7 +18,7 @@ cargo install nhs-cli           # Cargo
 
 ## 查询 ODS 代码：`nhs ods`
 
-把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`eccg.csv`、`eauth.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
+把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -35,7 +35,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## 生成虚构数据：`nhs fake`
 
-数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`eccg`、`eauth`、`epd`、`dmd`、`nhs-number` 和 `all`：
+数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`eccg`、`eauth`、`epcn`、`epcncorepartnerdetails`、`epd`、`dmd`、`nhs-number` 和 `all`：
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -45,8 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
-相同的 `--seed` 生成相同的数据。`dmd` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
+每次运行生成不同的数据。命令会把所选的种子输出到标准错误；要完全重现某次运行，请使用相同的选项，并加上 `--seed` 和该数字。`dmd` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
 
-`nhs ods` 和 `nhs fake dmd` 需要 0.1.1 或更高版本。
+`nhs ods` 和 `nhs fake dmd` 需要 0.1.1 或更高版本。`epcn` 和 `epcncorepartnerdetails` 需要 0.2.0 或更高版本。在 0.2.0 之前，不加 `--seed` 时始终使用种子 1。
 
 翻译： [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)
