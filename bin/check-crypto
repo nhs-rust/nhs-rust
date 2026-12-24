@@ -1,0 +1,40 @@
+#!/bin/sh
+# Check that spec/post-quantum-cryptography/inventory.md names every
+# cryptographic package that the workspace builds, and that none of them is
+# `ring`, which has no post-quantum key exchange.
+#
+# Packages are recognized by name, so an unknown name passes unseen.
+#
+# Run from the workspace root: bin/check-crypto
+
+set -eu
+
+inventory=spec/post-quantum-cryptography/inventory.md
+
+known='aead|aes.*|argon2|aws-lc.*|bcrypt|blake[23].*|block-padding|blowfish|boring.*|bp(256|384)|camellia|cast5|cfb-mode|chacha20.*|cipher|cmac|cmov|crypto-.*|ctr|ctutils|curve25519.*|dbl|des|digest|dsa|eax|ecdsa|ed25519.*|ed448.*|elliptic-curve|ff|fiat-crypto|getrandom|ghash|group|hash2curve|hkdf|hmac|hpke|idea|k256|keccak|libcrux.*|md-?5|ml-dsa|ml-kem|native-tls|ocb3|openssl.*|oqs.*|orion|p(256|384|521)|password-hash|pbkdf2|pgp|phc|pkcs.*|polyval|primefield|primeorder|quinn.*|rand.*|rfc6979|ring|ripemd|rsa|rustls.*|schannel|scrypt|sec1|security-framework.*|sequoia.*|sha-?1.*|sha[23]|shake|signature|slh-dsa|snow|spki|subtle|twofish|universal-hash|untrusted|webpki.*|wnaf|x25519.*|x448|zeroize.*'
+
+tree="$(cargo tree --locked --workspace --all-features --target all --prefix none --format '{p}')"
+built="$(printf '%s\n' "$tree" | awk 'NF { print $1 }' | sort -u | grep -xE "$known")"
+
+# The names between backquotes in the first column of the table.
+named="$(awk '/^## /{ on = ($0 == "## Cryptographic dependencies") } on && /^\|/' "$inventory" |
+    cut -d'|' -f2 | grep -oE '`[^`]+`' | tr -d '`')"
+
+failed=0
+for package in $built; do
+    if [ "$package" = ring ]; then
+        echo "\`ring\` is built: find out why with 'cargo tree -i ring --target all -e features'" >&2
+        failed=1
+    elif ! printf '%s\n' "$named" | grep -qxF "$package"; then
+        echo "\`$package\` is not in $inventory" >&2
+        failed=1
+    fi
+done
+for package in $named; do
+    if ! printf '%s\n' "$built" | grep -qxF "$package"; then
+        echo "\`$package\` is in $inventory but is no longer built" >&2
+        failed=1
+    fi
+done
+[ "$failed" -eq 0 ] || exit 1
+echo "check-crypto: $(printf '%s\n' "$built" | wc -l | tr -d ' ') packages match the inventory, and ring is not built"

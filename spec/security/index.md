@@ -1,6 +1,6 @@
 # Security
 
-Status: in force since 2026-12-22, from the [audit](../../docs/audits/2026-12-22.md).
+Status: in force since 2026-12-22, from the [audit](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md).
 
 ## Untrusted input
 
@@ -13,6 +13,7 @@ Treat every server response, archive, CSV file and XML file as untrusted, includ
 ## Network
 
 - Every request has a connect timeout, a response header timeout, and a timeout for a body that stops arriving. There is no short overall limit, because archives are large.
+- TLS offers a hybrid post-quantum key exchange first, and a test checks that. TRUD's server does not accept it yet; see the [cryptography inventory](../post-quantum-cryptography/inventory.md).
 - A response that is not the expected JSON is reported with its HTTP status.
 
 ## Verifying downloads
@@ -30,7 +31,8 @@ Treat every server response, archive, CSV file and XML file as untrusted, includ
 
 ## Dependencies
 
-- CI runs `cargo audit`. An ignored advisory needs a written reason and a condition for removing it, in `.cargo/audit.toml`.
+- CI runs `cargo audit`, and nothing is ignored. An ignored advisory needs a written reason and a condition for removing it, in `.cargo/audit.toml`.
+- CI runs `bin/check-crypto`: every cryptographic package has a row in the [cryptography inventory](../post-quantum-cryptography/inventory.md), and `ring` is not built.
 - Workflows use only GitHub's own actions, except `pnpm/action-setup` in the website deploy.
 
 ## Reporting

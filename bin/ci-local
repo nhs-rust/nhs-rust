@@ -190,6 +190,7 @@ if [ "$scripts" = "true" ] || [ "$ci" = "true" ]; then
 fi
 if [ "$rust" = "true" ]; then
     add_gate "rust-fmt"
+    add_gate "crypto-check"
 fi
 if [ "$site" = "true" ]; then
     add_gate "site-check"
@@ -328,6 +329,9 @@ run_gate_cmd() {
             ;;
         rust-fmt)
             cargo fmt --all -- --check
+            ;;
+        crypto-check)
+            sh "$root/bin/check-crypto"
             ;;
         site-check)
             if ! command -v node >/dev/null 2>&1; then

@@ -33,6 +33,7 @@ bin/ci-local --smoke                     # default cheap-first smoke checks (nex
 bin/ci-local --changed                   # scope checks to changed files (skips Cargo on docs/site-only)
 bin/ci-local --fast                      # full workspace clippy/tests/doctests/rustdoc + nhs-trud --no-default-features
 bin/ci-local --full                      # adds site build, MSRV (1.98/1.99), and bench compile
+bin/check-crypto                         # every cryptographic package is in the inventory, and ring is not built
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
 bin/brew-formula VERSION                 # print the Homebrew formula for a release built by release.yml
 bin/winget-manifests VERSION             # write the winget manifests for that release to target/winget
@@ -53,7 +54,7 @@ make publish                             # push nhs-rust.github.io/ to the pages
 
 - Dates and times use `jiff` (`jiff::civil::Date`, `jiff::Timestamp`), not `chrono`.
 - Money and quantities use `rust_decimal`, never floats.
-- TLS for `nhs-trud` comes from `ureq`'s rustls with `aws-lc-rs` (no `ring`).
+- TLS for `nhs-trud` comes from `ureq`'s rustls with `aws-lc-rs` (no `ring`). A new cryptographic dependency needs a row in `spec/post-quantum-cryptography/inventory.md`.
 - Errors use `thiserror`; each crate has one `Error` enum.
 - Integration tests are one binary per crate: `tests/main.rs` declares each module (`autotests = false`). Add a new test file as `tests/<name>.rs` and a `mod <name>;` line in `tests/main.rs`.
 - Fixtures in `tests/fixtures/` are synthetic; each folder has a README saying where its layout came from.
@@ -67,5 +68,5 @@ make publish                             # push nhs-rust.github.io/ to the pages
 - `spec/`: specifications, the single source of truth for cross-cutting decisions. `spec/index.md` lists them.
 - `CHANGELOG.md`: changes that users notice. Add each one under "Unreleased" in the same commit.
 - `plan.md`: the order of work, and when each step is done. `tasks.md`: pending work, in priority order.
-- `docs/audits/`: dated audits. They name an unfixed vulnerability only by its ID; see `spec/security/index.md`.
+- `docs/audits/`: dated audits. They name an unfixed vulnerability only by its ID; see `spec/security/index.md`. Once their open findings are in `tasks.md`, delete them; git keeps the text.
 - `llms.txt`, `llms.json`: machine-readable project summary. `skills/`: agent skills for users and maintainers.

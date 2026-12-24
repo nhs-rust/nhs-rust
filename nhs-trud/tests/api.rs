@@ -507,7 +507,7 @@ fn make_test_pgp_key(with_signing_subkey: bool) -> pgp::composed::SignedSecretKe
         builder.subkey(sub);
     }
     let params = builder.build().unwrap();
-    params.generate(rand::thread_rng()).unwrap()
+    params.generate(&mut rand::rng()).unwrap()
 }
 
 #[cfg(feature = "pgp")]
@@ -522,7 +522,7 @@ fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
     let checksum = b"<FileHash><file>nhs.zip</file></FileHash>";
     let primary_sec = make_test_pgp_key(false);
     let primary_sig = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &primary_sec.primary_key,
         &Password::empty(),
         HashAlgorithm::Sha256,
@@ -534,7 +534,7 @@ fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
 
     let sub_sec = make_test_pgp_key(true);
     let sub_sig = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &sub_sec.secret_subkeys[0].key,
         &Password::empty(),
         HashAlgorithm::Sha256,
@@ -558,7 +558,7 @@ fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
     // 2. Revoked primary key is rejected even with a valid data signature.
     let mut revoked_primary = primary_sec.to_public_key();
     let mut rev_cfg = SignatureConfig::from_key(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &primary_sec.primary_key,
         SignatureType::KeyRevocation,
     )
@@ -589,7 +589,7 @@ fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
     // 3. Revoked signing subkey is rejected.
     let mut revoked_sub = sub_sec.to_public_key();
     let mut sub_rev_cfg = SignatureConfig::from_key(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &sub_sec.primary_key,
         SignatureType::SubkeyRevocation,
     )
@@ -636,11 +636,11 @@ fn rejects_revoked_unbound_and_non_signing_pgp_keys() {
     let auth_sec = auth_builder
         .build()
         .unwrap()
-        .generate(rand::thread_rng())
+        .generate(&mut rand::rng())
         .unwrap();
     let auth_pub = auth_sec.to_public_key().to_bytes().unwrap();
     let auth_sig = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &auth_sec.secret_subkeys[0].key,
         &Password::empty(),
         HashAlgorithm::Sha256,
@@ -672,7 +672,7 @@ fn verifies_armored_primary_and_binary_subkey_pgp_signatures() {
         .to_armored_bytes(ArmorOptions::default())
         .unwrap();
     let primary_sig = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &primary_sec.primary_key,
         &Password::empty(),
         HashAlgorithm::Sha256,
@@ -699,7 +699,7 @@ fn verifies_armored_primary_and_binary_subkey_pgp_signatures() {
     let sub_sec = make_test_pgp_key(true);
     let sub_pub = sub_sec.to_public_key().to_bytes().unwrap();
     let sub_sig = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &sub_sec.secret_subkeys[0].key,
         &Password::empty(),
         HashAlgorithm::Sha256,
@@ -734,7 +734,7 @@ fn verifies_checksum_signature_over_http_and_checks_metadata() {
         .unwrap();
     let checksum = b"<FileHash><sha256>ABCD</sha256></FileHash>".to_vec();
     let sig_bytes = DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
+        &mut rand::rng(),
         &sec.primary_key,
         &Password::empty(),
         HashAlgorithm::Sha256,

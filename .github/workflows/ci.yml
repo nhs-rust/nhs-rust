@@ -41,6 +41,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
+      - name: Check the cryptography inventory
+        run: bin/check-crypto
+
       - name: Clippy (warnings are errors)
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
@@ -100,7 +103,7 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo install --locked cargo-audit@0.22.2
-      # .cargo/audit.toml lists the advisories that are ignored, and why.
+      # Nothing is ignored. See spec/security/index.md before adding .cargo/audit.toml.
       - run: cargo audit
 
   site:

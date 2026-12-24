@@ -23,10 +23,10 @@ Every local optimization preserves the repository's correctness and safety guara
 |---|---|---|---|
 | Pre-push hook | [`.githooks/pre-push`](../../../.githooks/pre-push) | `--smoke` (`CI_PRE_PUSH_MODE=smoke\|changed\|fast\|full\|off`) for pushed diff + `docs`, deduplicated across mirror pushes | Fail-fast in `--smoke` |
 | Changed slice | `bin/ci-local --changed [BASE]` / `make test-changed` | Classifies uncommitted working tree + untracked files (or `BASE`) via `bin/ci-changes`; zero Cargo calls on docs/site/clean trees | Fail-fast (`--keep-going` overrides) |
-| Smoke (default) | `bin/ci-local --smoke` / `make smoke` | Cheap-first: `docs-check`, `scripts-syntax`, `bin/test-ci-local`, `cargo fmt --all -- --check`, single-pass default-feature `cargo clippy -- -D warnings`, and `cargo nextest run --profile smoke --lib` (`cargo test --lib` fallback) | Fail-fast (`--keep-going` overrides) |
+| Smoke (default) | `bin/ci-local --smoke` / `make smoke` | Cheap-first: `docs-check`, `scripts-syntax`, `bin/test-ci-local`, `cargo fmt --all -- --check`, `bin/check-crypto`, single-pass default-feature `cargo clippy -- -D warnings`, and `cargo nextest run --profile smoke --lib` (`cargo test --lib` fallback) | Fail-fast (`--keep-going` overrides) |
 | Fast | `bin/ci-local --fast` / `make ci-fast` | Full workspace `clippy --all-targets --all-features`, `nhs-trud --no-default-features` test + check, each `nhs` feature on its own (`nhs-features`), `rustdoc --all-features`, all unit + integration tests (`--profile ci --all-features`), and doctests | Keep-going (`--fail-fast` overrides) |
 | Full | `bin/ci-local --full` | Adds `nhs-rust.github.io` `gen:content` + `build`, MSRV check (`1.98` and `1.99`), and `cargo bench --no-run` | Keep-going (`--fail-fast` overrides) |
-| Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.98`, `1.99`) | Independent CI jobs |
+| Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, `bin/check-crypto`, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.98`, `1.99`) | Independent CI jobs |
 
 ### Controls and Overrides
 
@@ -91,10 +91,10 @@ Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, a
 
 The following checks are intentionally excluded from `--smoke` (and from `--changed` in `--smoke` mode) and remain enforced by `--fast`, `--full`, and hosted CI:
 
-- **Integration test binaries (`tests/main.rs`)**: 88 integration and property tests across `nhs` (6), `nhs-cli` (4), `nhs-core` (4), `nhs-dmd` (19), `nhs-epd` (14), `nhs-fake` (5), `nhs-ods` (16), and `nhs-trud` (20) — deferred to `--fast`, `--full`, and CI.
+- **Integration test binaries (`tests/main.rs`)**: every integration and property test, in all eight crates — deferred to `--fast`, `--full`, and CI.
 - **Non-default features and all targets**: `--all-features` (including `nhs-trud`'s `pgp` feature) and `--all-targets` (examples, benches, test harnesses) — deferred to `--fast`, `--full`, and CI.
 - **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
-- **Doctests**: 9 doc-tests (`nhs-dmd`: 2, `nhs-epd`: 2, `nhs-ods`: 2, `nhs-trud`: 3) — deferred to `--fast`, `--full`, and CI.
+- **Doctests** — deferred to `--fast`, `--full`, and CI.
 - **Documentation build (`rustdoc`)**: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features` — deferred to `--fast`, `--full`, and CI.
 - **Static site build and MSRV / benchmarks**: `nhs-rust.github.io` `gen:content` + `build`, Rust `1.98` / `1.99` MSRV checks, and `cargo bench --no-run` — deferred to `--full` and CI (`msrv` job).
 
@@ -117,4 +117,4 @@ Measured on macOS (`aarch64-apple-darwin`) with `/usr/bin/time -p`:
 | `bin/ci-local --changed` | Dirty scripts + Cargo config + specs | 5.59 | 2.27 | 2.59 | Scoped automatically via `bin/ci-changes` |
 | `bin/ci-local --changed` | Clean tree (after commit) | 0.06 | 0.02 | 0.02 | Zero Cargo invocations; exits immediately |
 
-Self-tests in [`bin/test-ci-local`](../../../bin/test-ci-local) verify `bin/ci-changes` fan-out, `bin/ci-local --list`, docs-only zero-Cargo skips, and 4-mirror `.githooks/pre-push` stamp deduplication and delta execution across 46 assertions.
+Self-tests in [`bin/test-ci-local`](../../../bin/test-ci-local) verify `bin/ci-changes` fan-out, `bin/ci-local --list`, docs-only zero-Cargo skips, and 4-mirror `.githooks/pre-push` stamp deduplication and delta execution.
