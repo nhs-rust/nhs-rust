@@ -134,6 +134,7 @@ echo "2. Testing bin/ci-local --list..."
 list_smoke="$(sh "$root/bin/ci-local" --list)"
 assert_contains "$list_smoke" "mode=smoke" "default mode is smoke"
 assert_contains "$list_smoke" "fail_fast=yes" "smoke defaults to fail_fast=yes"
+assert_contains "$list_smoke" "crypto-check" "smoke lists crypto-check"
 assert_contains "$list_smoke" "rust-clippy" "smoke lists rust-clippy"
 assert_contains "$list_smoke" "rust-test-smoke" "smoke lists rust-test-smoke"
 

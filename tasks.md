@@ -1,19 +1,24 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-23.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-24. The order of the larger steps is in `plan.md`.
 
-## Audit of 2026-12-22
+## Security and supply chain
 
-Findings are in `docs/audits/2026-12-22.md`, and the order of work is in `plan.md`. The code fixes are written and tested. What is left:
+The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md) is closed: everything it found is fixed, or is a task here.
 
-- [ ] P1 nhs-trud: update `pgp` when it no longer needs the three packages with advisories, then remove them from `.cargo/audit.toml`.
-- [ ] Decide whether to pin GitHub Actions to commit hashes. Recommended: yes, with Dependabot to update them.
-- [ ] R4, R5: the refusal in `release.yml` to replace a published release has not been tried. Attestation and `SHA256SUMS` worked for nhs-cli 0.0.3.
+- [ ] Decide whether to pin GitHub Actions to commit hashes. Recommended: yes, with Dependabot to update them. Dependabot alerts are off for both repositories; turning them on would also cover the website's packages, which nothing checks on a schedule today.
+- [ ] R5: the refusal in `release.yml` to replace a published release has not been tried.
+- [ ] TRUD's server accepts only TLS 1.2 with a classical key exchange (measured 2026-12-24; see `spec/post-quantum-cryptography/inventory.md`). Consider asking NHS England for TLS 1.3 with `X25519MLKEM768`. Measure again, and review the inventory, by 2027-12-24.
+- [ ] Decide whether `nhs_dmd::Error` and `nhs_trud::Error` should stop holding error types from `quick-xml`, `pgp` and `zip`. While they do, each breaking update of those packages is a breaking release here, as 0.2.0 was.
+
+## Speed
+
 - [ ] Benchmark a borrowed EPD row type and parallel dm+d parsing on an idle machine. `nhs fake dmd -n 20000` makes 80 MB of dm+d files to parse.
 
 ## Quality
 
 - [ ] Decide whether to add a `CODE_OF_CONDUCT.md`.
+- [ ] Review the website's accessibility in full: contrast, keyboard use, and screen readers. Only its structure has been checked.
 
 ## Data validation (needs the maintainer's accounts or downloads)
 

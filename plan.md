@@ -1,8 +1,8 @@
 # Plan
 
-The order of work for the nhs-rust monorepo, and what must be true before each step counts as done. Single tasks are in [tasks.md](tasks.md); rules are in [spec/](spec/index.md). IDs such as T1 refer to the [audit of 2026-12-22](docs/audits/2026-12-22.md).
+The order of work for the nhs-rust monorepo, and what must be true before each step counts as done. Single tasks are in [tasks.md](tasks.md); rules are in [spec/](spec/index.md). IDs such as T1 refer to the [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md), which is now only in the git history.
 
-Updated 2026-12-23.
+Updated 2026-12-24.
 
 ## 1. Security release of nhs-trud
 

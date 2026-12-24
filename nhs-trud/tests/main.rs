@@ -5,5 +5,6 @@ mod client;
 #[cfg(feature = "pgp")]
 mod pgp;
 mod properties;
+mod tls;
 #[cfg(feature = "unzip")]
 mod unzip;

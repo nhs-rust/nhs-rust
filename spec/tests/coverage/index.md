@@ -1,6 +1,6 @@
 # Test coverage
 
-Status: in force since 2026-12-22, from the [audit](../../../docs/audits/2026-12-22.md). The target is met.
+Status: in force since 2026-12-22, from the [audit](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md). The target is met.
 
 ## Target
 

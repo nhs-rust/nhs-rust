@@ -1,6 +1,6 @@
 # Data readers
 
-Status: in force since 2026-12-22, from the [audit](../../docs/audits/2026-12-22.md).
+Status: in force since 2026-12-22, from the [audit](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md).
 
 These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
 
