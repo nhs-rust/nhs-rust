@@ -312,6 +312,12 @@ run_scripts_syntax() {
         sh -n "$f"
         echo "syntax ok: ${f#$root/}"
     done
+    # A tag can be moved to other code; a commit cannot.
+    if grep -rnE '^[^#]*uses: *[^./ ][^ ]*' "$root/.github/workflows" "$root/nhs-rust.github.io/.github/workflows" |
+        grep -vE '@[0-9a-f]{40}( |$)'; then
+        echo "pin these actions to a commit, as in: uses: actions/checkout@<40 hex digits> # v7.0.1" >&2
+        return 1
+    fi
 }
 
 run_gate_cmd() {

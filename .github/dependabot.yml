@@ -1,0 +1,16 @@
+# Keeps the pinned GitHub Actions up to date, in one pull request a week.
+# Security alerts for every package are a repository setting, not set here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # The website's workflow is edited here, and published to its own repository.
+    directories:
+      - /
+      - /nhs-rust.github.io/.github/workflows
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

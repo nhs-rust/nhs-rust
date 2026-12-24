@@ -33,7 +33,9 @@ Treat every server response, archive, CSV file and XML file as untrusted, includ
 
 - CI runs `cargo audit`, and nothing is ignored. An ignored advisory needs a written reason and a condition for removing it, in `.cargo/audit.toml`.
 - CI runs `bin/check-crypto`: every cryptographic package has a row in the [cryptography inventory](../post-quantum-cryptography/inventory.md), and `ring` is not built.
-- Workflows use only GitHub's own actions, except `pnpm/action-setup` in the website deploy.
+- Workflows use only GitHub's own actions, except `pnpm/action-setup` in the website deploy. Each is pinned to a commit, with its version in a comment; `bin/ci-local` checks that. Dependabot opens a pull request a week to update them (`.github/dependabot.yml`).
+- Dependabot alerts are on for both repositories, which also covers the website's packages.
+- Public error types hold no types from packages that often make breaking releases (`quick-xml`, `pgp`, `zip`), so a security update to one of those is not a breaking release here.
 
 ## Reporting
 
