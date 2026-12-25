@@ -42,6 +42,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 | `DMD_TEST_FILES` | 272 | Ffeiliau prawf NHSBSA dm+d |
 | `DMD_XML_TRANSFORMATION_TOOL` | 239 | Offeryn trawsnewid XML dm+d |
 
+O fersiwn 0.3.1 ymlaen, wrth echdynnu, ysgrifennir hyd at `Limits::max_extracted_bytes` o feitiau i gyd, gan gynnwys cynnwys ffeiliau ZIP nythol.
+
 ## Diogelwch
 
 Mae'r allwedd API yn rhan o bob URL TRUD. Mae'r crate hwn yn ei chuddio yn allbwn `Debug` ac mewn negeseuon gwall.

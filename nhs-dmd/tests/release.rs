@@ -232,3 +232,33 @@ fn ignores_macos_resource_fork_xml_files() {
     std::fs::write(dir.path().join("._f_lookup2_3011226.xml"), junk).unwrap();
     assert!(Release::from_dir(dir.path()).is_ok());
 }
+
+#[test]
+fn exactly_one_xml_document() {
+    let doc = "<VIRTUAL_THERAPEUTIC_MOIETIES><VTM><VTMID>1</VTMID><NM>X</NM></VTM></VIRTUAL_THERAPEUTIC_MOIETIES>";
+    let dir = tempfile::tempdir().unwrap();
+    for tail in [doc, "text", "<broken>", "<", "<OTHER/>"] {
+        let xml = format!("{doc}\n{tail}");
+        assert!(
+            matches!(from_str::<vtm::VtmFile>(&xml), Err(Error::Xml(_))),
+            "{tail}"
+        );
+        assert!(
+            matches!(
+                from_reader::<vtm::VtmFile, _>(xml.as_bytes()),
+                Err(Error::Xml(_))
+            ),
+            "{tail}"
+        );
+        std::fs::write(dir.path().join("a.xml"), xml).unwrap();
+        assert!(
+            matches!(Release::from_dir(dir.path()), Err(Error::Xml(_))),
+            "{tail}"
+        );
+    }
+    let legal = format!("{doc}\r\n<!-- end --> <?test ok?>\n");
+    assert_eq!(
+        from_str::<vtm::VtmFile>(&legal).unwrap(),
+        from_reader(legal.as_bytes()).unwrap()
+    );
+}

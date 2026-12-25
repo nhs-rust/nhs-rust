@@ -131,8 +131,8 @@ pub fn read_primary_care_networks<R: Read>(reader: R) -> Result<Vec<Organisation
 /// for the rest.
 pub fn read_network_memberships<R: Read>(reader: R) -> Result<Vec<NetworkMembership>, Error> {
     let mut out = Vec::new();
-    for record in csv_reader(reader).records() {
-        let row = Row::new(record?);
+    for row in rows(reader) {
+        let row = row?;
         if row.is_empty() {
             continue;
         }
@@ -159,8 +159,8 @@ pub fn read_standard<R: Read>(
     let layout = if is_network { NETWORK } else { STANDARD };
     let mut out = Vec::new();
     let mut skipped = false;
-    for record in csv_reader(reader).records() {
-        let row = Row::new(record?);
+    for row in rows(reader) {
+        let row = row?;
         if row.is_empty() {
             continue;
         }
@@ -211,12 +211,26 @@ pub fn read_standard<R: Read>(
     Ok(out)
 }
 
-fn csv_reader<R: Read>(reader: R) -> csv::Reader<R> {
-    csv::ReaderBuilder::new()
+fn rows<R: Read>(reader: R) -> impl Iterator<Item = Result<Row, Error>> {
+    let mut csv = csv::ReaderBuilder::new()
         .has_headers(false)
         .flexible(true)
-        .trim(csv::Trim::All)
-        .from_reader(reader)
+        .from_reader(nhs_core::CsvInput::new(reader));
+    std::iter::from_fn(move || {
+        let mut record = csv::StringRecord::new();
+        match csv.read_record(&mut record) {
+            Ok(false) => None,
+            Err(e) => Some(Err(e.into())),
+            Ok(true) => {
+                let end = csv.position();
+                let line = csv
+                    .get_ref()
+                    .start_line(end.byte(), end.line(), record.as_slice());
+                record.trim();
+                Some(Ok(Row { record, line }))
+            }
+        }
+    })
 }
 
 /// A CSV row, with columns counted from 1.
@@ -226,11 +240,6 @@ struct Row {
 }
 
 impl Row {
-    fn new(record: csv::StringRecord) -> Self {
-        let line = record.position().map_or(0, |p| p.line());
-        Self { record, line }
-    }
-
     fn is_empty(&self) -> bool {
         self.record.iter().all(str::is_empty)
     }

@@ -13,10 +13,9 @@ set -eu
 
 "$(dirname "$0")/require-rustup-cargo"
 
-# kache remaps source paths, which makes llvm-cov count some files twice.
-case "${RUSTC_WRAPPER:-}" in
-    kache|*/kache) export RUSTC_WRAPPER= ;;
-esac
+# Compiler caches can remap paths and make llvm-cov count files twice.
+# An empty value also overrides a wrapper configured in Cargo's config.toml.
+export RUSTC_WRAPPER=
 
 cargo llvm-cov clean --workspace
 cargo llvm-cov --workspace --all-features --no-report

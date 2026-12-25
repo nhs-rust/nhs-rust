@@ -42,6 +42,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 | `DMD_TEST_FILES` | 272 | ملفات اختبار NHSBSA dm+d |
 | `DMD_XML_TRANSFORMATION_TOOL` | 239 | أداة تحويل XML لـ dm+d |
 
+بدءًا من الإصدار 0.3.1، يكتب البرنامج عند الاستخراج ما لا يزيد على `Limits::max_extracted_bytes` بايت إجمالًا، بما في ذلك محتويات ملفات ZIP المتداخلة.
+
 ## الأمان
 
 مفتاح API جزء من كل عنوان URL في TRUD. تُخفي هذه الحزمة المفتاح في مخرجات `Debug` وفي رسائل الخطأ.

@@ -335,3 +335,31 @@ fn gtins_of_unknown_packs_are_left_out() {
     ampps.push(unknown);
     assert!(release.index().ampps_by_gtin("00000000000123").is_empty());
 }
+
+#[test]
+fn branching_history_resolves_in_either_order() {
+    let mut release = fixture_release();
+    let mut entries: Vec<_> = [(1, 3), (2, 3), (3, 4), (4, 100000001), (4, 100000001)]
+        .into_iter()
+        .map(|(id_previous, id_current)| HistoryEntry {
+            id_current,
+            id_previous,
+            start_date: jiff::civil::date(2026, 1, 1),
+            end_date: None,
+        })
+        .collect();
+    for _ in 0..2 {
+        release
+            .history
+            .as_mut()
+            .unwrap()
+            .vtms
+            .items
+            .clone_from(&entries);
+        let index = release.index();
+        for id in 1..=4 {
+            assert_eq!(index.resolve_vtm(VtmId(id)).unwrap().id, VtmId(100000001));
+        }
+        entries.reverse();
+    }
+}

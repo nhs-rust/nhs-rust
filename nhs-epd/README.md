@@ -60,6 +60,8 @@ println!("prednisolone NIC: £{nic}");
 cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
 ```
 
+From version 0.1.1, the reader rejects duplicate recognised columns and underscores in decimals. `nic_by_practice` accepts only one month per file.
+
 It prints `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC` per practice, plus a summary on stderr. Its memory grows with the number of practices, not rows. Pass `-` to read standard input, for example piped from `curl`.
 
 On the first 100 MB of the September 2026 file (253,005 rows), it ran in 0.13 s with 3.5 MB peak memory, and its totals matched an independent Python `Decimal` sum exactly: 229 practices, 1,384,736 items, NIC £13,215,711.16.

@@ -1,12 +1,13 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-24. The order of the larger steps is in `plan.md`.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-25. The order of the larger steps is in `plan.md`.
 
 ## Security and supply chain
 
 The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md) is closed: everything it found is fixed, or is a task here.
 
-- [ ] R5: the refusal in `release.yml` to replace a published release has not been tried.
+The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs/audits/2026-12-25.md) is closed. All 12 findings are fixed. For R5, `bin/test-ci-local` verifies offline that all three jobs refuse a published tag without requesting any changes. No live release was modified.
+
 - [ ] TRUD's server accepts only TLS 1.2 with a classical key exchange (measured 2026-12-24; see `spec/post-quantum-cryptography/inventory.md`). Consider asking NHS England for TLS 1.3 with `X25519MLKEM768`. Measure again, and review the inventory, by 2027-12-24.
 
 ## Speed

@@ -25,6 +25,8 @@ The same seed always gives the same data, and the parts fit together. Prescribin
 
 `write_dmd` needs version 0.1.1 or later. `write_network_memberships` and `write_trud_releases` need 0.2.0 or later. `write_trud_releases` writes a list of releases as the TRUD API gives it, to test code that uses `nhs-trud` against your own server.
 
+From version 0.2.1, use `Fake::validate_epd` to check the arguments before creating files. ODS exports and prescribing practice pools are limited to 99,999,999 organizations each.
+
 ## What marks the data as fake
 
 | Field | Value |

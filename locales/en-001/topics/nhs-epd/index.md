@@ -38,6 +38,8 @@ for row in Reader::from_path("epd_snomed_202609.csv")? {
 cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
 ```
 
+From version 0.1.1, the reader rejects duplicate recognised columns and underscores in decimals. `nic_by_practice` accepts only one month per file.
+
 Memory grows with the number of practices, not rows. On the first 100 MB of the September 2026 file (253,005 rows), the totals matched an independent sum exactly.
 
 ## Costs by practice status and product

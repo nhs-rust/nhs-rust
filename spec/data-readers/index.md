@@ -7,13 +7,15 @@ These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
 ## Errors, not guesses
 
 - A damaged row is an error that gives the line and, where possible, the column. It is never a value that looks right.
-- Every EPD row has the same number of columns as the header.
+- For ODS and EPD field and row validation, the line is the physical start of the record. Count blank lines and newlines in quoted fields. CRLF counts as one line ending.
+- Every EPD row has the same number of columns as the header. Each recognised column may appear only once, including aliases. Ignore surrounding whitespace and ASCII case when comparing names.
 - Fields that identify a row, such as the practice code and presentation code, must not be empty.
 - ODS exports are the exception on row length: rows may be short, because published files vary. Only columns 1, 2, 11 and 12 are required.
 - Text is UTF-8. A byte that is not is an error, not a replacement character.
 - An optional field may be missing or empty. Both mean `None`.
 - A dm+d file without its main section is an error, not an empty list. So is a region export with no regions.
-- Decimals are exact. A value with too much precision is an error.
+- A dm+d file contains one XML document. Allow whitespace, comments and processing instructions after the root element.
+- Decimals are exact. A value with too much precision is an error. EPD decimal fields reject underscores, including in exponents.
 
 ## Round trips
 

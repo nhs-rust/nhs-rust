@@ -42,6 +42,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 | `DMD_TEST_FILES` | 272 | NHSBSA dm+d 测试文件 |
 | `DMD_XML_TRANSFORMATION_TOOL` | 239 | dm+d XML 转换工具 |
 
+从 0.3.1 版起，解压时写入的总字节数最多为 `Limits::max_extracted_bytes`，其中包括嵌套 ZIP 文件的内容。
+
 ## 安全
 
 API 密钥是每个 TRUD URL 的一部分。本 crate 会在 `Debug` 输出和错误信息中隐去密钥。

@@ -271,3 +271,27 @@ fn the_nhs_number_count_is_exact() {
         Fake::NHS_NUMBER_COUNT
     );
 }
+
+#[test]
+fn organisation_counts_must_fit_in_ten_characters() {
+    let fake = Fake::new(1);
+    let mut out = Vec::new();
+    let max = Fake::MAX_ORGANISATIONS;
+    assert_eq!(max, 99_999_999);
+    fake.write_epd(2026, 9, max, 1, &mut out).unwrap();
+    let row = nhs_epd::Reader::new(out.as_slice())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap();
+    assert!(row.practice_ods_code().is_some());
+    out.clear();
+    for error in [
+        fake.write_epd(2026, 9, max + 1, 1, &mut out),
+        fake.write_ods(OrganisationKind::GpPractice, max + 1, &mut out),
+        fake.write_network_memberships(max + 1, &mut out),
+    ] {
+        assert_eq!(error.unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
+    }
+    assert!(out.is_empty());
+}

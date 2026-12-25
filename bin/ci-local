@@ -411,10 +411,13 @@ run_gate_cmd() {
             pnpm --dir "$root/nhs-rust.github.io" run build
             ;;
         msrv)
-            if ! rustup toolchain list 2>/dev/null | grep -q '^1\.98'; then
-                echo "SKIP: rustup toolchain 1.99 not installed"
-                return 125
-            fi
+            installed="$(rustup toolchain list)"
+            for version in 1.99 1.100; do
+                if ! printf '%s\n' "$installed" | cut -d- -f1 | grep -Fxq "$version"; then
+                    echo "SKIP: rustup toolchain $version not installed"
+                    return 125
+                fi
+            done
             sh "$root/bin/make-ci-minimum-supported-rust-version"
             ;;
         bench-compile)

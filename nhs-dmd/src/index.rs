@@ -327,21 +327,25 @@ fn follow_history<'a, Id: Copy + Eq + Hash + From<u64>, T>(
     current: &HashMap<Id, &'a T>,
     previous: &mut HashMap<Id, &'a T>,
 ) {
-    let mut pending: Vec<_> = history.items.iter().collect();
-    // Each pass resolves entries one step further from a current item. Entries in
-    // a loop, or that lead nowhere, never resolve.
-    loop {
-        let before = pending.len();
-        pending.retain(|entry| {
-            let id = Id::from(entry.id_current);
-            let Some(&item) = current.get(&id).or_else(|| previous.get(&id)) else {
-                return true;
-            };
-            previous.entry(Id::from(entry.id_previous)).or_insert(item);
-            false
-        });
-        if pending.len() == before {
-            return;
+    // Most entries already point to a known item. Defer only unresolved
+    // links, keyed by the identifier that will make them resolvable.
+    let mut waiting: HashMap<Id, Vec<Id>> = HashMap::new();
+    let mut ready = Vec::new();
+    for entry in &history.items {
+        let id = Id::from(entry.id_current);
+        let prev = Id::from(entry.id_previous);
+        if let Some(&item) = current.get(&id).or_else(|| previous.get(&id)) {
+            ready.push((prev, item));
+        } else {
+            waiting.entry(id).or_default().push(prev);
+        }
+        while let Some((id, item)) = ready.pop() {
+            if let std::collections::hash_map::Entry::Vacant(slot) = previous.entry(id) {
+                slot.insert(item);
+                if let Some(links) = waiting.remove(&id) {
+                    ready.extend(links.into_iter().map(|prev| (prev, item)));
+                }
+            }
         }
     }
 }

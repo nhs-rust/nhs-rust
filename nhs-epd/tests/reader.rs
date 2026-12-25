@@ -113,7 +113,9 @@ fn errors() {
 fn year_month() {
     assert!("2026-00".parse::<YearMonth>().is_err());
     assert!("2026/09".parse::<YearMonth>().is_err());
-    for invalid in ["26-09", "2026-9", "2026009", "2026+9", "+02609", "202609x"] {
+    for invalid in [
+        "202x-01", "2026-0x", "26-09", "2026-9", "2026009", "2026+9", "+02609", "202609x",
+    ] {
         assert!(invalid.parse::<YearMonth>().is_err(), "{invalid}");
     }
     assert!(YearMonth::new(2026, 9) < YearMonth::new(2026, 10));
@@ -127,6 +129,8 @@ fn malformed_fields_report_the_column_and_allow_the_next_row() {
         ("SNOMED_CODE", "18446744073709551616"),
         ("ADQ_USAGE", "unknown"),
         ("NIC", "0.00000000000000000000000000001"),
+        ("NIC", "1_2"),
+        ("ADQ_USAGE", "1_2e-1"),
     ] {
         let header = "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST,SNOMED_CODE,ADQ_USAGE";
         let good = "202609,Y99001,X,2,1,2,0.20,0.18,123,0.";
@@ -286,4 +290,62 @@ fn unidentified_is_y_n_or_empty() {
         matches!(&result, Err(Error::InvalidValue { column: "UNIDENTIFIED", value, .. }) if value == "Yes"),
         "{result:?}"
     );
+}
+
+#[test]
+fn header_names_must_be_unambiguous() {
+    for (duplicate, name, pos) in [
+        (" nic ", "NIC", 7),
+        ("BNF_PRESENTATION_CODE", "BNF_PRESENTATION_CODE", 3),
+        ("unidentified", "UNIDENTIFIED", 8),
+    ] {
+        let input = format!("{HEADER},{duplicate}\n");
+        let error = Reader::new(input.as_bytes()).err().unwrap();
+        assert!(
+            error
+                .to_string()
+                .contains(&format!("duplicate {name} in columns {pos} and 10"))
+        );
+    }
+    let input = format!("{HEADER},extra,extra\n{GOOD},a,b");
+    assert_eq!(
+        Reader::new(input.as_bytes())
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .nic,
+        d("0.20")
+    );
+    assert!(matches!(
+        Reader::new(&b""[..]),
+        Err(Error::MissingColumn("YEAR_MONTH"))
+    ));
+}
+
+#[test]
+fn physical_lines_include_blank_lines_and_quoted_newlines() {
+    for nl in ["\n", "\r\n"] {
+        for end in [nl, ""] {
+            let data = format!("{HEADER}{nl}{GOOD}{nl}{nl}202609,\"Z{nl}Z\",X,1,1,1,bad,N,1{end}");
+            let mut rows = Reader::new(data.as_bytes()).unwrap();
+            rows.next().unwrap().unwrap();
+            assert!(matches!(
+                rows.next(),
+                Some(Err(Error::InvalidValue { line: 4, .. }))
+            ));
+        }
+    }
+}
+
+#[test]
+fn physical_lines_across_reads_and_at_eof() {
+    use std::io::Read;
+    let header = format!("\u{feff}{HEADER}\r");
+    let rest = b"\n\r\n202609,\"unfinished\n";
+    let mut rows = Reader::new(header.as_bytes().chain(&rest[..])).unwrap();
+    assert!(matches!(
+        rows.next(),
+        Some(Err(Error::ColumnCount { line: 3, .. }))
+    ));
 }

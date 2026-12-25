@@ -45,6 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
+From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
+
 Each run gives different data. The command prints the seed that it picked to standard error; to repeat that run exactly, use the same options and add `--seed` with that number. `dmd` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
 
 `nhs ods` and `nhs fake dmd` need version 0.1.1 or later. `epcn` and `epcncorepartnerdetails` need 0.2.0 or later. Before 0.2.0, a run without `--seed` always used seed 1.

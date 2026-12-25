@@ -24,31 +24,42 @@ struct Columns {
 }
 
 impl Columns {
-    fn from_header(header: &StringRecord) -> Result<Self, Error> {
-        let find = |names: &[&str]| {
-            names
+    fn from_header(header: &StringRecord, line: u64) -> Result<Self, Error> {
+        let find = |names: &[&str]| -> Result<Option<usize>, Error> {
+            let mut positions = header
                 .iter()
-                .find_map(|n| header.iter().position(|h| h.trim().eq_ignore_ascii_case(n)))
+                .enumerate()
+                .filter(|(_, h)| names.iter().any(|n| h.trim().eq_ignore_ascii_case(n)))
+                .map(|(i, _)| i);
+            let first = positions.next();
+            if let (Some(a), Some(b)) = (first, positions.next()) {
+                return Err(Error::InvalidValue {
+                    line,
+                    column: "header",
+                    value: format!("duplicate {} in columns {} and {}", names[0], a + 1, b + 1),
+                });
+            }
+            Ok(first)
         };
-        let need = |names: &[&'static str]| find(names).ok_or(Error::MissingColumn(names[0]));
+        let need = |names: &[&'static str]| find(names)?.ok_or(Error::MissingColumn(names[0]));
+        // The SNOMED layout uses BNF_CHEMICAL_SUBSTANCE for a name.
+        let chemical_substance_code = find(&["BNF_CHEMICAL_SUBSTANCE_CODE"])?
+            .or(find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"])?.and(find(&["BNF_CHEMICAL_SUBSTANCE"])?));
         Ok(Self {
             year_month: need(&["YEAR_MONTH"])?,
             practice_code: need(&["PRACTICE_CODE"])?,
-            practice_name: find(&["PRACTICE_NAME"]),
-            // Order matters: in the SNOMED layout BNF_CHEMICAL_SUBSTANCE is the name.
-            chemical_substance_code: find(&["BNF_CHEMICAL_SUBSTANCE_CODE"]).or_else(|| {
-                find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"]).and(find(&["BNF_CHEMICAL_SUBSTANCE"]))
-            }),
+            practice_name: find(&["PRACTICE_NAME"])?,
+            chemical_substance_code,
             presentation_code: need(&["BNF_PRESENTATION_CODE", "BNF_CODE"])?,
-            presentation_name: find(&["BNF_PRESENTATION_NAME", "BNF_DESCRIPTION"]),
-            snomed_code: find(&["SNOMED_CODE"]),
+            presentation_name: find(&["BNF_PRESENTATION_NAME", "BNF_DESCRIPTION"])?,
+            snomed_code: find(&["SNOMED_CODE"])?,
             items: need(&["ITEMS"])?,
             quantity: need(&["QUANTITY"])?,
             total_quantity: need(&["TOTAL_QUANTITY"])?,
-            adq_usage: find(&["ADQ_USAGE", "ADQUSAGE"]),
+            adq_usage: find(&["ADQ_USAGE", "ADQUSAGE"])?,
             nic: need(&["NIC"])?,
             actual_cost: need(&["ACTUAL_COST"])?,
-            unidentified: find(&["UNIDENTIFIED"]),
+            unidentified: find(&["UNIDENTIFIED"])?,
         })
     }
 }
@@ -57,7 +68,7 @@ impl Columns {
 ///
 /// The first row must be the header; columns are found by name.
 pub struct Reader<R> {
-    csv: csv::Reader<R>,
+    csv: csv::Reader<nhs_core::CsvInput<R>>,
     columns: Columns,
     width: usize,
     record: StringRecord,
@@ -78,10 +89,14 @@ impl<R: Read> Reader<R> {
             // `read_row` checks the length, after skipping blank rows.
             .flexible(true)
             .buffer_capacity(1 << 20)
-            .from_reader(reader);
-        let header = csv.headers()?;
+            .from_reader(nhs_core::CsvInput::new(reader));
+        let header = csv.headers()?.clone();
         let width = header.len();
-        let columns = Columns::from_header(header)?;
+        let end = csv.position();
+        let line = csv
+            .get_ref()
+            .start_line(end.byte(), end.line(), header.as_slice());
+        let columns = Columns::from_header(&header, line)?;
         Ok(Self {
             csv,
             columns,
@@ -109,10 +124,15 @@ impl<R: Read> Reader<R> {
         }
         let r = &self.record;
         let c = &self.columns;
-        let line = r.position().map_or(0, |p| p.line());
+        let line = || {
+            let end = self.csv.position();
+            self.csv
+                .get_ref()
+                .start_line(end.byte(), end.line(), r.as_slice())
+        };
         if r.len() != self.width {
             return Err(Error::ColumnCount {
-                line,
+                line: line(),
                 expected: self.width,
                 found: r.len(),
             });
@@ -120,7 +140,7 @@ impl<R: Read> Reader<R> {
         let get = |i: usize| r[i].trim();
         let opt = |i: Option<usize>| i.map(get).unwrap_or("");
         let invalid = |column: &'static str, value: &str| Error::InvalidValue {
-            line,
+            line: line(),
             column,
             value: value.to_owned(),
         };
@@ -130,7 +150,7 @@ impl<R: Read> Reader<R> {
         };
         let dec = |i: usize, column: &'static str| {
             let v = get(i);
-            parse_decimal(v).map_err(|_| invalid(column, v))
+            parse_decimal(v).ok_or_else(|| invalid(column, v))
         };
         let ym = get(c.year_month);
         let items_s = get(c.items);
@@ -152,7 +172,7 @@ impl<R: Read> Reader<R> {
             total_quantity: dec(c.total_quantity, "TOTAL_QUANTITY")?,
             adq_usage: match c.adq_usage.map(get) {
                 None | Some("") => None,
-                Some(v) => Some(parse_decimal(v).map_err(|_| invalid("ADQ_USAGE", v))?),
+                Some(v) => Some(parse_decimal(v).ok_or_else(|| invalid("ADQ_USAGE", v))?),
             },
             nic: dec(c.nic, "NIC")?,
             actual_cost: dec(c.actual_cost, "ACTUAL_COST")?,
@@ -166,11 +186,15 @@ impl<R: Read> Reader<R> {
 }
 
 // Decimal's FromStr rounds excess precision. Report it as a bad field instead.
-fn parse_decimal(value: &str) -> Result<Decimal, rust_decimal::Error> {
-    Decimal::from_str_exact(value).or_else(|error| {
-        let (base, _) = value.split_once(['e', 'E']).ok_or(error)?;
-        Decimal::from_str_exact(base)?;
-        Decimal::from_scientific(value)
+fn parse_decimal(value: &str) -> Option<Decimal> {
+    // Decimal permits Rust-style digit separators. EPD fields are plain numbers.
+    if value.contains('_') {
+        return None;
+    }
+    Decimal::from_str_exact(value).ok().or_else(|| {
+        let (base, _) = value.split_once(['e', 'E'])?;
+        Decimal::from_str_exact(base).ok()?;
+        Decimal::from_scientific(value).ok()
     })
 }
 

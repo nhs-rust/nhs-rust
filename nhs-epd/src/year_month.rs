@@ -76,7 +76,11 @@ impl TryFrom<Date> for YearMonth {
     fn try_from(date: Date) -> Result<Self, Error> {
         let year =
             u16::try_from(date.year()).map_err(|_| Error::InvalidYearMonth(date.to_string()))?;
-        Self::new(year, date.month() as u8).ok_or_else(|| Error::InvalidYearMonth(date.to_string()))
+        // A non-negative jiff year is at most 9999 and its month is valid.
+        Ok(Self {
+            year,
+            month: date.month() as u8,
+        })
     }
 }
 
@@ -86,12 +90,8 @@ impl FromStr for YearMonth {
         let invalid = || Error::InvalidYearMonth(s.to_owned());
         let (year, rest) = s.trim().split_at_checked(4).ok_or_else(invalid)?;
         let month = rest.strip_prefix('-').unwrap_or(rest);
-        if month.len() != 2
-            || !year
-                .bytes()
-                .chain(month.bytes())
-                .all(|b| b.is_ascii_digit())
-        {
+        // Unsigned integer parsing already rejects non-digits except a leading plus.
+        if month.len() != 2 || year.starts_with('+') || month.starts_with('+') {
             return Err(invalid());
         }
         let year = year.parse().map_err(|_| invalid())?;

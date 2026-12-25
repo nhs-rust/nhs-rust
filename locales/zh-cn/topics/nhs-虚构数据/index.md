@@ -25,6 +25,8 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 `write_dmd` 需要 0.1.1 或更高版本，`write_network_memberships` 和 `write_trud_releases` 需要 0.2.0 或更高版本。`write_trud_releases` 按 TRUD API 的格式写出发布列表，便于用您自己的服务器测试使用 `nhs-trud` 的代码。
 
+从 0.2.1 版起，可使用 `Fake::validate_epd` 在创建文件前检查参数。每份 ODS 导出文件最多包含 99,999,999 家机构，生成处方数据时可选的诊所数量上限也相同。
+
 ## 如何识别虚构数据
 
 | 字段 | 值 |

@@ -12,7 +12,7 @@ Every local optimization preserves the repository's correctness and safety guara
 
 1. **Overflow checking remains enabled in release builds.** Root [`Cargo.toml`](../../../Cargo.toml) sets `[profile.release] overflow-checks = true`, and dev/test profiles retain default overflow checking.
 2. **Zero retries and strict warnings.** [`.config/nextest.toml`](../../../.config/nextest.toml) sets `retries = 0` across `[profile.default]`, `[profile.ci]`, and `[profile.smoke]`. Every `cargo clippy` invocation keeps `-D warnings`, and `rustdoc` keeps `RUSTDOCFLAGS="-D warnings"`.
-3. **No silent skips.** Gates omitted by `--smoke` or `--changed` are named explicitly in the terminal summary. Missing external prerequisites (`pnpm`, `node_modules`, or rustup `1.99` in `--full`) report `SKIP` and exit `2` unless `CI_ALLOW_SKIP=1`.
+3. **No silent skips.** Gates omitted by `--smoke` or `--changed` are named explicitly in the terminal summary. Missing external prerequisites (`pnpm`, `node_modules`, or either Rust toolchain, `1.99` and `1.100`, in `--full`) report `SKIP` and exit `2` unless `CI_ALLOW_SKIP=1`.
 4. **Full parity remains in `--fast`, `--full`, and hosted CI.** Any check deferred from `--smoke` or `--changed` continues to run in `--fast`, `--full`, and [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
 
 ---
@@ -45,7 +45,7 @@ Every local optimization preserves the repository's correctness and safety guara
 - `[profile.ci]`: `retries = 0`, `fail-fast = false`, `slow-timeout = { period = "60s" }`
 - `[profile.smoke]`: `fail-fast = true`, `retries = 0`, `status-level = "fail"`, `final-status-level = "slow"`
 
-Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in `tests/main.rs` and doctests (only `nhs-epd` defines a `--lib` unit test, `reader::tests::counts`), `bin/ci-local --smoke` passes `--no-tests=pass` to `cargo nextest run --profile smoke --lib` so scoped package runs never fail with nextest exit code `4`.
+Some crates have only integration tests and doctests. `bin/ci-local --smoke` passes `--no-tests=pass` to `cargo nextest run --profile smoke --lib` so an empty selection of library tests succeeds. Use `--fast` to exercise integrations such as the TRUD client against the server in `nhs-fake`.
 
 ---
 
@@ -68,7 +68,7 @@ Because `nhs`, `nhs-ods`, `nhs-dmd`, and `nhs-trud` currently keep all tests in 
 | `nhs-epd/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake -p nhs-epd` | — | `nhs` depends on `nhs-epd`; `nhs-fake` and `nhs-cli` dev-depend on it |
 | `nhs-fake/*` | `true` | `-p nhs -p nhs-cli -p nhs-fake` | — | `nhs` and `nhs-cli` depend on `nhs-fake` |
 | `nhs-cli/*` | `true` | `-p nhs -p nhs-cli` | — | `nhs` depends on `nhs-cli` |
-| `nhs-trud/*` | `true` | `-p nhs -p nhs-trud` | — | `nhs` depends on `nhs-trud` |
+| `nhs-trud/*` | `true` | `-p nhs -p nhs-fake -p nhs-trud` | — | `nhs` depends on `nhs-trud` and `nhs-fake` tests its release lists with the TRUD client |
 | Any unclassified path | `true` | `all` | `docs=true`, `site=true`, `scripts=true`, `ci=true` | Conservative catch-all |
 
 When all eight crates are selected, `crates` collapses to `all`.

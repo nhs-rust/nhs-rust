@@ -42,6 +42,8 @@ TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 | `DMD_TEST_FILES` | 272 | NHSBSA dm+d test files |
 | `DMD_XML_TRANSFORMATION_TOOL` | 239 | dm+d XML transformation tool |
 
+From version 0.3.1, extraction writes at most `Limits::max_extracted_bytes` bytes in total, including the contents of nested ZIP files.
+
 ## Security
 
 The API key is part of every TRUD URL. This crate redacts it in `Debug` output and error messages.

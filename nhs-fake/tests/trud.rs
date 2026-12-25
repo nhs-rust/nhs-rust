@@ -128,3 +128,16 @@ fn bad_arguments_write_nothing() {
         assert!(out.is_empty());
     }
 }
+
+#[test]
+fn write_errors_in_a_release_or_the_trailer_are_reported() {
+    let url = "http://localhost";
+    let list = json(1, url, 1);
+    for n in [list.find("archiveFileName").unwrap(), list.len() - 1] {
+        let mut short = vec![0; n];
+        let err = Fake::new(1)
+            .write_trud_releases(url, 1, short.as_mut_slice())
+            .unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::WriteZero);
+    }
+}

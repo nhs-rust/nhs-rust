@@ -45,6 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
+从 0.2.1 版起，`nhs fake all` 会生成至少六种药品和足够覆盖 `--practices` 指定诊所数量的 ODS 记录。命令会在写入前检查处方月份。使用 `--force` 时，只有在新文件写入成功后，才会逐个替换原有的普通文件。
+
 每次运行生成不同的数据。命令会把所选的种子输出到标准错误；要完全重现某次运行，请使用相同的选项，并加上 `--seed` 和该数字。`dmd` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
 
 `nhs ods` 和 `nhs fake dmd` 需要 0.1.1 或更高版本。`epcn` 和 `epcncorepartnerdetails` 需要 0.2.0 或更高版本。在 0.2.0 之前，不加 `--seed` 时始终使用种子 1。
