@@ -490,10 +490,13 @@ fn a_file_in_place_of_the_output_directory_is_preserved() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("bundle");
     std::fs::write(&path, "keep me").unwrap();
-    let out = nhs(&["fake", "all", "--force", "-o", path.to_str().unwrap()]);
-    assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("bundle"));
-    assert_eq!(std::fs::read_to_string(path).unwrap(), "keep me");
+    for kind in ["all", "dmd"] {
+        let out = nhs(&["fake", kind, "--force", "-o", path.to_str().unwrap()]);
+        assert_eq!(out.status.code(), Some(1));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "keep me");
+        let message = String::from_utf8_lossy(&out.stderr);
+        assert!(message.contains(path.to_str().unwrap()), "{message}");
+    }
 }
 
 #[cfg(unix)]

@@ -15,7 +15,7 @@ rust-version = "1.99"
 
 [package]
 name = "nhs"
-version = "0.2.1"
+version = "0.2.2"
 description = "NHS data in Rust: one crate that includes the nhs-rust crates through feature flags."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
@@ -46,7 +46,7 @@ full = ["ods", "dmd", "epd", "trud", "pgp", "fake", "cli"]
 
 [dependencies]
 nhs-core = { path = "nhs-core", version = "0.1.1" }
-nhs-cli = { path = "nhs-cli", version = "0.2.1", optional = true }
+nhs-cli = { path = "nhs-cli", version = "0.2.2", optional = true }
 nhs-dmd = { path = "nhs-dmd", version = "0.3.1", optional = true }
 nhs-epd = { path = "nhs-epd", version = "0.1.1", optional = true }
 nhs-fake = { path = "nhs-fake", version = "0.2.1", optional = true }

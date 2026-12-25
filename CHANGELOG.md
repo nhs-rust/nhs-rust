@@ -4,6 +4,10 @@ What changed for people who use the crates or the `nhs` command. Each crate has 
 
 From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
 
+## nhs 0.2.2 and nhs-cli 0.2.2 (2026-12-25)
+
+- `nhs fake all` and `nhs fake dmd` now name the output path if directory creation fails. On Windows a file in place of a directory could produce an error without the path.
+
 ## nhs 0.2.1, nhs-core 0.1.1, nhs-ods 0.2.1, nhs-dmd 0.3.1, nhs-epd 0.1.1, nhs-trud 0.3.1, nhs-fake 0.2.1 and nhs-cli 0.2.1 (2026-12-25)
 
 ### All crates

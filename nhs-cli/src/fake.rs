@@ -148,7 +148,8 @@ fn directory(args: &Args) -> io::Result<()> {
         check_output(path, args.force)?;
     }
     let fake = generator(args)?;
-    fs::create_dir_all(&dmd_dir)?;
+    fs::create_dir_all(&dmd_dir)
+        .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", dmd_dir.display())))?;
     for (kind, path) in files {
         write_file(&path, args.force, |out| generate(args, &fake, kind, out))?;
         eprintln!("wrote {}", path.display());
