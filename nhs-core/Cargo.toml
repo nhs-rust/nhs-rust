@@ -1,6 +1,6 @@
 [package]
 name = "nhs-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Core types and rules shared by the nhs-rust crates: ODS codes, NHS numbers, and dates."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-core"

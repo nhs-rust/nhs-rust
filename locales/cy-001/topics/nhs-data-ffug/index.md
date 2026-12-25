@@ -25,6 +25,8 @@ Mae'r un hedyn bob amser yn rhoi'r un data, ac mae'r rhannau'n cyd-fynd â'i gil
 
 Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`, a fersiwn 0.2.0 neu ddiweddarach ar `write_network_memberships` a `write_trud_releases`. Mae `write_trud_releases` yn ysgrifennu rhestr o ryddhadau fel y mae API TRUD yn ei rhoi, i brofi cod sy'n defnyddio `nhs-trud` gyda'ch gweinydd eich hun.
 
+O fersiwn 0.2.1 ymlaen, defnyddiwch `Fake::validate_epd` i wirio’r dadleuon cyn creu ffeiliau. Y terfyn ar gyfer pob allforyn ODS a phob grŵp o bractisau rhagnodi yw 99,999,999 o sefydliadau.
+
 ## Beth sy'n dangos bod y data'n ffug
 
 | Maes | Gwerth |

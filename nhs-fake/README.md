@@ -41,6 +41,8 @@ The first six medicines of a dm+d release are the ones in the prescribing rows, 
 
 `write_trud_releases` writes a list of weekly dm+d releases as the TRUD API gives it, to test code that uses [nhs-trud](../nhs-trud/) without an account or an API key. Every archive in the list is `Fake::TRUD_ARCHIVE`, a ZIP file with nothing in it, so a test server can answer its downloads and `nhs-trud` accepts them. There are no PGP signatures. It needs version 0.2.0 or later.
 
+From version 0.2.1, use `Fake::validate_epd` to check the arguments before creating files. ODS exports and prescribing practice pools are limited to 99,999,999 organisations each.
+
 ## What marks the data as fake
 
 | Field | Value |

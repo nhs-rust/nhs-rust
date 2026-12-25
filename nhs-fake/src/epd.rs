@@ -52,12 +52,42 @@ pub(crate) fn product(index: usize) -> Product {
 const QUANTITIES: [u64; 5] = [7, 14, 28, 56, 84];
 
 impl Fake {
+    /// Number of medicines needed to resolve all fake prescribing rows.
+    pub const EPD_MEDICINES: usize = PRODUCTS.len();
+
+    /// Check the arguments to [`Self::write_epd`] before creating any files.
+    pub fn validate_epd(
+        &self,
+        year: u16,
+        month: u8,
+        practices: usize,
+        rows: usize,
+    ) -> io::Result<()> {
+        let invalid = |message| Err(io::Error::new(io::ErrorKind::InvalidInput, message));
+        if !(1..=12).contains(&month) {
+            return invalid("month must be 1 to 12");
+        }
+        if year > 9999 {
+            return invalid("year must be at most 9999");
+        }
+        Self::check_count(practices)?;
+        let month_text = format!("{year:04}{month:02}");
+        if rows > 0
+            && ((year, month) < (1975, 4)
+                || self.open_practice(&month_text, 0, practices).is_none())
+        {
+            return invalid("rows need at least one practice that was open in the month");
+        }
+        Ok(())
+    }
+
     /// Write `rows` prescribing rows for `year` and `month`, with a header row,
     /// spread over those of the first `practices` fake GP practices that were open
     /// in that month.
     ///
     /// Returns [`io::ErrorKind::InvalidInput`], and writes nothing, if `year` is
-    /// after 9999, if `month` is not 1 to 12, or if there are rows to write but
+    /// after 9999, if `month` is not 1 to 12, if `practices` exceeds
+    /// [`Self::MAX_ORGANISATIONS`], or if there are rows to write but
     /// none of the practices was open. The earliest open in April 1975.
     pub fn write_epd<W: Write>(
         &self,
@@ -67,17 +97,8 @@ impl Fake {
         rows: usize,
         mut writer: W,
     ) -> io::Result<()> {
-        let invalid = |message| Err(io::Error::new(io::ErrorKind::InvalidInput, message));
-        if !(1..=12).contains(&month) {
-            return invalid("month must be 1 to 12");
-        }
-        if year > 9999 {
-            return invalid("year must be at most 9999");
-        }
+        self.validate_epd(year, month, practices, rows)?;
         let month_text = format!("{year:04}{month:02}");
-        if rows > 0 && self.open_practice(&month_text, 0, practices).is_none() {
-            return invalid("rows need at least one practice that was open in the month");
-        }
         writeln!(writer, "{HEADER}")?;
         let period = u64::from(year) * 100 + u64::from(month);
         // Mix the month in through the generator. Combining it with the seed

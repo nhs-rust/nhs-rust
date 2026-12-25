@@ -49,6 +49,19 @@ impl Organisation {
 }
 
 impl Fake {
+    /// Two letters and up to eight digits fit in an ODS code.
+    pub const MAX_ORGANISATIONS: usize = 99_999_999;
+
+    pub(crate) fn check_count(count: usize) -> io::Result<()> {
+        if count > Self::MAX_ORGANISATIONS {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "at most 99999999 organisations fit in ODS codes",
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn organisation(&self, kind: OrganisationKind, index: usize) -> Organisation {
         use OrganisationKind::*;
         let (stream, prefix, width, suffix) = match kind {
@@ -109,6 +122,7 @@ impl Fake {
         count: usize,
         mut writer: W,
     ) -> io::Result<()> {
+        Self::check_count(count)?;
         for index in 0..count {
             let org = self.organisation(kind, index);
             if kind == OrganisationKind::PrimaryCareNetwork {
@@ -167,6 +181,7 @@ impl Fake {
         practices: usize,
         mut writer: W,
     ) -> io::Result<()> {
+        Self::check_count(practices)?;
         for index in 0..practices {
             let practice = self.organisation(OrganisationKind::GpPractice, index);
             // Dates are `YYYYMMDD`, so text order is date order.

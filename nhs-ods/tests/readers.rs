@@ -263,3 +263,22 @@ fn filters_by_kind_and_date_and_iterates_directory() {
     }
     assert_eq!(via_owned, total);
 }
+
+#[test]
+fn physical_lines_include_blank_lines_and_quoted_newlines() {
+    for nl in ["\n", "\r\n"] {
+        for end in [nl, ""] {
+            let data = format!("Y99001,OPEN,,,,,,,,,,{nl}{nl}BAD,\"a{nl}b\"{end}");
+            let got = read_gp_practices(data.as_bytes());
+            assert!(
+                matches!(got, Err(Error::TooFewColumns { line: 3, .. })),
+                "{got:?}"
+            );
+        }
+        let data = format!("{nl}Y99001,X,99Z,,U99001,Y,99Z,,bad,,TRUE{nl}");
+        assert!(matches!(
+            nhs_ods::read_network_memberships(data.as_bytes()),
+            Err(Error::InvalidDate { line: 2, .. })
+        ));
+    }
+}

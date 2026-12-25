@@ -1,5 +1,9 @@
 #![doc = include_str!("../README.md")]
 
+mod csv_input;
+#[doc(hidden)]
+pub use csv_input::CsvInput;
+
 mod nhs_number;
 mod ods_code;
 

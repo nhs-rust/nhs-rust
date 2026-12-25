@@ -49,16 +49,15 @@ struct Budget {
 }
 
 impl Budget {
-    fn copy(&mut self, from: impl Read, to: &mut impl Write) -> Result<(), Error> {
-        // One byte more than allowed shows that there is too much.
-        let copied = std::io::copy(&mut from.take(self.left.saturating_add(1)), to)?;
-        self.left = self
-            .left
-            .checked_sub(copied)
-            .ok_or_else(|| Error::TooLarge {
+    fn copy(&mut self, mut from: impl Read, to: &mut impl Write) -> Result<(), Error> {
+        self.left -= std::io::copy(&mut from.by_ref().take(self.left), to)?;
+        // Probe for more data without writing the extra byte to disk.
+        if self.left == 0 && from.read(&mut [0])? != 0 {
+            return Err(Error::TooLarge {
                 file: self.file.clone(),
                 limit: self.limit,
-            })?;
+            });
+        }
         Ok(())
     }
 }
@@ -129,4 +128,11 @@ fn nested_dir(archive: &Path) -> Option<(PathBuf, PathBuf)> {
         return None;
     }
     Some((archive.to_path_buf(), archive.with_file_name(stem)))
+}
+
+#[test]
+fn zip_io_errors_preserve_the_original_kind() {
+    use std::io::ErrorKind;
+    let error = zip_error(zip::result::ZipError::Io(ErrorKind::TimedOut.into()));
+    assert!(matches!(error, Error::Io(e) if e.kind() == ErrorKind::TimedOut));
 }

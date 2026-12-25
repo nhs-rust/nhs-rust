@@ -38,6 +38,8 @@ for row in Reader::from_path("epd_snomed_202609.csv")? {
 cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
 ```
 
+从 0.1.1 版起，读取器会拒绝重复出现的已知列和含下划线的小数。`nic_by_practice` 只接受每个文件中包含一个月的数据。
+
 内存占用随诊所数量增长，而不是随行数增长。在 2026 年 9 月文件的前 100 MB（253,005 行）上，合计结果与独立计算的结果完全一致。
 
 ## 按诊所状态和产品汇总成本

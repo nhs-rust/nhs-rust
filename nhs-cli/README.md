@@ -58,6 +58,8 @@ nhs fake dmd -n 50 -o fake-dmd            # a dm+d release of 50 medicines (0.1.
 nhs fake all -n 100 -o fake-data          # every kind, into a directory
 ```
 
+From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
+
 Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.2.0 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
 
 Each run gives different data. The command prints the seed that it picked to standard error, so the data on standard output stays clean:

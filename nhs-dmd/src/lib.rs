@@ -87,12 +87,31 @@ pub type Decimal = rust_decimal::Decimal;
 /// assert_eq!(file.items.len(), 1);
 /// ```
 pub fn from_str<T: serde::de::DeserializeOwned>(xml: &str) -> Result<T, Error> {
-    quick_xml::de::from_str(xml).map_err(error::xml)
+    document(quick_xml::de::Deserializer::from_str(xml))
 }
 
 /// Parse any dm+d XML file from a buffered reader.
 pub fn from_reader<T: serde::de::DeserializeOwned, R: std::io::BufRead>(
     reader: R,
 ) -> Result<T, Error> {
-    quick_xml::de::from_reader(reader).map_err(error::xml)
+    document(quick_xml::de::Deserializer::from_reader(reader))
+}
+
+fn document<'de, T: serde::de::DeserializeOwned, R: quick_xml::de::XmlRead<'de>>(
+    mut de: quick_xml::de::Deserializer<'de, R>,
+) -> Result<T, Error> {
+    use serde::de::{IgnoredAny, SeqAccess};
+
+    let value = T::deserialize(&mut de).map_err(error::xml)?;
+    // SeqAccess skips trailing XML whitespace and propagates lookahead errors.
+    if (&mut de)
+        .next_element::<IgnoredAny>()
+        .map_err(error::xml)?
+        .is_some()
+    {
+        return Err(Error::Xml(
+            "unexpected content after the root element".into(),
+        ));
+    }
+    Ok(value)
 }

@@ -56,7 +56,8 @@ enum Kind {
     Dmd,
     /// NHS numbers, one per line
     NhsNumber,
-    /// Every kind above, as files in the --output directory (dm+d in `dmd`)
+    /// Every kind above in --output DIR. Include at least six dm+d medicines
+    /// and enough ODS records for --practices
     All,
 }
 
@@ -86,7 +87,8 @@ pub fn run(args: Args) -> io::Result<()> {
     let (most, what) = match args.kind {
         Kind::NhsNumber | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
         Kind::Dmd => (Fake::MAX_MEDICINES, "medicines"),
-        _ => (usize::MAX, "rows"),
+        Kind::Epd => (usize::MAX, "rows"),
+        _ => (Fake::MAX_ORGANISATIONS, "organisations"),
     };
     if args.count > most {
         return Err(invalid(format!("there are only {most} fake {what}")));
@@ -94,30 +96,36 @@ pub fn run(args: Args) -> io::Result<()> {
     if matches!(args.kind, Kind::Dmd | Kind::All) {
         return directory(&args);
     }
+    if let Some(path) = &args.output {
+        check_output(path, args.force)?;
+    }
+    let fake = generator(&args)?;
     match &args.output {
-        Some(path) => {
-            let out = create(path, args.force)?;
-            generate(&args, &seeded(args.seed), args.kind, out)
-        }
-        None => {
-            let out = BufWriter::new(io::stdout().lock());
-            generate(&args, &seeded(args.seed), args.kind, out)
-        }
+        Some(path) => write_file(path, args.force, |out| {
+            generate(&args, &fake, args.kind, out)
+        }),
+        None => generate(&args, &fake, args.kind, BufWriter::new(io::stdout().lock())),
     }
 }
 
-/// The generator for this seed, or for a random one, which is then reported so
-/// that the run can be repeated. Call this once nothing can refuse the run.
-fn seeded(seed: Option<u64>) -> Fake {
-    Fake::new(seed.unwrap_or_else(|| {
-        // The standard library seeds this from the operating system. 32 bits
-        // are plenty for test data, and are easier to type again.
-        let seed = RandomState::new().hash_one(()) >> 32;
-        // Before the data, so that it is known even if the run is cut short.
-        // Failing to say it is no reason to fail the run.
+fn generator(args: &Args) -> io::Result<Fake> {
+    // Use the same seed to validate the reporting month and generate the files.
+    let seed = args
+        .seed
+        .unwrap_or_else(|| RandomState::new().hash_one(()) >> 32);
+    let fake = Fake::new(seed);
+    if matches!(args.kind, Kind::Epd | Kind::All) {
+        fake.validate_epd(
+            args.month.0,
+            args.month.1,
+            args.practices as usize,
+            args.count,
+        )?;
+    }
+    if args.seed.is_none() {
         let _ = writeln!(io::stderr(), "random seed; to repeat it: --seed {seed}");
-        seed
-    }))
+    }
+    Ok(fake)
 }
 
 /// Write the kinds that need more than one file.
@@ -135,22 +143,25 @@ fn directory(args: &Args) -> io::Result<()> {
         .map(|file| (*file, dmd_dir.join(file.file_name())))
         .collect();
 
-    fs::create_dir_all(&dmd_dir)?;
     // Check every file first, so a refusal writes nothing.
-    let mut paths = files.iter().map(|f| &f.1).chain(dmd.iter().map(|f| &f.1));
-    if !args.force
-        && let Some(path) = paths.find(|path| path.exists())
-    {
-        return Err(exists(path));
+    for path in files.iter().map(|f| &f.1).chain(dmd.iter().map(|f| &f.1)) {
+        check_output(path, args.force)?;
     }
-    let fake = seeded(args.seed);
+    let fake = generator(args)?;
+    fs::create_dir_all(&dmd_dir)?;
     for (kind, path) in files {
-        generate(args, &fake, kind, create(&path, args.force)?)?;
+        write_file(&path, args.force, |out| generate(args, &fake, kind, out))?;
         eprintln!("wrote {}", path.display());
     }
+    let medicines = if all {
+        args.count.max(Fake::EPD_MEDICINES)
+    } else {
+        args.count
+    };
     for (file, path) in dmd {
-        let out = create(&path, args.force)?;
-        fake.write_dmd(file, args.count, out)?;
+        write_file(&path, args.force, |out| {
+            fake.write_dmd(file, medicines, out)
+        })?;
         eprintln!("wrote {}", path.display());
     }
     Ok(())
@@ -167,22 +178,53 @@ fn exists(path: &Path) -> io::Error {
     )
 }
 
-fn create(path: &Path, force: bool) -> io::Result<BufWriter<File>> {
-    let mut options = File::options();
-    options.write(true);
-    if force {
-        options.create(true).truncate(true);
-    } else {
-        options.create_new(true);
-    }
-    match options.open(path) {
-        Ok(file) => Ok(BufWriter::new(file)),
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Err(exists(path)),
+fn check_output(path: &Path, force: bool) -> io::Result<()> {
+    match path.symlink_metadata() {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(io::Error::new(e.kind(), format!("{}: {e}", path.display()))),
+        Ok(_) if !force => Err(exists(path)),
+        Ok(meta) if !meta.is_file() => {
+            Err(invalid(format!("{} is not a regular file", path.display())))
+        }
+        Ok(_) => Ok(()),
+    }
+}
+
+fn write_file(
+    path: &Path,
+    force: bool,
+    write: impl FnOnce(&mut BufWriter<&File>) -> io::Result<()>,
+) -> io::Result<()> {
+    let error = |e: io::Error| io::Error::new(e.kind(), format!("{}: {e}", path.display()));
+    let save = |file: &File| {
+        let mut out = BufWriter::new(file);
+        write(&mut out)?;
+        out.flush()
+    };
+    if force {
+        // Keep the old file until the replacement has been flushed successfully.
+        let temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))
+            .map_err(error)?;
+        save(temp.as_file()).map_err(error)?;
+        temp.persist(path).map_err(|e| error(e.error))?;
+        Ok(())
+    } else {
+        // A second writer might have created it after the initial check.
+        save(&File::create_new(path).map_err(error)?).map_err(error)
     }
 }
 
 fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::Result<()> {
+    // Keep practices, memberships, networks and their commissioners in step.
+    let count = if args.kind == Kind::All
+        && matches!(
+            kind,
+            Kind::Epraccur | Kind::Epcncorepartnerdetails | Kind::Epcn | Kind::Eccg
+        ) {
+        args.count.max(args.practices as usize)
+    } else {
+        args.count
+    };
     let kind = match kind {
         Kind::Epraccur => OrganisationKind::GpPractice,
         Kind::Etr => OrganisationKind::NhsTrust,
@@ -190,7 +232,7 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
         Kind::Eccg => OrganisationKind::SubIcbLocation,
         Kind::Eauth => OrganisationKind::NhsEnglandRegion,
         Kind::Epcn => OrganisationKind::PrimaryCareNetwork,
-        Kind::Epcncorepartnerdetails => return fake.write_network_memberships(args.count, out),
+        Kind::Epcncorepartnerdetails => return fake.write_network_memberships(count, out),
         Kind::Epd => {
             let (year, month) = args.month;
             return fake.write_epd(year, month, args.practices as usize, args.count, out);
@@ -203,5 +245,37 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
         }
         Kind::Dmd | Kind::All => unreachable!("`directory` writes these"),
     };
-    fake.write_ods(kind, args.count, out)
+    fake.write_ods(kind, count, out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_replacement_preserves_original_and_cleans_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("epd.csv");
+        fs::write(&path, "original").unwrap();
+        let result = write_file(&path, true, |out| {
+            out.write_all(b"incomplete")?;
+            Err(io::Error::other("write failed"))
+        });
+        assert!(result.unwrap_err().to_string().contains("epd.csv"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn failed_rename_cleans_up_the_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("epd.csv");
+        let result = write_file(&path, true, |out| {
+            out.write_all(b"replacement")?;
+            fs::create_dir(&path)
+        });
+        assert!(result.unwrap_err().to_string().contains("epd.csv"));
+        assert!(path.is_dir());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 }

@@ -368,3 +368,144 @@ fn dmd_writes_a_release_and_will_not_overwrite() {
             .success()
     );
 }
+
+#[test]
+fn invalid_epd_requests_leave_outputs_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("epd.csv");
+    std::fs::write(&old, "keep me").unwrap();
+    for kind in ["epd", "all"] {
+        for destination in [
+            dir.path().join("new"),
+            if kind == "epd" {
+                old.clone()
+            } else {
+                dir.path().to_owned()
+            },
+        ] {
+            for (option, value) in [("--month", "1970-01"), ("--practices", "4294967295")] {
+                let out = nhs(&[
+                    "fake",
+                    kind,
+                    "--seed",
+                    "1",
+                    option,
+                    value,
+                    "--force",
+                    "-o",
+                    destination.to_str().unwrap(),
+                ]);
+                assert_eq!(out.status.code(), Some(1), "{out:?}");
+                assert_eq!(
+                    files_in(dir.path()),
+                    BTreeMap::from([(PathBuf::from("epd.csv"), b"keep me".to_vec())])
+                );
+                assert!(!dir.path().join("new").exists());
+                assert!(!dir.path().join("dmd").exists());
+            }
+        }
+    }
+}
+
+#[test]
+fn all_includes_the_practices_and_medicines_used() {
+    use nhs_ods::OrganisationKind::*;
+    for (count, practices) in [(1, 5), (10, 20)] {
+        let dir = tempfile::tempdir().unwrap();
+        let out = nhs(&[
+            "fake",
+            "all",
+            "--seed",
+            "1",
+            "-n",
+            &count.to_string(),
+            "--practices",
+            &practices.to_string(),
+            "-o",
+            dir.path().to_str().unwrap(),
+        ]);
+        assert!(out.status.success(), "{out:?}");
+        let open = |name| std::fs::File::open(dir.path().join(name)).unwrap();
+        let mut ods = nhs_ods::Directory::new();
+        for (kind, file) in [
+            (GpPractice, "epraccur.csv"),
+            (PrimaryCareNetwork, "epcn.csv"),
+            (SubIcbLocation, "eccg.csv"),
+        ] {
+            ods.extend(nhs_ods::read_standard(open(file), kind).unwrap());
+        }
+        for m in nhs_ods::read_network_memberships(open("epcncorepartnerdetails.csv")).unwrap() {
+            assert_eq!(ods.get(&m.practice).unwrap().kind, GpPractice);
+            let network = ods.get(&m.network).unwrap();
+            assert_eq!(
+                ods.get(network.commissioner.as_ref().unwrap())
+                    .unwrap()
+                    .kind,
+                SubIcbLocation
+            );
+        }
+        let release = nhs_dmd::Release::from_dir(dir.path().join("dmd")).unwrap();
+        let index = release.index();
+        let rows: Vec<_> = nhs_epd::Reader::new(open("epd.csv"))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        assert_eq!(rows.len(), count);
+        for row in rows {
+            assert_eq!(
+                ods.get(&row.practice_ods_code().unwrap()).unwrap().name,
+                row.practice_name
+            );
+            assert_eq!(
+                index
+                    .vmp(nhs_dmd::VmpId(row.snomed_code.unwrap()))
+                    .unwrap()
+                    .name,
+                row.bnf_presentation_name
+            );
+        }
+    }
+}
+
+#[test]
+fn ods_reports_an_unusable_directory() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let out = nhs(&["ods", "--dir", file.path().to_str().unwrap(), "ZZ0001"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("epraccur.csv"));
+}
+
+#[test]
+fn a_directory_in_place_of_a_file_stops_the_bundle_before_writing() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("epd.csv")).unwrap();
+    let out = nhs(&["fake", "all", "--force", "-o", dir.path().to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("epd.csv"));
+    assert!(!dir.path().join("epraccur.csv").exists());
+}
+
+#[test]
+fn a_file_in_place_of_the_output_directory_is_preserved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bundle");
+    std::fs::write(&path, "keep me").unwrap();
+    let out = nhs(&["fake", "all", "--force", "-o", path.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("bundle"));
+    assert_eq!(std::fs::read_to_string(path).unwrap(), "keep me");
+}
+
+#[cfg(unix)]
+#[test]
+fn force_leaves_a_symlink_and_its_target_untouched() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("epd.csv");
+    let target = dir.path().join("original");
+    std::fs::write(&target, "keep me").unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    let out = nhs(&["fake", "epd", "--force", "-o", path.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(std::fs::read_link(path).unwrap(), target);
+    assert_eq!(std::fs::read_to_string(target).unwrap(), "keep me");
+}

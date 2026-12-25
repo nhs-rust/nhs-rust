@@ -63,15 +63,17 @@ fn extraction_stops_at_the_limit() {
     for limit in [0, 999, total - 1] {
         let out = dir.path().join(limit.to_string());
         let result = unzip_with_limit(&archive, &out, limit);
+        let written: u64 = ["a.xml", "b.zip", "b/c.xml"]
+            .iter()
+            .filter_map(|name| std::fs::metadata(out.join(name)).ok())
+            .map(|meta| meta.len())
+            .sum();
+        assert_eq!(written, limit);
         assert!(
             matches!(&result, Err(Error::TooLarge { file, limit: l }) if file == "a.zip" && *l == limit),
             "{limit}: {result:?}"
         );
     }
-    let written = std::fs::metadata(dir.path().join("999/a.xml"))
-        .unwrap()
-        .len();
-    assert_eq!(written, 1000, "at most one byte over");
 }
 
 #[test]

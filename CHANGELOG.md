@@ -4,11 +4,33 @@ What changed for people who use the crates or the `nhs` command. Each crate has 
 
 From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
 
-## Unreleased
+## nhs 0.2.1, nhs-core 0.1.1, nhs-ods 0.2.1, nhs-dmd 0.3.1, nhs-epd 0.1.1, nhs-trud 0.3.1, nhs-fake 0.2.1 and nhs-cli 0.2.1 (2026-12-25)
 
 ### All crates
 
 - The minimum supported Rust version is now 1.99, which is two versions before the current one.
+
+### nhs-cli and nhs-fake
+
+- `nhs fake epd` and `nhs fake all` check the reporting month and practice count before creating files. Library callers can use `Fake::validate_epd` for the same check.
+- `--force` replaces each regular file only after successfully writing and flushing its replacement. It refuses symlinks and other non-regular files.
+- Small `nhs fake all` exports include at least six medicines and enough practices, memberships, networks and Sub-ICB locations to resolve the prescribing rows. `-n` still sets the number of prescribing rows and NHS numbers.
+- ODS exports and prescribing practice pools now reject counts above 99,999,999 so generated codes fit in ten characters.
+
+### nhs-epd and nhs-ods
+
+- CSV validation errors now report the physical start line of the row, including after CRLF endings, blank lines and quoted multiline fields.
+- The EPD reader rejects duplicate recognised columns, including aliases, and underscores in decimal fields.
+- The `nic_by_practice` example rejects files spanning multiple months and quotes CSV fields where needed.
+
+### nhs-dmd
+
+- Both XML readers reject extra records or malformed content after the root element.
+- Building an index for long chains of historic identifiers now takes linear time in either order.
+
+### nhs-trud
+
+- ZIP extraction now stops at the configured byte limit, including for nested archives. Previously it wrote one extra byte on overflow.
 
 ## nhs 0.2.0, nhs-ods 0.2.0, nhs-dmd 0.3.0, nhs-trud 0.3.0, nhs-fake 0.2.0 and nhs-cli 0.2.0 (2026-12-24)
 

@@ -49,7 +49,7 @@ The account's API key, which is in every TRUD URL, and which items were download
 | `aead`, `aes`, `aes-gcm`, `aes-kw`, `blowfish`, `camellia`, `cast5`, `cfb-mode`, `cipher`, `cmac`, `ctr`, `dbl`, `des`, `eax`, `ghash`, `idea`, `ocb3`, `polyval`, `twofish`, `universal-hash`, `block-padding` | Ciphers |
 | `argon2`, `blake2`, `hkdf`, `hmac`, `keccak`, `ripemd`, `sha1-checked`, `sha3`, `shake`, `pkcs8`, `sec1`, `spki`, `crypto-common` | Hashes, key derivation and key formats |
 | `subtle`, `cmov`, `ctutils`, `zeroize`, `zeroize_derive` | Comparing in constant time, and wiping memory |
-| `getrandom`, `rand`, `rand_core`, `rand_xorshift`, `chacha20` | Random numbers, in `pgp` and in tests |
+| `getrandom`, `rand`, `rand_core`, `rand_xorshift`, `chacha20` | Random numbers in `pgp`, CLI temporary file names and tests |
 
 ## How the connections were measured
 

@@ -49,6 +49,8 @@ let client = Client::new("key").with_limits(limits);
 
 ## Unzipping
 
+From version 0.3.1, extraction writes at most `Limits::max_extracted_bytes` bytes in total, including the contents of nested ZIP files.
+
 With the default `unzip` Cargo feature enabled, `download_and_unzip` (and `nhs_trud::unzip(archive, dir)`) extracts the archive and any top-level nested `.zip` sub-archives (such as dm+d's GTIN zip), rejecting path traversal entries and symlinks. Disable default features (`default-features = false`) if you only want to download and verify archives without `zip`.
 
 ## Example
@@ -91,7 +93,7 @@ The API key is part of every TRUD URL, including each release's download URLs. T
 Enable the optional `pgp` Cargo feature to check an archive with TRUD's detached PGP signature, using pure-Rust OpenPGP (`pgp`). TRUD signs a checksum file, not the archive, so there are two steps: verify the signature on the checksum file, then compare the archive with that file. `verify_archive_signature_with_key` does both:
 
 ```toml
-nhs-trud = { version = "0.3.0", features = ["pgp"] }
+nhs-trud = { version = "0.3.1", features = ["pgp"] }
 ```
 
 ```rust,no_run

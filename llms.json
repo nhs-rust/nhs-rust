@@ -97,6 +97,7 @@
       "entry_points": [
         "Fake::new",
         "Fake::write_ods",
+        "Fake::validate_epd",
         "Fake::write_epd",
         "Fake::write_dmd",
         "Fake::write_trud_releases",

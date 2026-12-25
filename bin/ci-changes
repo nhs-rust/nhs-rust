@@ -205,9 +205,10 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-trud` is depended on by `nhs`.
+        # `nhs-fake` tests its releases with the TRUD client.
         nhs-trud/*)
             rust=true
+            pkg_nhs_fake=true
             pkg_nhs_trud=true
             pkg_nhs=true
             ;;

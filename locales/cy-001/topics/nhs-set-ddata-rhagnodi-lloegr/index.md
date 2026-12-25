@@ -38,6 +38,8 @@ for row in Reader::from_path("epd_snomed_202609.csv")? {
 cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.csv > nic.csv
 ```
 
+O fersiwn 0.1.1 ymlaen, mae’r darllenydd yn gwrthod colofnau cydnabyddedig sy’n ymddangos fwy nag unwaith a thanlinellau mewn rhifau degol. Dim ond un mis fesul ffeil y mae `nic_by_practice` yn ei dderbyn.
+
 Mae'r cof yn tyfu gyda nifer y practisau, nid nifer y rhesi. Ar 100 MB cyntaf ffeil Medi 2026 (253,005 o resi), roedd y cyfansymiau'n cyfateb yn union i gyfrifiad annibynnol.
 
 ## Costau yn ôl statws y practis a’r cynnyrch

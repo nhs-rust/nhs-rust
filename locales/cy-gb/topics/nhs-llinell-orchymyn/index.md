@@ -45,6 +45,8 @@ nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
 
+O fersiwn 0.2.1 ymlaen, mae `nhs fake all` yn cynnwys o leiaf chwe meddyginiaeth a digon o gofnodion ODS ar gyfer `--practices`. Mae’r gorchymyn yn gwirio’r mis rhagnodi cyn ysgrifennu. Gyda `--force`, dim ond ar ôl ysgrifennu’r ffeil newydd yn llwyddiannus y bydd yn disodli pob ffeil reolaidd.
+
 Mae pob rhediad yn rhoi data gwahanol. Mae'r gorchymyn yn argraffu'r hedyn a ddewisodd i'r gwall safonol (stderr); i ailadrodd y rhediad hwnnw'n union, defnyddiwch yr un opsiynau ac ychwanegwch `--seed` gyda'r rhif hwnnw. Mae `dmd` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
 
 Mae angen fersiwn 0.1.1 neu ddiweddarach ar `nhs ods` ac `nhs fake dmd`. Mae angen fersiwn 0.2.0 neu ddiweddarach ar `epcn` ac `epcncorepartnerdetails`. Cyn 0.2.0, roedd rhediad heb `--seed` bob amser yn defnyddio hedyn 1.

@@ -91,9 +91,9 @@ assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-
 eval_changes "nhs-epd/src/row.rs"
 assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-epd" "nhs-epd fans out to nhs-fake and nhs-cli"
 
-# nhs-trud -> nhs-trud + nhs
+# nhs-trud -> nhs-trud + nhs + nhs-fake
 eval_changes "nhs-trud/src/client.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-trud" "nhs-trud fans out to nhs"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-fake -p nhs-trud" "nhs-trud includes fake release tests"
 
 # Combining nhs-core + nhs-dmd covers every crate -> collapses to all
 eval_changes "nhs-core/src/lib.rs
@@ -128,6 +128,32 @@ assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "true:all:true:true:true:true
 human_out="$(printf 'nhs-ods/src/lib.rs\n' | sh "$root/bin/ci-changes" --stdin --format=human)"
 assert_contains "$human_out" "rust: true" "human format rust"
 assert_contains "$human_out" "crates: -p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "human format crates"
+
+# Exercise the actual workflow shell blocks with a published release and no network.
+# Only expose the fake gh. Any attempt to write, or to skip the check, fails.
+mkdir "$tmp/release"
+cat > "$tmp/release/gh" <<'EOF'
+#!/bin/sh
+echo "$*" >> calls
+[ "$1 $2" = "release view" ] || exit 2
+echo false
+EOF
+chmod +x "$tmp/release/gh"
+for job in draft build publish; do
+    awk -v job="$job" '
+        /^  [a-z]+:$/ { selected = ($1 == job ":") }
+        /^        run: \|$/ { body = ""; reading = selected; next }
+        reading && /^          / { body = body substr($0, 11) "\n"; next }
+        reading { if (body ~ /gh release/) print body; reading = 0 }
+        END { if (reading && body ~ /gh release/) print body }
+    ' "$root/.github/workflows/release.yml" > "$tmp/release/step"
+    : > "$tmp/release/calls"
+    result=0
+    (cd "$tmp/release" && PATH="$tmp/release" TAG=nhs-cli-v0.0.0 ARCHIVE=test.zip /bin/sh -eu step) > "$tmp/release/output" 2>&1 || result=$?
+    assert_eq "$result" 1 "$job refuses a published release"
+    assert_contains "$(cat "$tmp/release/output")" "already published" "$job explains refusal"
+    assert_eq "$(cat "$tmp/release/calls")" "release view nhs-cli-v0.0.0 --json isDraft --jq .isDraft" "$job only checks release state"
+done
 
 echo "2. Testing bin/ci-local --list..."
 

@@ -29,6 +29,7 @@ To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `w
 
 ## Things to know
 
+- With nhs-cli 0.2.1 or later, `nhs fake all -n 1 --seed 1 -o sample` creates a prescribing row with matching practice and medicine records. In nhs-fake 0.2.1 or later, call `Fake::validate_epd` before opening output files.
 - Dates are `jiff::civil::Date`; TRUD timestamps are `jiff::Timestamp`.
 - EPD costs and quantities are `rust_decimal::Decimal`; sum them, never convert to `f64` first.
 - An EPD month is about 7 GB; the reader streams, so memory stays flat. Do not collect a whole month into a `Vec`.
