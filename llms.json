@@ -130,6 +130,11 @@
           "method": "Cargo",
           "platforms": ["macOS", "Linux", "Windows"],
           "command": "cargo install nhs-cli"
+        },
+        {
+          "method": "Podman",
+          "platforms": ["Linux", "macOS", "Windows"],
+          "command": "podman run --rm ghcr.io/nhs-rust/nhs"
         }
       ],
       "releases": "https://github.com/nhs-rust/nhs-rust/releases",
@@ -141,6 +146,7 @@
     "agents": "AGENTS.md",
     "specs": "spec/index.md",
     "test_optimizations": "spec/tests/optimizations/index.md",
+    "containerization": "spec/containerization-with-podman/index.md",
     "changelog": "CHANGELOG.md",
     "tasks": "tasks.md",
     "llms_txt": "llms.txt",

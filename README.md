@@ -96,6 +96,7 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
 winget install nhs              # winget, on Windows
 cargo install nhs-cli           # or with Cargo
+podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # or with Podman/Docker
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
 

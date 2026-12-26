@@ -1,0 +1,27 @@
+# Keep the container build context limited to the Rust workspace sources and license/READMEs.
+/.claude/
+/.config/
+/.containerignore
+/.git/
+/.githooks/
+/.github/
+/bin/
+/Containerfile
+/docs/
+/downloads/
+/locales/
+/nhs-rust.github.io/
+/rust-toolchain.toml
+/skills/
+/spec/
+/target/
+/AGENTS.md
+/CHANGELOG.md
+/CLAUDE.md
+/CODE_OF_CONDUCT.md
+/CONTRIBUTING.md
+/llms.json
+/llms.txt
+/Makefile
+/plan.md
+/tasks.md

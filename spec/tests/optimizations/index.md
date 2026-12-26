@@ -58,7 +58,7 @@ Some crates have only integration tests and doctests. `bin/ci-local --smoke` pas
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.config/*` | `true` | `all` | — | Workspace-wide build/test configuration |
 | `locales/*` | `false` | — | `docs=true`, `site=true` | Translated markdown checked by docs and rendered into site |
 | `nhs-rust.github.io/*` | `false` | — | `site=true` | Static SvelteKit site subtree |
-| `bin/*`, `.githooks/*`, `Makefile` | `false` | — | `scripts=true` | Local CI scripts, hooks, and Make targets |
+| `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore` | `false` | — | `scripts=true` | Local CI/container scripts, hooks, and Make targets |
 | `.github/*` | `true` | `all` | `ci=true`, `scripts=true` | CI workflow changes require full verification |
 | `README.md`, `AGENTS.md`, `tasks.md`, `llms.txt`, `llms.json`, `spec/*`, `skills/*`, `nhs-*/README.md`, `*.md` | `false` | — | `docs=true` | Documentation-only changes skip Cargo completely |
 | `src/*`, `tests/*` (`nhs`) | `true` | `-p nhs` | — | `nhs` has no workspace dependents |

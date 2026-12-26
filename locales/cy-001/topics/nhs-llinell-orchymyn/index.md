@@ -12,6 +12,7 @@ Ar gael hefyd fel `nhs::cli`, gyda nodwedd `cli` y crate `nhs`.
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 cargo install nhs-cli           # Cargo
+podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
 Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diweddaraf](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` i'r rhan fwyaf, `aarch64` ar gyfer Arm), a rhedwch y ffeil `nhs.exe` sydd ynddi. Mae'r pecyn winget yn aros am gymeradwyaeth Microsoft. Ar ôl hynny, bydd `winget install nhs` yn ei osod.

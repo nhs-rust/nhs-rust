@@ -12,6 +12,7 @@ Also available as `nhs::cli`, with the `cli` feature of the `nhs` crate.
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 cargo install nhs-cli           # Cargo
+podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
 On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval. After that, `winget install nhs` will install it.

@@ -1,0 +1,89 @@
+# Containerization with Podman
+
+This specification defines the OCI container image for the `nhs` command (`nhs-cli`), Podman-first container tooling with Docker fallback, local build and smoke-test helpers, and multi-architecture publishing to GitHub Container Registry (GHCR).
+
+Related documents: [Specification index](../index.md), [Security](../security/index.md), [AGENTS.md](../../AGENTS.md), [nhs-cli README](../../nhs-cli/README.md), and [CI optimizations](../tests/optimizations/index.md).
+
+---
+
+## 1. Purpose and Scope
+
+- Ship a minimal, non-root, statically linked OCI image for the `nhs` command (`nhs fake`, `nhs ods`) supporting `linux/amd64` and `linux/arm64`.
+- Standardise repository container scripts (`bin/build-deb`, `bin/apt-repo`, and `bin/container`) on Podman first, falling back to Docker when Podman is unavailable.
+- Provide reproducible local build and smoke-test commands (`bin/container`, `make container-build`, `make container-test`).
+- Publish signed-provenance multi-architecture images to `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` releases via GitHub Actions using only GitHub's own commit-pinned actions.
+
+---
+
+## 2. Engine Resolution
+
+[`bin/container-engine`](../../bin/container-engine) selects the container CLI used by all repository scripts:
+
+1. If `CONTAINER_ENGINE` is set and non-empty, verify that executable exists on `PATH` (otherwise print an error to `stderr` and exit `1`) and print it.
+2. Otherwise prefer `podman`, then fall back to `docker`.
+3. If neither is found on `PATH`, print `container-engine: neither podman nor docker found on PATH` to `stderr` and exit `1`.
+
+Conventions for container invocations:
+
+- Always use fully qualified registry image names (for example `docker.io/library/rust:slim-bookworm` and `docker.io/library/debian:stable-slim`) so Podman succeeds even when `unqualified-search-registries` is empty.
+- Mount source checkouts read-only (`:ro`). Never pass SELinux relabelling suffixes (`:z` or `:Z`) on repository checkouts.
+- When running rootless Podman against a writable host bind mount in `bin/container test`, pass `--userns=keep-id --user "$(id -u):$(id -g)"` so files written to `/data` are owned by the host user.
+
+---
+
+## 3. Image Architecture
+
+The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.containerignore) define the image:
+
+- **Build context (`.containerignore`)**: anchored top-level exclusions keep the context under 1 MB (workspace manifests, `LICENSE.md`, and Rust crate sources/READMEs only) and exclude `/downloads/` and `/target/` so real NHS data or local build outputs never enter the image.
+- **No `# syntax=` directive**: omitted so Podman/Buildah parses `Containerfile` natively and Docker BuildKit does not fetch an external frontend image.
+- **Builder stage**:
+  - Base image: `docker.io/library/rust:slim-bookworm` (configurable via `ARG RUST_BASE_IMAGE`) with `ARG RUST_TOOLCHAIN=1.101.0`, kept in sync with `rust-toolchain.toml` (enforced by `bin/test-ci-local`). The build arg is named `RUST_TOOLCHAIN` rather than `RUST_VERSION` because `docker.io/library/rust` defines `ENV RUST_VERSION`, which shadows an `ARG` of the same name.
+  - Sets `ENV RUSTUP_TOOLCHAIN=${RUST_TOOLCHAIN}`, runs `rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --no-self-update --target "$triple"`, and asserts `rustc --version` matches `"rustc $RUST_TOOLCHAIN "` in a cached layer before `COPY . .` so builds match `rust-toolchain.toml` even when official Docker Hub `rust` tags lag behind a new Rust release, without downloading `clippy`, `llvm-tools`, or `rustfmt`.
+  - Runs `cargo build --locked --release --package nhs-cli --target "$triple"`, preserving `[profile.release] overflow-checks = true` from the workspace `Cargo.toml`.
+  - Strips the binary, verifies `"$bin" --version`, and stages `/rootfs`.
+- **Runtime stage (`FROM scratch`)**:
+  - Contains no shell, package manager, or OS libraries.
+  - `/usr/local/bin/nhs` (static musl binary, mode `0755`).
+  - `/usr/share/doc/nhs/LICENSE.md` and `/usr/share/doc/nhs/README.md` (mode `0644`).
+  - `/etc/passwd` and `/etc/group` defining `nonroot` (`65532:65532`).
+  - `/data` (`1777`, owned by `65532:65532`, `WORKDIR /data`, `ENV HOME=/data`).
+  - `/tmp` (`1777`, `ENV TMPDIR=/tmp`).
+  - `ENV PATH=/usr/local/bin`, `USER 65532:65532`, `ENTRYPOINT ["/usr/local/bin/nhs"]`.
+  - Standard OCI annotations (`org.opencontainers.image.title`, `description`, `url`, `source`, `documentation`, `licenses`, `version`, and `revision`).
+- **Crate packaging**: root `Cargo.toml` lists both `.containerignore` and `Containerfile` in `exclude` so they are omitted from `crates.io` tarballs.
+
+---
+
+## 4. Local Commands
+
+| Command | Action |
+|---|---|
+| `bin/container build [IMAGE]` / `make container-build` | Build `Containerfile` with `RUST_TOOLCHAIN`, `VERSION`, and `REVISION` build args; tags `IMAGE` when given, otherwise `nhs:<version>` and `nhs:latest`. Respects `CONTAINER_ENGINE` and optional `CONTAINER_PLATFORM`. |
+| `bin/container test [IMAGE]` / `make container-test` | Run five smoke checks against `IMAGE` (default `nhs:<version>`): read-only `--version`, read-only no-arg help, deterministic `fake nhs-number --seed 7`, non-root write inside `/data`, and bind-mounted `fake all` + read-only `ods` lookup round-trip. |
+| `bin/build-deb [ARCH...]` | Build static `.deb` packages using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/rust:slim-bookworm`, installing `$RUSTUP_TOOLCHAIN` with `--profile minimal`. |
+| `bin/apt-repo KEY_ID [OUTPUT_DIR]` | Build a signed apt repository using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/debian:stable-slim`. |
+
+---
+
+## 5. Multi-Architecture GHCR Publishing
+
+[`.github/workflows/container.yml`](../../.github/workflows/container.yml) publishes `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` tags and manual `workflow_dispatch`:
+
+- Uses only GitHub's own actions (`actions/checkout` and `actions/attest-build-provenance`), each pinned to a full commit SHA with its version in a comment per [spec/security/index.md](../security/index.md).
+- Runs `podman` directly on native `ubuntu-latest` (`amd64`) and `ubuntu-24.04-arm` (`arm64`) runners — no emulation and no third-party container actions.
+- Verifies `$TAG` matches `nhs-cli-v<version>` from `nhs-cli/Cargo.toml`.
+- Refuses to overwrite an already-published `ghcr.io/nhs-rust/nhs:<version>` tag: both the `build` and `manifest` jobs check `podman manifest inspect "$image:$version"` and exit `1` if the tag exists (verified offline in `bin/test-ci-local`).
+- Builds and smoke-tests each architecture image with `CONTAINER_ENGINE=podman bin/container build` and `CONTAINER_ENGINE=podman bin/container test`, pushes `$image:<version>-<arch>`, and attests build provenance with `actions/attest-build-provenance`.
+- In the `manifest` job, assembles a multi-architecture manifest list from `amd64` and `arm64`, pushes it to `:$version`, and also updates `:latest` only when `$version` is the highest `nhs-cli-v*` git tag.
+
+---
+
+## 6. Verification
+
+- `bin/ci-changes` classifies `Containerfile` and `.containerignore` under `scripts=true, rust=false`, and `.github/workflows/container.yml` under `ci=true, rust=true, crates=all, scripts=true`.
+- `bin/test-ci-local` verifies:
+  - `Containerfile` `ARG RUST_TOOLCHAIN` matches `rust-toolchain.toml`, and `Cargo.toml` excludes `Containerfile` and `.containerignore`.
+  - `bin/container-engine` precedence (`CONTAINER_ENGINE`, then `podman`, then `docker`, else exit `1`).
+  - `bin/container build` and `bin/build-deb amd64` invocations against a fake `podman` shim.
+  - Both `build` and `manifest` jobs in `.github/workflows/container.yml` refuse an already-published version tag without building or pushing.

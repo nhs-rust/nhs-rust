@@ -12,6 +12,7 @@
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 cargo install nhs-cli           # Cargo
+podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
 在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，批准后即可用 `winget install nhs` 安装。

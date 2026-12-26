@@ -15,13 +15,13 @@ rust-version = "1.99"
 
 [package]
 name = "nhs"
-version = "0.2.2"
+version = "0.2.3"
 description = "NHS data in Rust: one crate that includes the nhs-rust crates through feature flags."
 keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"
 documentation = "https://docs.rs/nhs"
-exclude = [".github/", ".githooks/", ".config/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "plan.md", "docs/", "rust-toolchain.toml"]
+exclude = [".github/", ".githooks/", ".config/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "plan.md", "docs/", "rust-toolchain.toml", ".containerignore", "Containerfile"]
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -45,13 +45,13 @@ cli = ["dep:nhs-cli"]
 full = ["ods", "dmd", "epd", "trud", "pgp", "fake", "cli"]
 
 [dependencies]
-nhs-core = { path = "nhs-core", version = "0.1.1" }
-nhs-cli = { path = "nhs-cli", version = "0.2.2", optional = true }
-nhs-dmd = { path = "nhs-dmd", version = "0.3.1", optional = true }
-nhs-epd = { path = "nhs-epd", version = "0.1.1", optional = true }
-nhs-fake = { path = "nhs-fake", version = "0.2.1", optional = true }
-nhs-ods = { path = "nhs-ods", version = "0.2.1", optional = true }
-nhs-trud = { path = "nhs-trud", version = "0.3.1", optional = true, default-features = false }
+nhs-core = { path = "nhs-core", version = "0.1.2" }
+nhs-cli = { path = "nhs-cli", version = "0.2.3", optional = true }
+nhs-dmd = { path = "nhs-dmd", version = "0.3.2", optional = true }
+nhs-epd = { path = "nhs-epd", version = "0.1.2", optional = true }
+nhs-fake = { path = "nhs-fake", version = "0.2.2", optional = true }
+nhs-ods = { path = "nhs-ods", version = "0.2.2", optional = true }
+nhs-trud = { path = "nhs-trud", version = "0.3.2", optional = true, default-features = false }
 
 [[example]]
 name = "fake_prescribing"

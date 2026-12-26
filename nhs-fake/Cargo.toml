@@ -1,6 +1,6 @@
 [package]
 name = "nhs-fake"
-version = "0.2.1"
+version = "0.2.2"
 description = "Deterministic fake NHS data for tests and demos: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-fake"
@@ -16,13 +16,13 @@ rust-version.workspace = true
 autotests = false
 
 [dependencies]
-nhs-core = { version = "0.1.1", path = "../nhs-core" }
-nhs-ods = { version = "0.2.1", path = "../nhs-ods" }
+nhs-core = { version = "0.1.2", path = "../nhs-core" }
+nhs-ods = { version = "0.2.2", path = "../nhs-ods" }
 
 [dev-dependencies]
-nhs-dmd = { version = "0.3.1", path = "../nhs-dmd" }
-nhs-epd = { version = "0.1.1", path = "../nhs-epd" }
-nhs-trud = { version = "0.3.1", path = "../nhs-trud" }
+nhs-dmd = { version = "0.3.2", path = "../nhs-dmd" }
+nhs-epd = { version = "0.1.2", path = "../nhs-epd" }
+nhs-trud = { version = "0.3.2", path = "../nhs-trud" }
 tempfile = "3"
 
 [[test]]

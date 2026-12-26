@@ -118,8 +118,8 @@ classify_path() {
             site=true
             ;;
 
-        # Local CI/build scripts, git hooks, and Makefile.
-        bin/*|.githooks/*|Makefile)
+        # Local CI/build scripts, container config, git hooks, and Makefile.
+        bin/*|.githooks/*|Makefile|Containerfile|.containerignore)
             scripts=true
             ;;
 

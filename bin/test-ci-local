@@ -394,4 +394,92 @@ if [ -f "$work/.git/ci-local-pre-push.stamp" ]; then
 fi
 pass_count=$((pass_count + 1))
 
+echo "5. Testing Podman containerization config, engine selection, and workflow guards..."
+
+# Classification of container files and workflow
+eval_changes "Containerfile
+.containerignore"
+assert_eq "$rust:$scripts:$ci" "false:true:false" "Containerfile and .containerignore are scripts-only"
+
+eval_changes ".github/workflows/container.yml"
+assert_eq "$rust:$crates:$scripts:$ci" "true:all:true:true" "container workflow selects all"
+
+# Containerfile ARG RUST_TOOLCHAIN matches rust-toolchain.toml
+toolchain_ver="$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/rust-toolchain.toml" | head -n 1)"
+container_rust_ver="$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)$/\1/p' "$root/Containerfile" | head -n 1)"
+assert_eq "$container_rust_ver" "$toolchain_ver" "Containerfile RUST_TOOLCHAIN matches rust-toolchain.toml"
+
+# Root Cargo.toml excludes Containerfile and .containerignore
+cargo_exclude="$(sed -n '/^exclude = \[/p' "$root/Cargo.toml")"
+assert_contains "$cargo_exclude" '"Containerfile"' "Cargo.toml excludes Containerfile"
+assert_contains "$cargo_exclude" '".containerignore"' "Cargo.toml excludes .containerignore"
+
+# bin/container-engine precedence: CONTAINER_ENGINE -> podman -> docker -> fail
+eng_podman="$tmp/eng-podman"
+eng_docker="$tmp/eng-docker"
+eng_empty="$tmp/eng-empty"
+mkdir -p "$eng_podman" "$eng_docker" "$eng_empty"
+printf '#!/bin/sh\necho "$*" >> "%s/podman.calls"\n' "$tmp" >"$eng_podman/podman"
+printf '#!/bin/sh\necho "$*" >> "%s/docker.calls"\n' "$tmp" >"$eng_docker/docker"
+chmod +x "$eng_podman/podman" "$eng_docker/docker"
+
+assert_eq "$(PATH="$eng_podman:$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "podman" "container-engine prefers podman"
+assert_eq "$(PATH="$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "docker" "container-engine falls back to docker"
+assert_eq "$(CONTAINER_ENGINE=docker PATH="$eng_podman:$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "docker" "CONTAINER_ENGINE overrides default"
+set +e
+PATH="$eng_empty" /bin/sh "$root/bin/container-engine" >/dev/null 2>&1
+missing_eng_rc=$?
+set -e
+assert_eq "$missing_eng_rc" "1" "container-engine exits 1 when no engine found"
+
+# bin/container build and bin/build-deb amd64 invocations with fake podman
+cli_ver="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/nhs-cli/Cargo.toml" | head -n 1)"
+: >"$tmp/podman.calls"
+PATH="$eng_podman:$PATH" sh "$root/bin/container" build >/dev/null
+build_call="$(cat "$tmp/podman.calls")"
+assert_contains "$build_call" "--file $root/Containerfile" "container build passes Containerfile"
+assert_contains "$build_call" "--build-arg RUST_TOOLCHAIN=$toolchain_ver" "container build passes RUST_TOOLCHAIN"
+assert_contains "$build_call" "--build-arg VERSION=$cli_ver" "container build passes VERSION"
+assert_contains "$build_call" "-t nhs:$cli_ver" "container build tags version"
+assert_contains "$build_call" "-t nhs:latest" "container build tags latest"
+
+: >"$tmp/podman.calls"
+CONTAINER_PLATFORM=linux/arm64 PATH="$eng_podman:$PATH" sh "$root/bin/container" build >/dev/null
+build_plat_call="$(cat "$tmp/podman.calls")"
+assert_contains "$build_plat_call" "--platform linux/arm64" "container build passes CONTAINER_PLATFORM"
+
+: >"$tmp/podman.calls"
+PATH="$eng_podman:$PATH" sh "$root/bin/build-deb" amd64 >/dev/null
+deb_call="$(cat "$tmp/podman.calls")"
+assert_contains "$deb_call" "docker.io/library/rust:slim-bookworm" "build-deb uses fully qualified Rust image"
+assert_contains "$deb_call" "RUSTUP_TOOLCHAIN=$toolchain_ver" "build-deb pins RUSTUP_TOOLCHAIN"
+
+# Both jobs in .github/workflows/container.yml must refuse an already-published tag
+mkdir -p "$tmp/container-wf"
+cat >"$tmp/container-wf/podman" <<'EOF'
+#!/bin/sh
+echo "$1 $2" >> calls
+case "$1 $2" in
+  "login ghcr.io") cat >/dev/null; exit 0 ;;
+  "manifest inspect") exit 0 ;;
+  *) exit 2 ;;
+esac
+EOF
+chmod +x "$tmp/container-wf/podman"
+for job in build manifest; do
+    awk -v job="$job" '
+        /^  [a-z]+:$/ { selected = ($1 == job ":") }
+        /^        run: \|$/ { body = ""; reading = selected; next }
+        reading && /^          / { body = body substr($0, 11) "\n"; next }
+        reading { if (body ~ /podman manifest inspect/) print body; reading = 0 }
+        END { if (reading && body ~ /podman manifest inspect/) print body }
+    ' "$root/.github/workflows/container.yml" >"$tmp/container-wf/step"
+    : >"$tmp/container-wf/calls"
+    result=0
+    (cd "$tmp/container-wf" && PATH="$tmp/container-wf:/usr/bin:/bin" GHCR_TOKEN=fake GITHUB_ACTOR=tester IMAGE=ghcr.io/nhs-rust/nhs VERSION=0.0.0 /bin/sh -eu step) >"$tmp/container-wf/output" 2>&1 || result=$?
+    assert_eq "$result" 1 "container workflow $job refuses a published tag"
+    assert_contains "$(cat "$tmp/container-wf/output")" "already published" "container workflow $job explains refusal"
+    assert_eq "$(tr '\n' ',' <"$tmp/container-wf/calls")" "login ghcr.io,manifest inspect," "container workflow $job never builds or pushes"
+done
+
 echo "PASS: test-ci-local ($pass_count assertions passed)"

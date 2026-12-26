@@ -1,0 +1,143 @@
+#!/bin/sh
+# Build and smoke-test the OCI container image for the `nhs` command.
+#
+# Usage:
+#   bin/container build [IMAGE]
+#   bin/container test [IMAGE]
+#
+# Environment:
+#   CONTAINER_ENGINE     override engine selection (default: podman, then docker)
+#   CONTAINER_PLATFORM   optional --platform value (for example linux/amd64)
+set -eu
+
+usage() {
+  echo "usage: bin/container <build|test> [IMAGE]" >&2
+  exit 2
+}
+
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+cmd=$1
+image_arg=${2:-}
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/nhs-cli/Cargo.toml" | head -n 1)
+toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/rust-toolchain.toml" | head -n 1)
+revision=$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)
+engine=$("$root/bin/container-engine")
+
+[ -n "$version" ] || { echo "container: no version in nhs-cli/Cargo.toml" >&2; exit 1; }
+[ -n "$toolchain" ] || { echo "container: no channel in rust-toolchain.toml" >&2; exit 1; }
+
+engine_build() {
+  if [ -n "${CONTAINER_PLATFORM:-}" ]; then
+    exec "$engine" build --platform "$CONTAINER_PLATFORM" "$@"
+  else
+    exec "$engine" build "$@"
+  fi
+}
+
+engine_run() {
+  if [ -n "${CONTAINER_PLATFORM:-}" ]; then
+    "$engine" run --platform "$CONTAINER_PLATFORM" "$@"
+  else
+    "$engine" run "$@"
+  fi
+}
+
+case $cmd in
+  build)
+    if [ -n "$image_arg" ]; then
+      set -- -t "$image_arg"
+    else
+      set -- -t "nhs:$version" -t "nhs:latest"
+    fi
+    engine_build \
+      --file "$root/Containerfile" \
+      --build-arg "RUST_TOOLCHAIN=$toolchain" \
+      --build-arg "VERSION=$version" \
+      --build-arg "REVISION=$revision" \
+      "$@" \
+      "$root"
+    ;;
+  test)
+    image=${image_arg:-nhs:$version}
+    engine_name=$(basename "$engine")
+
+    # 1. Locked-down version check.
+    got_version=$(engine_run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges "$image" --version)
+    if [ "$got_version" != "nhs $version" ]; then
+      echo "container test: expected 'nhs $version', got '$got_version'" >&2
+      exit 1
+    fi
+
+    # 2. No-argument help check exits 0.
+    help_out=$(engine_run --rm --read-only --cap-drop=ALL "$image")
+    case "$help_out" in
+      *"Usage: nhs"*) ;;
+      *)
+        echo "container test: no-arg output missing 'Usage: nhs': $help_out" >&2
+        exit 1
+        ;;
+    esac
+
+    # 3. Deterministic NHS number generation.
+    numbers=$(engine_run --rm --read-only --cap-drop=ALL "$image" fake nhs-number -n 3 --seed 7)
+    line_count=$(printf '%s\n' "$numbers" | wc -l | tr -d ' ')
+    if [ "$line_count" -ne 3 ]; then
+      echo "container test: expected 3 NHS numbers, got $line_count" >&2
+      exit 1
+    fi
+    printf '%s\n' "$numbers" | grep -Eqx '[0-9]{10}' || true
+    bad=$(printf '%s\n' "$numbers" | grep -Evx '[0-9]{10}' || true)
+    if [ -n "$bad" ]; then
+      echo "container test: unexpected NHS number output: $bad" >&2
+      exit 1
+    fi
+
+    # 4. Default non-root write inside /data.
+    engine_run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+      "$image" fake epraccur -n 2 --seed 1 -o epraccur.csv >/dev/null
+
+    # 5. Bind-mount round-trip: generate sample data, then look up ZZ0001 read-only.
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/nhs-container-test.XXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    uid=$(id -u)
+    gid=$(id -g)
+    case "$engine_name" in
+      *podman*)
+        engine_run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+          --userns=keep-id --user "$uid:$gid" \
+          --volume "$tmp:/data" \
+          "$image" fake all -n 5 --seed 1 -o /data/sample >/dev/null
+        ;;
+      *)
+        engine_run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+          --user "$uid:$gid" \
+          --volume "$tmp:/data" \
+          "$image" fake all -n 5 --seed 1 -o /data/sample >/dev/null
+        ;;
+    esac
+    for required in "$tmp/sample/epraccur.csv" "$tmp/sample/epd.csv" "$tmp/sample/dmd"; do
+      if [ ! -e "$required" ]; then
+        echo "container test: missing generated path $required" >&2
+        exit 1
+      fi
+    done
+
+    ods_out=$(engine_run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+      --volume "$tmp/sample:/data:ro" \
+      "$image" ods --on 2026-09-01 ZZ0001)
+    case "$ods_out" in
+      "ZZ0001	"*) ;;
+      *)
+        echo "container test: unexpected ods lookup output: $ods_out" >&2
+        exit 1
+        ;;
+    esac
+
+    echo "container test: PASS ($image)"
+    ;;
+  *)
+    usage
+    ;;
+esac

@@ -1,0 +1,131 @@
+# Build and publish the multi-architecture OCI container image for the `nhs`
+# command to GitHub Container Registry (ghcr.io/nhs-rust/nhs) with Podman.
+# Runs when an nhs-cli-v* tag is pushed, or by hand for an existing tag:
+#
+#   gh workflow run container.yml -f tag=nhs-cli-v0.2.2
+#
+# See spec/containerization-with-podman/index.md.
+name: Container
+
+on:
+  push:
+    tags: ["nhs-cli-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag, such as nhs-cli-v0.2.2"
+        required: true
+
+concurrency:
+  group: container-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check that the tag matches the crate version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' nhs-cli/Cargo.toml | head -n 1)
+          [ "$TAG" = "nhs-cli-v$version" ] || { echo "tag $TAG does not match nhs-cli $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR and refuse published tags
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-nhs-rust}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/$owner/nhs"
+          printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
+            echo "$image:$VERSION is already published; release a new version"
+            exit 1
+          fi
+          echo "IMAGE=$image" >> "${GITHUB_ENV:-/dev/null}"
+
+      - name: Build and test image
+        run: |
+          CONTAINER_ENGINE=podman bin/container build "$IMAGE:$VERSION-$ARCH"
+          CONTAINER_ENGINE=podman bin/container test "$IMAGE:$VERSION-$ARCH"
+
+      - name: Push architecture image
+        run: |
+          podman push --digestfile digest.txt "$IMAGE:$VERSION-$ARCH"
+          echo "DIGEST=$(tr -d '[:space:]' < digest.txt)" >> "$GITHUB_ENV"
+
+      # Check with: gh attestation verify oci://ghcr.io/nhs-rust/nhs:VERSION-ARCH --repo nhs-rust/nhs-rust
+      - name: Attest image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ env.DIGEST }}
+          push-to-registry: true
+
+  manifest:
+    name: Publish manifest
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tag matches the crate version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' nhs-cli/Cargo.toml | head -n 1)
+          [ "$TAG" = "nhs-cli-v$version" ] || { echo "tag $TAG does not match nhs-cli $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR and refuse published tags
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-nhs-rust}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/$owner/nhs"
+          printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
+            echo "$image:$VERSION is already published; release a new version"
+            exit 1
+          fi
+          echo "IMAGE=$image" >> "${GITHUB_ENV:-/dev/null}"
+
+      - name: Create and push multi-architecture manifest
+        run: |
+          list="localhost/nhs-manifest:$VERSION"
+          podman manifest create "$list"
+          podman manifest add "$list" "docker://$IMAGE:$VERSION-amd64"
+          podman manifest add "$list" "docker://$IMAGE:$VERSION-arm64"
+          podman manifest push --all "$list" "docker://$IMAGE:$VERSION"
+          highest=$(git tag --list 'nhs-cli-v*' | sed 's/^nhs-cli-v//' | sort -V | tail -n 1)
+          if [ "$VERSION" = "$highest" ]; then
+            podman manifest push --all "$list" "docker://$IMAGE:latest"
+          fi

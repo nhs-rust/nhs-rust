@@ -1,0 +1,22 @@
+#!/bin/sh
+# Print the container engine to use: CONTAINER_ENGINE, or podman, or docker.
+set -eu
+
+if [ -n "${CONTAINER_ENGINE:-}" ]; then
+  if ! command -v "$CONTAINER_ENGINE" >/dev/null 2>&1; then
+    echo "container-engine: $CONTAINER_ENGINE not found on PATH" >&2
+    exit 1
+  fi
+  printf '%s\n' "$CONTAINER_ENGINE"
+  exit 0
+fi
+
+for candidate in podman docker; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    printf '%s\n' "$candidate"
+    exit 0
+  fi
+done
+
+echo "container-engine: neither podman nor docker found on PATH" >&2
+exit 1

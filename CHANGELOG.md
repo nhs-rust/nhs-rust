@@ -4,6 +4,14 @@ What changed for people who use the crates or the `nhs` command. Each crate has 
 
 From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
 
+## nhs 0.2.3, nhs-core 0.1.2, nhs-ods 0.2.2, nhs-dmd 0.3.2, nhs-epd 0.1.2, nhs-trud 0.3.2, nhs-fake 0.2.2 and nhs-cli 0.2.3 (2026-12-26)
+
+- Added a Podman-first OCI container image (`Containerfile` and `.containerignore`) for the `nhs` command: a static musl binary running as non-root (`65532:65532`) on `scratch`.
+- Added `bin/container-engine` (prefers `podman`, falls back to `docker`, honours `CONTAINER_ENGINE`), `bin/container` (`build` and `test`), and `make container-build` / `make container-test`.
+- Migrated `bin/build-deb` and `bin/apt-repo` to use `bin/container-engine` with fully qualified `docker.io/library/...` base images.
+- Added `.github/workflows/container.yml` to build, smoke-test, attest, and publish multi-architecture images (`linux/amd64`, `linux/arm64`) to `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` releases.
+- Updated `thiserror` to 2.0.24.
+
 ## nhs 0.2.2 and nhs-cli 0.2.2 (2026-12-25)
 
 - `nhs fake all` and `nhs fake dmd` now name the output path if directory creation fails. On Windows a file in place of a directory could produce an error without the path.

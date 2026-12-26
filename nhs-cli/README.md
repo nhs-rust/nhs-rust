@@ -32,9 +32,25 @@ The winget package is [waiting for Microsoft's approval](https://github.com/micr
 cargo install nhs-cli
 ```
 
+### With Podman or Docker
+
+Run the minimal non-root OCI image from GitHub Container Registry without installing Rust:
+
+```sh
+podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10
+podman run --rm --userns=keep-id -v "$PWD:/data" ghcr.io/nhs-rust/nhs ods ZZ0001
+```
+
+Replace `podman` with `docker` (omitting `--userns=keep-id`) if you use Docker. To build and smoke-test the image locally from a checkout:
+
+```sh
+bin/container build            # tags nhs:<version> and nhs:latest
+bin/container test
+```
+
 ### Debian and Ubuntu
 
-There is no public apt repository yet. From a checkout of the repository, with Docker, build the package and install it:
+There is no public apt repository yet. From a checkout of the repository, with Podman or Docker, build the package and install it:
 
 ```sh
 bin/build-deb amd64            # or arm64

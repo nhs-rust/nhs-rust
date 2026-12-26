@@ -1,6 +1,6 @@
 [package]
 name = "nhs-dmd"
-version = "0.3.1"
+version = "0.3.2"
 description = "Rust types and parsers for the NHS Dictionary of Medicines and Devices (dm+d) weekly XML release files."
 readme = "README.md"
 keywords = ["nhs", "dmd", "medicines", "snomed", "healthcare"]
@@ -20,7 +20,7 @@ jiff = { version = "1.1.1", default-features = false, features = ["serde", "std"
 quick-xml = { version = "0.43.0", features = ["serialize"] }
 rust_decimal = { version = "1.43.0", features = ["serde-str"] }
 serde = { version = "1.0.230", features = ["derive"] }
-thiserror = "2.0.21"
+thiserror = "2.0.24"
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false }

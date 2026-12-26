@@ -18,7 +18,7 @@ Pick the crate by the question:
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
 | I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
 
-To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `winget install nhs` (Windows, once the package is approved), or `cargo install nhs-cli`.
+To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or run it in a container with `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`).
 
 ## Typical pipeline
 

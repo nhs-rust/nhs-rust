@@ -61,6 +61,7 @@
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
+podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```

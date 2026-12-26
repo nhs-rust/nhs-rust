@@ -2,6 +2,7 @@
 
 Specs are the single source of truth for decisions that cut across crates, docs, and the website.
 
+- [containerization-with-podman](containerization-with-podman/index.md): OCI container image for the `nhs` command (`Containerfile`), Podman-first engine selection (`bin/container-engine`), local build and smoke-test helpers (`bin/container`), and multi-architecture GHCR publishing.
 - [data-readers](data-readers/index.md): how the ODS, EPD and dm+d readers treat damaged rows, empty fields, and open or closed organisations.
 - [locale](locale/index.md): status of the 11 translated locales, their topic slugs, and peer ids.
 - [locales-for-global-sharing-with-svelte](locales-for-global-sharing-with-svelte/index.md): how locale content is laid out and rendered, and the full list of 46 candidate languages (`locales.tsv`).

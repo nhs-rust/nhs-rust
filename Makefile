@@ -15,7 +15,7 @@
 PAGES_REMOTE := pages
 PAGES_PREFIX := nhs-rust.github.io
 
-.PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage smoke test-changed ci-fast test-ci-local install-hooks
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage smoke test-changed ci-fast test-ci-local install-hooks container-build container-test
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -64,3 +64,11 @@ test-ci-local:
 # Install versioned git hooks from .githooks/.
 install-hooks:
 	bin/install-hooks
+
+# Build the OCI container image for the nhs command (Podman first, Docker fallback).
+container-build:
+	bin/container build
+
+# Build and smoke-test the OCI container image for the nhs command.
+container-test: container-build
+	bin/container test
