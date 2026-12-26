@@ -17,7 +17,7 @@
 		"gen:content": "node scripts/gen-content.js"
 	},
 	"devDependencies": {
-		"@lilydesignsystem/svelte-headless": "^0.23.0",
+		"@lilydesignsystem/svelte-headless": "^0.24.0",
 		"@lilydesignsystem/svelte-picker-bar": "^0.13.0",
 		"@lilydesignsystem/svelte-share-picker": "^0.4.0",
 		"@sveltejs/adapter-static": "^4.0.2",
@@ -28,7 +28,7 @@
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.2",
 		"typescript": "^7.1.2",
-		"vite": "^8.4.5"
+		"vite": "^8.4.6"
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
