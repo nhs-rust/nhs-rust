@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo install --locked cargo-llvm-cov@0.9.2
+      - run: cargo install --locked cargo-llvm-cov@0.9.4
       # The target is in spec/tests/coverage/index.md.
       - run: bin/test-coverage
         env:
@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo install --locked cargo-audit@0.22.2
+      - run: cargo install --locked cargo-audit@0.23.0
       # Nothing is ignored. See spec/security/index.md before adding .cargo/audit.toml.
       - run: cargo audit
 
