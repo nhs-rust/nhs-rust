@@ -423,9 +423,9 @@ printf '#!/bin/sh\necho "$*" >> "%s/podman.calls"\n' "$tmp" >"$eng_podman/podman
 printf '#!/bin/sh\necho "$*" >> "%s/docker.calls"\n' "$tmp" >"$eng_docker/docker"
 chmod +x "$eng_podman/podman" "$eng_docker/docker"
 
-assert_eq "$(PATH="$eng_podman:$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "podman" "container-engine prefers podman"
-assert_eq "$(PATH="$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "docker" "container-engine falls back to docker"
-assert_eq "$(CONTAINER_ENGINE=docker PATH="$eng_podman:$eng_docker:/usr/bin:/bin" sh "$root/bin/container-engine")" "docker" "CONTAINER_ENGINE overrides default"
+assert_eq "$(PATH="$eng_podman:$eng_docker" /bin/sh "$root/bin/container-engine")" "podman" "container-engine prefers podman"
+assert_eq "$(PATH="$eng_docker" /bin/sh "$root/bin/container-engine")" "docker" "container-engine falls back to docker"
+assert_eq "$(CONTAINER_ENGINE=docker PATH="$eng_podman:$eng_docker" /bin/sh "$root/bin/container-engine")" "docker" "CONTAINER_ENGINE overrides default"
 set +e
 PATH="$eng_empty" /bin/sh "$root/bin/container-engine" >/dev/null 2>&1
 missing_eng_rc=$?
