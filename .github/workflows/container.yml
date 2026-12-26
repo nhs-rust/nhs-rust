@@ -60,6 +60,11 @@ jobs:
         run: |
           owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-nhs-rust}" | tr '[:upper:]' '[:lower:]')
           image="ghcr.io/$owner/nhs"
+          if [ -n "${GITHUB_ACTIONS:-}" ]; then
+            mkdir -p "$HOME/.docker"
+            export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
+            echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE" >> "${GITHUB_ENV:-/dev/null}"
+          fi
           printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
             echo "$image:$VERSION is already published; release a new version"
@@ -85,6 +90,10 @@ jobs:
           subject-digest: ${{ env.DIGEST }}
           push-to-registry: true
 
+      - name: Remove registry credentials
+        if: always()
+        run: rm -f "$HOME/.docker/config.json"
+
   manifest:
     name: Publish manifest
     needs: build
@@ -92,6 +101,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,6 +122,11 @@ jobs:
         run: |
           owner=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:-nhs-rust}" | tr '[:upper:]' '[:lower:]')
           image="ghcr.io/$owner/nhs"
+          if [ -n "${GITHUB_ACTIONS:-}" ]; then
+            mkdir -p "$HOME/.docker"
+            export REGISTRY_AUTH_FILE="$HOME/.docker/config.json"
+            echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE" >> "${GITHUB_ENV:-/dev/null}"
+          fi
           printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
             echo "$image:$VERSION is already published; release a new version"
@@ -124,8 +140,20 @@ jobs:
           podman manifest create "$list"
           podman manifest add "$list" "docker://$IMAGE:$VERSION-amd64"
           podman manifest add "$list" "docker://$IMAGE:$VERSION-arm64"
-          podman manifest push --all "$list" "docker://$IMAGE:$VERSION"
+          podman manifest push --all --digestfile digest.txt "$list" "docker://$IMAGE:$VERSION"
+          echo "DIGEST=$(tr -d '[:space:]' < digest.txt)" >> "$GITHUB_ENV"
           highest=$(git tag --list 'nhs-cli-v*' | sed 's/^nhs-cli-v//' | sort -V | tail -n 1)
           if [ "$VERSION" = "$highest" ]; then
             podman manifest push --all "$list" "docker://$IMAGE:latest"
           fi
+
+      - name: Attest manifest provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ env.DIGEST }}
+          push-to-registry: true
+
+      - name: Remove registry credentials
+        if: always()
+        run: rm -f "$HOME/.docker/config.json"
