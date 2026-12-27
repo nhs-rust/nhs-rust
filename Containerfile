@@ -37,6 +37,7 @@ RUN set -eu; \
     install -m 0755 "$bin" /rootfs/usr/local/bin/nhs; \
     install -m 0644 LICENSE.md /rootfs/usr/share/doc/nhs/LICENSE.md; \
     install -m 0644 nhs-cli/README.md /rootfs/usr/share/doc/nhs/README.md; \
+    install -m 0644 Cargo.lock /rootfs/usr/share/doc/nhs/Cargo.lock; \
     printf 'nonroot:x:65532:65532:nonroot:/data:/sbin/nologin\n' > /rootfs/etc/passwd; \
     printf 'nonroot:x:65532:\n' > /rootfs/etc/group
 
