@@ -1562,7 +1562,7 @@ dependencies = [
 
 [[package]]
 name = "nhs"
-version = "0.2.3"
+version = "0.3.0"
 dependencies = [
  "nhs-cli",
  "nhs-core",
@@ -1575,7 +1575,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-cli"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "clap",
  "jiff",
@@ -1588,7 +1588,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "jiff",
  "serde",
@@ -1598,7 +1598,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-dmd"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "criterion",
  "jiff",
@@ -1613,7 +1613,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-epd"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "criterion",
  "csv",
@@ -1629,7 +1629,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-fake"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "nhs-core",
  "nhs-dmd",
@@ -1641,7 +1641,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-ods"
-version = "0.2.2"
+version = "0.3.0"
 dependencies = [
  "criterion",
  "csv",
@@ -1654,7 +1654,7 @@ dependencies = [
 
 [[package]]
 name = "nhs-trud"
-version = "0.3.2"
+version = "0.4.0"
 dependencies = [
  "base64",
  "criterion",

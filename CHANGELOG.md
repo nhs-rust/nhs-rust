@@ -4,7 +4,7 @@ What changed for people who use the crates or the `nhs` command. Each crate has 
 
 From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
 
-## Unreleased
+## nhs 0.3.0, nhs-core 0.1.3, nhs-ods 0.3.0, nhs-dmd 0.4.0, nhs-epd 0.1.3, nhs-trud 0.4.0, nhs-fake 0.3.0 and nhs-cli 0.2.4 (2026-12-27)
 
 - `nhs fake dmd` rejects a count of zero before it writes any files.
 - `nhs-epd` reads chemical codes from reduced retired exports. The cost examples return an error before writing a report if a total overflows or loses decimal precision.
