@@ -69,12 +69,12 @@ pub fn verify_pgp_signature(data: &[u8], signature: &[u8], public_key: &[u8]) ->
 }
 
 fn rejected(message: &str) -> Error {
-    Error::Pgp(message.to_owned())
+    Error::Pgp(message.to_owned().into())
 }
 
 // Not a `From` impl, which would make `pgp` part of the public API.
 fn pgp_error(error: ::pgp::errors::Error) -> Error {
-    Error::Pgp(error.to_string())
+    Error::Pgp(Box::new(error))
 }
 
 /// The latest self-signature that has not expired. It replaces earlier ones.

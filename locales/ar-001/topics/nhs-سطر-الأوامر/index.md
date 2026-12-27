@@ -15,6 +15,8 @@ cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
+صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
+
 على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وبعدها سيثبّتها الأمر `winget install nhs`.
 
 ## البحث عن رموز ODS: ‏`nhs ods`
@@ -45,6 +47,8 @@ nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
+
+يتطلب `nhs fake dmd` دواءً واحدًا على الأقل.
 
 بدءًا من الإصدار 0.2.1، يُنشئ `nhs fake all` ستة أدوية على الأقل وسجلات ODS تكفي لجميع العيادات المحددة في `--practices`. يتحقق الأمر من شهر الوصفات قبل الكتابة. عند استخدام `--force`، لا يستبدل الأمر أي ملف عادي إلا بعد نجاح كتابة بديله.
 

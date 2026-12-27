@@ -266,7 +266,7 @@ fn filters_by_kind_and_date_and_iterates_directory() {
 
 #[test]
 fn physical_lines_include_blank_lines_and_quoted_newlines() {
-    for nl in ["\n", "\r\n"] {
+    for nl in ["\n", "\r\n", "\r"] {
         for end in [nl, ""] {
             let data = format!("Y99001,OPEN,,,,,,,,,,{nl}{nl}BAD,\"a{nl}b\"{end}");
             let got = read_gp_practices(data.as_bytes());

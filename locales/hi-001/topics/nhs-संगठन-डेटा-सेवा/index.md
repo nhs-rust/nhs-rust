@@ -20,6 +20,8 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 | NHS England क्षेत्र | `eauth.csv` | `read_nhs_england_regions` |
 | प्राथमिक देखभाल नेटवर्क (PCN) | `epcn.csv` | `read_primary_care_networks` |
 
+खाली इनपुट या सिर्फ़ खाली पंक्तियों के लिए `read_nhs_england_regions` खाली सूची देता है। अगर पंक्तियों में डेटा है लेकिन कोई क्षेत्र नहीं है, तो `Error::NoRegions` मिलता है।
+
 `read_network_memberships` फ़ाइल `epcncorepartnerdetails.csv` से पढ़ता है कि कौन-सी GP प्रैक्टिस किस नेटवर्क में है। प्राथमिक देखभाल नेटवर्क के लिए संस्करण 0.2.0 या उसके बाद का चाहिए।
 
 ## उपयोग

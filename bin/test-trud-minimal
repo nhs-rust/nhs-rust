@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run integration tests even when the library has no feature-independent unit tests.
+set -eu
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+result=0
+cargo test --locked -p nhs-trud --lib --tests --no-default-features -- --format pretty >"$log" || result=$?
+cat "$log"
+[ "$result" = 0 ] || exit "$result"
+if ! grep -Fxq 'test api::lists_releases_from_server ... ok' "$log"; then
+    echo "TRUD integration test did not run" >&2
+    exit 1
+fi
+cargo check --locked -p nhs-trud --all-targets --no-default-features

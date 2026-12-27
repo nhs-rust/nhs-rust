@@ -39,11 +39,13 @@
 //! # Ok::<(), nhs_dmd::Error>(())
 //! ```
 //!
-//! Call [`Release::index`] to build an [`Index`] for O(1) lookups by typed
+//! Call [`Release::index`] to build an [`Index`] for lookups by typed
 //! identifier (`vmp`, `amp`, `vtm`, `vmpp`, `ampp`, `ingredient`), untyped
 //! SNOMED CT `u64` ([`Index::concept`] / [`Index::resolve_concept`]), GTIN
 //! barcode ([`Index::ampps_by_gtin`] / [`Index::ampps_by_gtin_on`]), or
 //! supplementary BNF code ([`Index::bnf_for_vmp`] / [`Index::vmps_by_bnf`]).
+//!
+//! Finding a key takes expected O(1) time. Processing k GTIN or BNF matches takes expected O(k) time.
 //!
 //! ## Licensing of the data
 //!

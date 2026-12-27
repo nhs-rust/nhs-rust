@@ -60,7 +60,7 @@ pub enum Error {
     /// A PGP key or detached signature could not be parsed or verified.
     #[cfg(feature = "pgp")]
     #[error("PGP error: {0}")]
-    Pgp(String),
+    Pgp(#[source] Box<dyn std::error::Error + Send + Sync>),
     /// The signed checksum file could not be read, or does not list the archive.
     #[cfg(feature = "pgp")]
     #[error("checksum file: {0}")]
@@ -74,13 +74,12 @@ pub enum Error {
         /// `"MD5"` or `"SHA-1"`.
         algorithm: &'static str,
     },
-    /// The release list response was not TRUD's JSON, such as an HTML error
-    /// page during an outage.
-    #[error("TRUD answered HTTP {status} without a release list: {error}")]
+    /// The release list response was malformed or claimed success on an HTTP error.
+    #[error("unexpected TRUD release response (HTTP {status}): {error}")]
     UnexpectedResponse {
         /// HTTP status code.
         status: u16,
-        /// Why the body could not be read (with the API key redacted).
+        /// Why the response body was rejected (with the API key redacted).
         #[source]
         error: serde_json::Error,
     },
@@ -93,7 +92,7 @@ pub enum Error {
     /// A ZIP archive could not be extracted.
     #[cfg(feature = "unzip")]
     #[error("ZIP error: {0}")]
-    Zip(String),
+    Zip(#[source] Box<dyn std::error::Error + Send + Sync>),
     /// An I/O error.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),

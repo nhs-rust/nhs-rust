@@ -2,7 +2,7 @@
 
 NHSBSA **英格兰处方数据集**（English Prescribing Dataset，EPD）的流式 Rust 读取器。该数据集记录英格兰 NHS 初级保健处方者开具、并在社区配药的每一个处方项目，按月份、诊所和药品规格汇总。
 
-每个月的文件是一个约 1700 万行、7 GB 的 CSV。`Reader` 每次只保留一行，因此内存占用不会随文件大小增长；费用是精确的 `Decimal`，合计可以精确到便士。`Row` 和 `YearMonth` 均实现了 `serde::Serialize` 与 `serde::Deserialize`，且 `YearMonth::first_day`、`YearMonth::last_day` 和 `YearMonth::contains` 可在报告月份与 `Date`（`jiff::civil::Date`）之间转换。
+每个月的文件是一个约 1700 万行、7 GB 的 CSV。`Reader` 每次只保留一行，因此内存占用不会随文件大小增长；费用是精确的 `Decimal`。`Row` 和 `YearMonth` 均实现了 `serde::Serialize` 与 `serde::Deserialize`，且 `YearMonth::first_day`、`YearMonth::last_day` 和 `YearMonth::contains` 可在报告月份与 `Date`（`jiff::civil::Date`）之间转换。
 
 - Crate: https://crates.io/crates/nhs-epd
 - 文档: https://docs.rs/nhs-epd
@@ -28,7 +28,10 @@ use nhs_epd::{Decimal, Reader};
 
 let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
-    nic += row?.nic;
+    let value = row?.nic;
+    let scale = nic.scale().max(value.scale());
+    nic = nic.checked_add(value).filter(|sum| sum.scale() >= scale)
+        .ok_or("NIC total outside exact decimal range")?;
 }
 ```
 
@@ -40,7 +43,7 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 从 0.1.1 版起，读取器会拒绝重复出现的已知列和含下划线的小数。`nic_by_practice` 只接受每个文件中包含一个月的数据。
 
-内存占用随诊所数量增长，而不是随行数增长。在 2026 年 9 月文件的前 100 MB（253,005 行）上，合计结果与独立计算的结果完全一致。
+如果按输入中较多的小数位数（0–28 位）计算时费用总额的绝对值超过 96 位整数的范围，或计数超过 `u64` 上限，两份报表都会在写入 CSV 前停止。流式读取基准测试会校验 16,384 行合成数据的汇总值。
 
 ## 按诊所状态和产品汇总成本
 

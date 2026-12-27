@@ -27,3 +27,21 @@ fn no_report_for_mixed_months() {
     assert!(err.to_string().contains("2026-09 and 2026-10"));
     assert!(out.is_empty());
 }
+
+#[test]
+fn totals_fail_before_output_on_rounding_or_overflow() {
+    for (cost, items) in [
+        ("9999999999999999999999999999", 1),
+        ("79228162514264337593543950335", 1),
+        ("1", u64::MAX),
+    ] {
+        for practice in ["AAA", "BBB"] {
+            let input = format!(
+                "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST\n202609,AAA,X,1,{items},1,{cost},0\n202609,{practice},X,1,1,1,0.01,0\n"
+            );
+            let mut out = Vec::new();
+            assert!(report::write(input.as_bytes(), &mut out).is_err());
+            assert!(out.is_empty());
+        }
+    }
+}

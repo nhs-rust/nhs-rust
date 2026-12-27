@@ -66,10 +66,15 @@ jobs:
             echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE" >> "${GITHUB_ENV:-/dev/null}"
           fi
           printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
+          if diagnostic=$(podman manifest inspect "$image:$VERSION" 2>&1); then
             echo "$image:$VERSION is already published; release a new version"
             exit 1
           fi
+          # Fail closed on authentication, transport and unknown registry errors.
+          case "$diagnostic" in
+            *"reading manifest $VERSION in $image: manifest unknown") ;;
+            *) printf '%s\n' "$diagnostic" >&2; exit 1 ;;
+          esac
           echo "IMAGE=$image" >> "${GITHUB_ENV:-/dev/null}"
 
       - name: Build and test image
@@ -128,10 +133,15 @@ jobs:
             echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE" >> "${GITHUB_ENV:-/dev/null}"
           fi
           printf '%s\n' "$GHCR_TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          if podman manifest inspect "$image:$VERSION" >/dev/null 2>&1; then
+          if diagnostic=$(podman manifest inspect "$image:$VERSION" 2>&1); then
             echo "$image:$VERSION is already published; release a new version"
             exit 1
           fi
+          # Fail closed on authentication, transport and unknown registry errors.
+          case "$diagnostic" in
+            *"reading manifest $VERSION in $image: manifest unknown") ;;
+            *) printf '%s\n' "$diagnostic" >&2; exit 1 ;;
+          esac
           echo "IMAGE=$image" >> "${GITHUB_ENV:-/dev/null}"
 
       - name: Create and push multi-architecture manifest

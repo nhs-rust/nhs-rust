@@ -18,12 +18,12 @@ Pick the crate by the question:
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
 | I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
 
-To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or run it in a container with `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`).
+To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or log in with read access to the private GHCR package and run `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`).
 
 ## Typical pipeline
 
 1. `nhs-trud`: download and unzip the dm+d archive (TRUD item 24) with a `TRUD_API_KEY`; the download is size- and SHA-256-checked, `download_and_unzip` extracts nested archives too, and with the optional `pgp` feature, `verify_archive_signature_with_key` checks the archive against TRUD's PGP signature.
-2. `nhs-dmd`: parse the extracted XML files with `Release::from_dir`, and build an $O(1)$ lookup index with `release.index()` (for current/historic SNOMED CT codes, GTIN barcodes, and BNF codes).
+2. `nhs-dmd`: parse the extracted XML files with `Release::from_dir`, and build a hash index with `release.index()` (for current/historic SNOMED CT codes, GTIN barcodes, and BNF codes).
 3. Download `epraccur.csv` from NHS England Digital; `nhs-ods` loads it.
 4. Stream an EPD month with `nhs-epd`; check practice status as of `row.year_month.last_day()` via `directory.lookup_on(code, day)` and resolve `row.snomed_code` via `index.resolve_concept(id)`.
 

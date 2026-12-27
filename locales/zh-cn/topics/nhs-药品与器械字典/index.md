@@ -32,7 +32,9 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-`Release::from_dir` 通过根元素而不是文件名来识别每个 XML 文件。调用 `release.index()` 可构建 `Index`，用于按类型化标识符、无类型 SNOMED CT `u64`（包括 `V*IDPREV` 和补充 `HISTORY` 中的历史代码）、GTIN 条码（`ampps_by_gtin` 和 `ampps_by_gtin_on`）或补充 BNF 代码（`bnf_for_vmp` 和 `vmps_by_bnf`）进行 O(1) 查找。也可以使用 `nhs_dmd::from_str` 或 `nhs_dmd::from_reader` 解析单个文件。历史代码会沿替换链一直追踪到当前代码；GTIN 无论是否带前导零都能匹配。缺少主要部分的文件会返回错误。
+`Release::from_dir` 通过根元素而不是文件名来识别每个 XML 文件。调用 `release.index()` 可构建 `Index`，用于按类型化标识符、无类型 SNOMED CT `u64`（包括 `V*IDPREV` 和补充 `HISTORY` 中的历史代码）、GTIN 条码（`ampps_by_gtin` 和 `ampps_by_gtin_on`）或补充 BNF 代码（`bnf_for_vmp` 和 `vmps_by_bnf`）进行 查找。也可以使用 `nhs_dmd::from_str` 或 `nhs_dmd::from_reader` 解析单个文件。历史代码会沿替换链一直追踪到当前代码；GTIN 无论是否带前导零都能匹配。 查找键的预期时间为 O(1)，处理 k 条匹配的 GTIN 或 BNF 记录的预期时间为 O(k)。
+
+核心文件要求包含 `VTM`, `ING`, `VMPS/VMP`, `AMPS/AMP`, `VMPPS/VMPP`, `AMPPS/AMPP`, `UNIT_OF_MEASURE`, `SUPPLIER`。GTIN 文件要求包含 `AMPPS/AMPP`。补充 BNF 文件可以同时省略 `VMPS` 和 `AMPS`。空白的可选 XML 元素会解析为 `None`。JSON 会保留空字符串和空白字符。
 
 ## 数据许可
 

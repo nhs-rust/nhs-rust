@@ -131,7 +131,7 @@ fn sign(key: &impl SigningKey, day: u32, extra: Vec<SubpacketData>) -> Vec<u8> {
 fn verify(signature: &[u8], cert: &SignedPublicKey) -> Result<(), String> {
     match verify_pgp_signature(DATA, signature, &cert.to_bytes().unwrap()) {
         Ok(()) => Ok(()),
-        Err(Error::Pgp(reason)) => Err(reason),
+        Err(Error::Pgp(reason)) => Err(reason.to_string()),
         Err(other) => panic!("{other:?}"),
     }
 }
@@ -449,4 +449,14 @@ fn a_checksum_file_that_is_cut_short_is_an_error() {
     let result =
         Client::with_base_url("k3y", &base).verify_checksum_signature_with_key(&release, b"");
     assert!(matches!(result, Err(Error::Http(_))), "{result:?}");
+}
+
+#[test]
+fn pgp_errors_keep_the_parse_cause() {
+    let error = verify_pgp_signature(DATA, b"", b"").unwrap_err();
+    assert!(
+        std::error::Error::source(&error)
+            .unwrap()
+            .is::<pgp::errors::Error>()
+    );
 }

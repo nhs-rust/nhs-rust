@@ -32,7 +32,9 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-تتعرّف `Release::from_dir` على كل ملف XML من عنصره الجذري، لا من اسمه. استدعِ `release.index()` لبناء `Index` للبحث بسرعة O(1) حسب المعرّف المخصّص، أو رمز SNOMED CT ‏`u64` (بما في ذلك المعرّفات التاريخية من `V*IDPREV` و`HISTORY`)، أو رمز GTIN (`ampps_by_gtin` و`ampps_by_gtin_on`)، أو رمز BNF التكميلي (`bnf_for_vmp` و`vmps_by_bnf`). ويمكنك أيضًا تحليل ملف واحد باستخدام `nhs_dmd::from_str` أو `nhs_dmd::from_reader`. تُتبَّع سلاسل الرموز التاريخية حتى الرمز الحالي، ويتطابق رمز GTIN مع الصفر البادئ أو بدونه. والملف الذي يخلو من قسمه الرئيسي يُعدّ خطأً.
+تتعرّف `Release::from_dir` على كل ملف XML من عنصره الجذري، لا من اسمه. استدعِ `release.index()` لبناء `Index` للبحث حسب المعرّف المخصّص، أو رمز SNOMED CT ‏`u64` (بما في ذلك المعرّفات التاريخية من `V*IDPREV` و`HISTORY`)، أو رمز GTIN (`ampps_by_gtin` و`ampps_by_gtin_on`)، أو رمز BNF التكميلي (`bnf_for_vmp` و`vmps_by_bnf`). ويمكنك أيضًا تحليل ملف واحد باستخدام `nhs_dmd::from_str` أو `nhs_dmd::from_reader`. تُتبَّع سلاسل الرموز التاريخية حتى الرمز الحالي، ويتطابق رمز GTIN مع الصفر البادئ أو بدونه. يستغرق العثور على مفتاح وقتًا متوقعًا قدره O(1)، ومعالجة k من سجلات GTIN أو BNF المطابقة وقتًا متوقعًا قدره O(k).
+
+تتطلب الملفات الأساسية الأقسام `VTM`, `ING`, `VMPS/VMP`, `AMPS/AMP`, `VMPPS/VMPP`, `AMPPS/AMPP`, `UNIT_OF_MEASURE`, `SUPPLIER`. يتطلب ملف GTIN القسم `AMPPS/AMPP`. يمكن أن يخلو ملف BNF التكميلي من `VMPS` و`AMPS` معًا. تصبح عناصر XML الاختيارية الفارغة `None`، بينما تحتفظ JSON بالنصوص الفارغة والمسافات.
 
 ## ترخيص البيانات
 

@@ -91,3 +91,26 @@ fn uses_month_relative_ods_status_and_resolves_historic_dmd_codes() {
 "
     );
 }
+
+#[test]
+fn both_cost_columns_reject_rounding_and_overflow() {
+    for cost in [
+        "9999999999999999999999999999",
+        "79228162514264337593543950335",
+    ] {
+        for values in [format!("{cost},0"), format!("0,{cost}")] {
+            let input = format!(
+                "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST\n202609,AAA,X,1,1,1,{values}\n202609,AAA,X,1,1,1,0.01,0.01\n"
+            );
+            let mut out = Vec::new();
+            let result = report::write(
+                Reader::new(input.as_bytes()).unwrap(),
+                &Default::default(),
+                &Release::default(),
+                &mut out,
+            );
+            assert!(result.is_err());
+            assert!(out.is_empty());
+        }
+    }
+}

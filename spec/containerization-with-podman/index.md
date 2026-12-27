@@ -68,12 +68,14 @@ The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.
 
 ## 5. Multi-Architecture GHCR Publishing
 
+The package is private as of 2026-12-27. After a visibility change, run `bin/check-container-access` to check the versioned and latest manifests anonymously for Linux on amd64 and arm64.
+
 [`.github/workflows/container.yml`](../../.github/workflows/container.yml) publishes `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` tags and manual `workflow_dispatch`:
 
 - Uses only GitHub's own actions (`actions/checkout` and `actions/attest-build-provenance`), each pinned to a full commit SHA with its version in a comment per [spec/security/index.md](../security/index.md).
 - Runs `podman` directly on native `ubuntu-latest` (`amd64`) and `ubuntu-24.04-arm` (`arm64`) runners — no emulation and no third-party container actions.
 - Verifies `$TAG` matches `nhs-cli-v<version>` from `nhs-cli/Cargo.toml`.
-- Refuses to overwrite an already-published `ghcr.io/nhs-rust/nhs:<version>` tag: both the `build` and `manifest` jobs check `podman manifest inspect "$image:$version"` and exit `1` if the tag exists (verified offline in `bin/test-ci-local`).
+- Refuses to overwrite an already-published `ghcr.io/nhs-rust/nhs:<version>` tag: both the `build` and `manifest` jobs check `podman manifest inspect "$image:$version"` and proceed only on a confirmed missing manifest. An existing tag or an inconclusive inspection stops the job. `bin/test-ci-local` exercises all three outcomes.
 - Builds and smoke-tests each architecture image with `CONTAINER_ENGINE=podman bin/container build` and `CONTAINER_ENGINE=podman bin/container test`, pushes `$image:<version>-<arch>`, and attests build provenance with `actions/attest-build-provenance`.
 - In the `manifest` job, assembles a multi-architecture manifest list from `amd64` and `arm64`, pushes it to `:$version`, and also updates `:latest` only when `$version` is the highest `nhs-cli-v*` git tag.
 

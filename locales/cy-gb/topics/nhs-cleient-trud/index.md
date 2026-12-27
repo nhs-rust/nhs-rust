@@ -23,6 +23,8 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
+Dim ond pan fo statws HTTP a `httpStatus` ill dau yn yr ystod 2xx y mae'r cleient yn derbyn rhestr o ryddhadau. Rhaid i'r ymateb gynnwys arae `releases`. Mae arae wag yn golygu nad oes unrhyw ryddhadau.
+
 Mae `download` yn ysgrifennu ffeil `.part` dros dro ac yn ei hailenwi dim ond ar ôl i'r maint a'r SHA-256 gyfateb i'r rhyddhad, felly nid yw lawrlwythiad aflwyddiannus byth yn gadael ffeil dan yr enw terfynol. Os oes ffeil wedi'i gwirio yno eisoes, ni chaiff ei lawrlwytho eto. Gyda'r nodwedd ddiofyn `unzip` wedi'i galluogi, mae `download_and_unzip` a `nhs_trud::unzip` yn dadsipio'r archif (gan gynnwys ffeiliau `.zip` nythol ar y lefel uchaf) gan wrthod llwybrau croesi a dolenni symbolaidd.
 
 Mae terfyn amser ar gysylltiadau sydd wedi stopio, mae lawrlwythiad yn stopio os yw'n mynd dros y maint a nodir yn y rhyddhad, ac mae dadsipio'n stopio ar 32 GiB. Newidiwch y terfynau hyn gyda `Client::with_limits`. Nid oes terfyn ar gyfanswm yr amser, oherwydd bod archifau'n fawr.

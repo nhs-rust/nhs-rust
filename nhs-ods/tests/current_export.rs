@@ -179,9 +179,8 @@ fn status_names_ignore_case() {
 fn core_errors_convert_to_ods_errors() {
     let error = Error::from(nhs_ods::OdsCode::new("A8-1").unwrap_err());
     assert_eq!(error.to_string(), "invalid ODS code: \"A8-1\"");
-    let error = Error::from(nhs_core::Error::InvalidNhsNumber);
-    assert_eq!(
-        error.to_string(),
-        "invalid ODS code: \"invalid NHS number\""
-    );
+    let digits = "0000000000";
+    let error = Error::from(nhs_core::NhsNumber::new(digits).unwrap_err());
+    assert_eq!(error.to_string(), "invalid NHS number");
+    assert!(!format!("{error:?}").contains(digits));
 }

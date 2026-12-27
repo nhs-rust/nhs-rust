@@ -42,15 +42,23 @@ impl Columns {
             Ok(first)
         };
         let need = |names: &[&'static str]| find(names)?.ok_or(Error::MissingColumn(names[0]));
-        // The SNOMED layout uses BNF_CHEMICAL_SUBSTANCE for a name.
-        let chemical_substance_code = find(&["BNF_CHEMICAL_SUBSTANCE_CODE"])?
-            .or(find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"])?.and(find(&["BNF_CHEMICAL_SUBSTANCE"])?));
+        // Only the retired layout uses BNF_CHEMICAL_SUBSTANCE as a code.
+        // Validate both headers even when the user omitted the description.
+        let code = find(&["BNF_CHEMICAL_SUBSTANCE_CODE"])?;
+        let substance = find(&["BNF_CHEMICAL_SUBSTANCE"])?;
+        find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"])?;
+        let year_month = need(&["YEAR_MONTH"])?;
+        let practice_code = need(&["PRACTICE_CODE"])?;
+        let presentation_code = need(&["BNF_PRESENTATION_CODE", "BNF_CODE"])?;
+        let retired = header[presentation_code]
+            .trim()
+            .eq_ignore_ascii_case("BNF_CODE");
         Ok(Self {
-            year_month: need(&["YEAR_MONTH"])?,
-            practice_code: need(&["PRACTICE_CODE"])?,
+            year_month,
+            practice_code,
             practice_name: find(&["PRACTICE_NAME"])?,
-            chemical_substance_code,
-            presentation_code: need(&["BNF_PRESENTATION_CODE", "BNF_CODE"])?,
+            chemical_substance_code: code.or(substance.filter(|_| retired)),
+            presentation_code,
             presentation_name: find(&["BNF_PRESENTATION_NAME", "BNF_DESCRIPTION"])?,
             snomed_code: find(&["SNOMED_CODE"])?,
             items: need(&["ITEMS"])?,
@@ -95,7 +103,7 @@ impl<R: Read> Reader<R> {
         let end = csv.position();
         let line = csv
             .get_ref()
-            .start_line(end.byte(), end.line(), header.as_slice());
+            .start_line_fields(end.byte(), end.line(), header.iter());
         let columns = Columns::from_header(&header, line)?;
         Ok(Self {
             csv,
@@ -128,7 +136,7 @@ impl<R: Read> Reader<R> {
             let end = self.csv.position();
             self.csv
                 .get_ref()
-                .start_line(end.byte(), end.line(), r.as_slice())
+                .start_line_fields(end.byte(), end.line(), r.iter())
         };
         if r.len() != self.width {
             return Err(Error::ColumnCount {

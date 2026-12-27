@@ -105,6 +105,9 @@ fn archives_that_cannot_be_read_are_errors() {
     std::fs::write(&archive, "<html>Sorry</html>").unwrap();
     let result = unzip(&archive, dir.path().join("out"));
     assert!(matches!(&result, Err(Error::Zip(_))), "{result:?}");
+    let error = result.unwrap_err();
+    let cause = std::error::Error::source(&error).unwrap();
+    assert!(cause.is::<zip::result::ZipError>());
 
     let result = unzip(dir.path().join("missing.zip"), dir.path().join("out"));
     assert!(matches!(&result, Err(Error::Io(_))), "{result:?}");

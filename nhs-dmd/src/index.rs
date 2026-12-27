@@ -5,7 +5,7 @@ use crate::{
     bnf::BnfVmp, gtin::Gtin, history::History, ingredient::Ingredient, vmp::Vmp, vmpp::Vmpp,
     vtm::Vtm,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 /// Any main dm+d concept or ingredient substance, borrowed from a [`Release`].
@@ -102,7 +102,8 @@ impl<'a> Concept<'a> {
     }
 }
 
-/// Hash indexes over a [`Release`] for O(1) lookup by SNOMED CT code, historic code, GTIN, and BNF code.
+/// Hash indexes over a [`Release`]. Finding a key takes expected O(1) time.
+/// GTIN and BNF lookups process k matching records in expected O(k) time.
 #[derive(Debug, Clone)]
 pub struct Index<'a> {
     vtms: HashMap<VtmId, &'a Vtm>,
@@ -298,9 +299,10 @@ impl<'a> Index<'a> {
         let Some(entries) = self.gtins.get(gtin_key(gtin)) else {
             return Vec::new();
         };
-        let mut out: Vec<&'a Ampp> = Vec::new();
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
         for &(ampp, g) in entries {
-            if predicate(g) && !out.iter().any(|existing| existing.id == ampp.id) {
+            if predicate(g) && seen.insert(ampp.id) {
                 out.push(ampp);
             }
         }

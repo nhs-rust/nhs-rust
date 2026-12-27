@@ -325,7 +325,7 @@ fn header_names_must_be_unambiguous() {
 
 #[test]
 fn physical_lines_include_blank_lines_and_quoted_newlines() {
-    for nl in ["\n", "\r\n"] {
+    for nl in ["\n", "\r\n", "\r"] {
         for end in [nl, ""] {
             let data = format!("{HEADER}{nl}{GOOD}{nl}{nl}202609,\"Z{nl}Z\",X,1,1,1,bad,N,1{end}");
             let mut rows = Reader::new(data.as_bytes()).unwrap();
@@ -347,5 +347,36 @@ fn physical_lines_across_reads_and_at_eof() {
     assert!(matches!(
         rows.next(),
         Some(Err(Error::ColumnCount { line: 3, .. }))
+    ));
+}
+
+#[test]
+fn reduced_layouts_distinguish_chemical_codes_from_names() {
+    for (column, value, expected) in [
+        ("BNF_CODE", "ZZ0000001", "ZZ0000001"),
+        ("BNF_PRESENTATION_CODE", "Prednisolone", ""),
+    ] {
+        let csv = format!(
+            "YEAR_MONTH,PRACTICE_CODE,{column},ITEMS,QUANTITY,TOTAL_QUANTITY,NIC,ACTUAL_COST,BNF_CHEMICAL_SUBSTANCE\n202506,ABC,XYZ,1,1,1,0.1,0.09,{value}\n"
+        );
+        let row = Reader::new(csv.as_bytes())
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap();
+        assert_eq!(row.bnf_chemical_substance_code, expected);
+    }
+}
+
+#[test]
+fn mixed_line_endings_across_buffers() {
+    use std::io::Read;
+    let head = format!("{HEADER}\r{GOOD}\r");
+    let data = head.as_bytes().chain(&b"\n\rX\r"[..]);
+    let mut rows = Reader::new(data).unwrap();
+    rows.next().unwrap().unwrap();
+    assert!(matches!(
+        rows.next(),
+        Some(Err(Error::ColumnCount { line: 4, .. }))
     ));
 }

@@ -20,6 +20,8 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 | Primary care networks | `epcn.csv` | `read_primary_care_networks` |
 
+`read_nhs_england_regions` returns an empty list for empty or blank input. Nonblank input with no regions returns `Error::NoRegions`.
+
 `read_network_memberships` reads which GP practices are in which network, from `epcncorepartnerdetails.csv`. Primary care networks need version 0.2.0 or later.
 
 ## Usage

@@ -43,7 +43,8 @@ assert_contains() {
 echo "1. Testing bin/ci-changes classification and dependency fan-out..."
 
 eval_changes() {
-    eval "$(printf '%s\n' "$1" | sh "$root/bin/ci-changes" --stdin --format=env)"
+    env_output=$(printf '%s\n' "$1" | sh "$root/bin/ci-changes" --stdin --format=env)
+    eval "$env_output"
 }
 
 # Empty input
@@ -201,6 +202,14 @@ printf '{}\n' >"$docs_repo/llms.json"
 git -C "$docs_repo" add README.md .gitignore llms.json bin/ci-changes bin/ci-local
 git -C "$docs_repo" commit -q -m "init"
 
+for option in '' --list; do
+    if sh "$docs_repo/bin/ci-local" --changed MISSING_BASE $option >"$tmp/invalid" 2>&1; then
+        echo "FAIL: invalid base accepted ($option)" >&2
+        exit 1
+    fi
+    assert_contains "$(cat "$tmp/invalid")" MISSING_BASE "invalid base $option"
+done
+
 # Clean tree --changed should exit 0 with zero Cargo invocations
 PATH="$fake_bin:$PATH" CI_LOCAL_SKIP_SELF_TEST=1 sh "$docs_repo/bin/ci-local" --changed >/dev/null
 if [ -e "$tmp/cargo-called.marker" ]; then
@@ -312,6 +321,10 @@ chmod +x "$fake_runner"
 dry_out="$(printf '%s %s %s %s\n' "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" | (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
 assert_eq "$dry_out" "" "identical remote_sha dry-run prints nothing"
 
+new_ref="$(printf 'main %s new-branch %040d\n' "$(git -C "$work" rev-parse HEAD)" 0 |
+    (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
+assert_contains "$new_ref" "docs=true" "a new ref at the merge base still checks its commit"
+
 # Test B: commit touching nhs-ods pushed across 4 mirrors runs runner ONCE
 printf "// change 1\n" >>"$work/nhs-ods/src/lib.rs"
 git -C "$work" add nhs-ods/src/lib.rs
@@ -364,23 +377,23 @@ line2="$(sed -n '2p' "$runner_log")"
 assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
 assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
 
-# Test E: Untracked file modification invalidates stamp, and CI_PRE_PUSH_NO_CACHE=1 bypasses stamp
+# Test E: Uncommitted changes cannot affect the tested tree or invalidate its stamp.
 c3_sha="$(git -C "$work" rev-parse HEAD)"
 c2_sha="$(git -C "$work" rev-parse HEAD~1)"
 : >"$runner_log"
 printf "v1\n" >"$work/untracked-note.txt"
 printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
-assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "1" "untracked file invalidates stamp"
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "0" "untracked file excluded"
 
 printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
-assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "1" "same untracked file hits stamp"
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "0" "same untracked file hits stamp"
 
 printf "v2\n" >"$work/untracked-note.txt"
 printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
-assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "2" "modified untracked file invalidates stamp"
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "0" "modified untracked file excluded"
 
 printf '%s %s %s %s\n' "refs/heads/main" "$c3_sha" "refs/heads/main" "$c2_sha" | (cd "$work" && CI_PRE_PUSH_NO_CACHE=1 CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin)
-assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "3" "CI_PRE_PUSH_NO_CACHE=1 bypasses stamp"
+assert_eq "$(wc -l <"$runner_log" | tr -d ' ')" "1" "CI_PRE_PUSH_NO_CACHE=1 bypasses stamp"
 
 # Test F: Failing runner removes stamp
 set +e
@@ -393,6 +406,32 @@ if [ -f "$work/.git/ci-local-pre-push.stamp" ]; then
     exit 1
 fi
 pass_count=$((pass_count + 1))
+
+# Test two different tips while a dirty third checkout is active.
+printf 'dirty\n' >>"$work/README.md"
+cat >"$tmp/check-tip" <<'EOF'
+#!/bin/sh
+set -eu
+test -z "$(git status --porcelain)"
+git rev-parse HEAD >>"$TIP_LOG"
+EOF
+chmod +x "$tmp/check-tip"
+for mirror in 1 2; do
+    (cd "$work" && TIP_LOG="$tmp/tips" CI_PRE_PUSH_RUNNER="$tmp/check-tip" ./.githooks/pre-push "$mirror") <<EOF
+refs/heads/a $c2_sha refs/heads/a $(git -C "$work" rev-parse HEAD~2)
+refs/heads/b $c3_sha refs/heads/b $c2_sha
+EOF
+done
+assert_eq "$(sort "$tmp/tips")" "$(printf '%s\n' "$c2_sha" "$c3_sha" | sort)" "each tip verified once across mirrors"
+assert_eq "$(git -C "$work" worktree list | wc -l | tr -d ' ')" 1 "temporary worktrees removed"
+assert_contains "$(cat "$work/README.md")" dirty "preserved checkout"
+
+printf '#!/bin/sh\nexit 42\n' >"$work/bin/ci-changes"
+git -C "$work" commit -qam "failing classifier"
+result=0
+printf 'main %s main %s\n' "$(git -C "$work" rev-parse HEAD)" "$c3_sha" |
+    (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin) || result=$?
+assert_eq "$result" 42 "hook propagates classifier failure"
 
 echo "5. Testing Podman containerization config, engine selection, and workflow guards..."
 
@@ -461,7 +500,13 @@ cat >"$tmp/container-wf/podman" <<'EOF'
 echo "$1 $2" >> calls
 case "$1 $2" in
   "login ghcr.io") cat >/dev/null; exit 0 ;;
-  "manifest inspect") exit 0 ;;
+  "manifest inspect")
+    case "$REGISTRY" in
+      published) exit 0 ;;
+      missing) echo 'Error: reading manifest 0.0.0 in ghcr.io/nhs-rust/nhs: manifest unknown' >&2 ;;
+      *) echo 'registry unavailable' >&2 ;;
+    esac
+    exit 125 ;;
   *) exit 2 ;;
 esac
 EOF
@@ -474,12 +519,86 @@ for job in build manifest; do
         reading { if (body ~ /podman manifest inspect/) print body; reading = 0 }
         END { if (reading && body ~ /podman manifest inspect/) print body }
     ' "$root/.github/workflows/container.yml" >"$tmp/container-wf/step"
-    : >"$tmp/container-wf/calls"
+    for scenario in 'published:1:already published' 'missing:0:' 'unavailable:1:registry unavailable'; do
+        : >"$tmp/container-wf/calls"
+        result=0
+        registry=$(printf '%s' "$scenario" | cut -d: -f1)
+        expected_rc=$(printf '%s' "$scenario" | cut -d: -f2)
+        (cd "$tmp/container-wf" && PATH="$tmp/container-wf:/usr/bin:/bin" REGISTRY="$registry" GHCR_TOKEN=fake GITHUB_ACTOR=tester GITHUB_REPOSITORY_OWNER=nhs-rust VERSION=0.0.0 GITHUB_ENV="$tmp/container-wf/env" /bin/sh -eu step) >"$tmp/container-wf/output" 2>&1 || result=$?
+        assert_eq "$result" "$expected_rc" "container workflow $job ($registry)"
+        if [ "$registry" = missing ]; then
+            assert_contains "$(cat "$tmp/container-wf/env")" "IMAGE=ghcr.io/nhs-rust/nhs" "$job permits confirmed absence"
+        else
+            assert_contains "$(cat "$tmp/container-wf/output")" "${scenario##*:}" "$job explains refusal"
+        fi
+        assert_eq "$(tr '\n' ',' <"$tmp/container-wf/calls")" "login ghcr.io,manifest inspect," "$job checks registry only"
+    done
+done
+
+# The minimal feature gate must reject a successful Cargo run with zero tests.
+cat >"$fake_bin/cargo" <<'EOF'
+#!/bin/sh
+case "$*" in
+  'test --locked -p nhs-trud --lib --tests --no-default-features -- --format pretty') echo "$TEST_RESULT" ;;
+  'check --locked -p nhs-trud --all-targets --no-default-features') echo checked ;;
+  *) exit 2 ;;
+esac
+EOF
+result=0
+TEST_RESULT='running 0 tests' PATH="$fake_bin:$PATH" "$root/bin/test-trud-minimal" >"$tmp/result" 2>&1 || result=$?
+assert_eq "$result" 1 "zero TRUD integration tests fails"
+out=$(TEST_RESULT='test api::lists_releases_from_server ... ok' PATH="$fake_bin:$PATH" "$root/bin/test-trud-minimal")
+assert_contains "$out" checked "minimal TRUD gate checks all targets"
+
+# Exercise each guard independently with a synthetic engine.
+cat >"$eng_podman/podman" <<'EOF'
+#!/bin/sh
+set -eu
+case "$1" in
+  image) if [ "$FAULT" = user ]; then echo 0; else echo 65532:65532; fi ;;
+  rm) exit 0 ;;
+  cp)
+    if [ "$FAULT" = write ]; then : >"$3"; else
+      cat >"$3" <<'ROWS'
+"ZZ0001","EXAMPLE BRIARWOOD SURGERY 1","","","54 HIGH STREET","","","EXAMPLE BRIARWOOD","","ZZ99 0FH","20040401","","ACTIVE","B","","","","01632 960880","","","","1","","","","RO76",""
+"ZZ0002","EXAMPLE ELMSTEAD SURGERY 2","","","128 CHURCH STREET","","","EXAMPLE ELMSTEAD","","ZZ99 5KP","20100401","","ACTIVE","B","","","","01632 960293","","","","1","","","","RO76",""
+ROWS
+    fi ;;
+  run)
+    while [ "$1" != review ]; do
+      case "$1" in
+        --cidfile) echo id >"$2" ;;
+        --volume) dir=$(printf '%s' "$2" | cut -d: -f1) ;;
+      esac
+      shift
+    done
+    shift
+    case "$*" in
+      --version) echo "nhs $CLI_VERSION" ;;
+      '') echo 'Usage: nhs' ;;
+      'fake nhs-number'*)
+        if [ "$FAULT" = seed ]; then printf '0000000000\n%.0s' 1 2 3
+        else printf '9996849724\n9992969253\n9999088783\n'; fi ;;
+      'fake epraccur'*) ;;
+      'fake all'*)
+        mkdir -p "$dir/sample/dmd"
+        echo row >"$dir/sample/epraccur.csv"
+        echo row >"$dir/sample/epd.csv"
+        echo xml >"$dir/sample/dmd/f_vmp2_test.xml"
+        if [ "$FAULT" = empty ]; then : >"$dir/sample/epd.csv"; fi ;;
+      'ods '*)
+        if [ "$FAULT" = ods ]; then printf 'ZZ0001\tunknown\n'
+        else printf 'ZZ0001\topen\t2004-04-01\t\tGP practice\tEXAMPLE BRIARWOOD SURGERY 1\n'; fi ;;
+      *) exit 2 ;;
+    esac ;;
+  *) exit 2 ;;
+esac
+EOF
+for fault in none user seed write empty ods; do
     result=0
-    (cd "$tmp/container-wf" && PATH="$tmp/container-wf:/usr/bin:/bin" GHCR_TOKEN=fake GITHUB_ACTOR=tester IMAGE=ghcr.io/nhs-rust/nhs VERSION=0.0.0 /bin/sh -eu step) >"$tmp/container-wf/output" 2>&1 || result=$?
-    assert_eq "$result" 1 "container workflow $job refuses a published tag"
-    assert_contains "$(cat "$tmp/container-wf/output")" "already published" "container workflow $job explains refusal"
-    assert_eq "$(tr '\n' ',' <"$tmp/container-wf/calls")" "login ghcr.io,manifest inspect," "container workflow $job never builds or pushes"
+    FAULT=$fault CLI_VERSION=$cli_ver CONTAINER_ENGINE="$eng_podman/podman" "$root/bin/container" test review >"$tmp/smoke" 2>&1 || result=$?
+    if [ "$fault" = none ]; then expected_rc=0; else expected_rc=1; fi
+    assert_eq "$result" "$expected_rc" "container smoke $fault ($(cat "$tmp/smoke"))"
 done
 
 echo "PASS: test-ci-local ($pass_count assertions passed)"

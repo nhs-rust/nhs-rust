@@ -6,6 +6,7 @@ use std::net::TcpListener;
 use std::sync::Arc;
 
 const OK: &str = include_str!("fixtures/releases-ok.json");
+const EMPTY: &str = r#"{"apiVersion":"1","httpStatus":200,"message":"OK","releases":[]}"#;
 const INVALID_KEY: &str = include_str!("fixtures/error-invalid-key.json");
 const INVALID_ITEM: &str = include_str!("fixtures/error-invalid-item.json");
 const NOT_SUBSCRIBED: &str = include_str!("fixtures/error-not-subscribed.json");
@@ -168,7 +169,17 @@ pub(crate) fn release_for(base: &str, name: &str, body: &[u8]) -> Release {
 fn temp_dir(tag: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!("nhs-trud-test-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("unrelated.zip.123-0.part"), b"keep").unwrap();
     d
+}
+
+fn assert_no_new_parts(dir: &std::path::Path) {
+    assert_eq!(crate::client::part_files(dir), 1);
+    assert_eq!(
+        std::fs::read(dir.join("unrelated.zip.123-0.part")).unwrap(),
+        b"keep"
+    );
 }
 
 #[test]
@@ -198,6 +209,69 @@ fn lists_releases_from_server() {
 }
 
 #[test]
+fn release_list_rejects_http_errors_even_with_a_success_body() {
+    for body in [EMPTY, OK] {
+        let (base, _) = serve(vec![("/".into(), 503, body.as_bytes().to_vec())]);
+        let client = Client::with_base_url("k3y", base);
+        for error in [
+            client.releases(24).unwrap_err(),
+            client.latest_release(24).unwrap_err(),
+        ] {
+            assert!(matches!(
+                error,
+                Error::UnexpectedResponse { status: 503, .. }
+            ));
+        }
+    }
+}
+
+#[test]
+fn release_list_requires_an_array_on_success() {
+    for body in [
+        r#"{"apiVersion":"1","httpStatus":200,"message":"OK"}"#,
+        r#"{"apiVersion":"1","httpStatus":200,"message":"OK","releases":null}"#,
+    ] {
+        assert!(matches!(parse_releases(body, None), Err(Error::Json(_))));
+        assert!(serde_json::from_str::<ReleasesResponse>(body).is_err());
+        let (base, _) = serve(vec![("/".into(), 200, body.as_bytes().to_vec())]);
+        let client = Client::with_base_url("k3y", base);
+        for error in [
+            client.releases(24).unwrap_err(),
+            client.latest_release(24).unwrap_err(),
+        ] {
+            assert!(matches!(
+                error,
+                Error::UnexpectedResponse { status: 200, .. }
+            ));
+        }
+    }
+}
+
+#[test]
+fn release_list_distinguishes_empty_success_from_api_errors() {
+    let (base, _) = serve(vec![("/".into(), 200, EMPTY.as_bytes().to_vec())]);
+    let client = Client::with_base_url("k3y", base);
+    assert!(client.releases(24).unwrap().is_empty());
+    assert!(matches!(
+        client.latest_release(24),
+        Err(Error::NoReleases(24))
+    ));
+
+    for status in [200, 404] {
+        let (base, _) = serve(vec![("/".into(), status, INVALID_ITEM.as_bytes().to_vec())]);
+        let client = Client::with_base_url("deadc0de", base);
+        for error in [
+            client.releases(24).unwrap_err(),
+            client.latest_release(24).unwrap_err(),
+        ] {
+            assert!(matches!(error, Error::Api { status: 404, .. }));
+            assert!(!format!("{error:?} {error}").contains("deadc0de"));
+            assert!(std::error::Error::source(&error).is_none());
+        }
+    }
+}
+
+#[test]
 fn downloads_and_verifies() {
     let body = b"PK fake dm+d archive bytes".to_vec();
     let (base, log) = serve(vec![("/download/".into(), 200, body.clone())]);
@@ -206,7 +280,7 @@ fn downloads_and_verifies() {
     let dir = temp_dir("ok");
     let path = client.download(&release, &dir).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), body);
-    assert!(!dir.join("nhsbsa_dmd_test.zip.part").exists());
+    assert_no_new_parts(&dir);
     release.verify_file(&path).unwrap();
     // A second download finds the verified file and skips the request.
     client.download(&release, &dir).unwrap();
@@ -246,7 +320,7 @@ fn checksum_mismatch_leaves_no_file() {
         other => panic!("{other:?}"),
     }
     assert!(!dir.join("bad.zip").exists());
-    assert!(!dir.join("bad.zip.part").exists());
+    assert_no_new_parts(&dir);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -266,6 +340,7 @@ fn size_mismatch_and_http_errors() {
         client.download(&release, &dir),
         Err(Error::SizeMismatch { .. })
     ));
+    assert_no_new_parts(&dir);
     let missing = release_for(&base, "missing.zip", &body);
     match client.download(&missing, &dir) {
         Err(Error::Download { status: 404, url }) => {
@@ -299,6 +374,8 @@ fn errors_redact_keys_in_malformed_responses_and_leave_empty_keys_alone() {
     let error = parse_releases(&malformed, Some("deadc0de")).unwrap_err();
     assert!(matches!(error, Error::Json(_)));
     assert!(!format!("{error:?} {error}").contains("deadc0de"));
+    let source = std::error::Error::source(&error).unwrap();
+    assert!(!format!("{source:?} {source}").contains("deadc0de"));
 
     let json_error = parse_releases("{", None).unwrap_err();
     assert!(matches!(json_error, Error::Json(e) if e.is_eof()));
@@ -328,7 +405,7 @@ fn transport_errors_hide_keys_and_leave_no_partial_downloads() {
             assert!(!format!("{error:?}").contains("k3y"));
         }
         assert!(!dir.join("partial.zip").exists());
-        assert!(!dir.join("partial.zip.part").exists());
+        assert_no_new_parts(&dir);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

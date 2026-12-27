@@ -34,7 +34,7 @@ cargo install nhs-cli
 
 ### With Podman or Docker
 
-Run the minimal non-root OCI image from GitHub Container Registry without installing Rust:
+The GitHub Container Registry package is private. These commands require an account with package read access and a login via `podman login ghcr.io`. For a local build without package access, see below.
 
 ```sh
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10
@@ -46,6 +46,7 @@ Replace `podman` with `docker` (omitting `--userns=keep-id`) if you use Docker. 
 ```sh
 bin/container build            # tags nhs:<version> and nhs:latest
 bin/container test
+podman run --rm nhs:latest fake epraccur -n 10
 ```
 
 ### Debian and Ubuntu
@@ -70,7 +71,7 @@ nhs fake                                  # 10 fake GP practices as epraccur CSV
 nhs fake etr -n 5                         # 5 fake NHS trusts
 nhs fake epd -n 1000 -o epd.csv           # 1,000 prescribing rows
 nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers, the same ones every time
-nhs fake dmd -n 50 -o fake-dmd            # a dm+d release of 50 medicines (0.1.1 or later)
+nhs fake dmd -n 50 -o fake-dmd            # a dm+d release requires at least one medicine
 nhs fake all -n 100 -o fake-data          # every kind, into a directory
 ```
 

@@ -20,6 +20,8 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | NHS England 区域 | `eauth.csv` | `read_nhs_england_regions` |
 | 初级保健网络（PCN） | `epcn.csv` | `read_primary_care_networks` |
 
+如果输入为空或只有空行，`read_nhs_england_regions` 返回空列表。如果有非空行但没有区域，则返回 `Error::NoRegions`。
+
 `read_network_memberships` 从 `epcncorepartnerdetails.csv` 读取各全科诊所所属的网络。初级保健网络需要 0.2.0 或更高版本。
 
 ## 用法

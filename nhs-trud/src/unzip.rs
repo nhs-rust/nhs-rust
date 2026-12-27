@@ -113,7 +113,7 @@ fn extract_archive(
 fn zip_error(error: zip::result::ZipError) -> Error {
     match error {
         zip::result::ZipError::Io(e) => Error::Io(e),
-        e => Error::Zip(e.to_string()),
+        e => Error::Zip(Box::new(e)),
     }
 }
 

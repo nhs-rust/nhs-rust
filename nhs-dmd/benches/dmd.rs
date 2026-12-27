@@ -47,5 +47,31 @@ fn history_order(c: &mut Criterion) {
     }
 }
 
-criterion_group!(benches, release_from_dir, history_order);
+fn shared_barcode(c: &mut Criterion) {
+    for count in [256, 4096] {
+        let mut release = nhs_dmd::Release::from_dir(DIR).unwrap();
+        let packs = &mut release.ampp.ampps.items;
+        let mappings = &mut release.gtin.as_mut().unwrap().ampps.items;
+        let pack = packs[0].clone();
+        let mapping = mappings[0].clone();
+        let barcode = &mapping.gtins[0].gtin;
+        packs.clear();
+        mappings.clear();
+        for i in 1..=count {
+            let id = nhs_dmd::AmppId(i);
+            packs.push(nhs_dmd::ampp::Ampp { id, ..pack.clone() });
+            mappings.push(nhs_dmd::gtin::GtinAmpp {
+                ampp_id: id,
+                ..mapping.clone()
+            });
+        }
+        let index = release.index();
+        assert_eq!(index.ampps_by_gtin(barcode).len(), count as usize);
+        c.bench_function(&format!("shared GTIN/{count}"), |b| {
+            b.iter(|| index.ampps_by_gtin(black_box(barcode)))
+        });
+    }
+}
+
+criterion_group!(benches, release_from_dir, history_order, shared_barcode);
 criterion_main!(benches);

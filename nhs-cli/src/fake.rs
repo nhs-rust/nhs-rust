@@ -90,6 +90,11 @@ pub fn run(args: Args) -> io::Result<()> {
         Kind::Epd => (usize::MAX, "rows"),
         _ => (Fake::MAX_ORGANISATIONS, "organisations"),
     };
+    if matches!(args.kind, Kind::Dmd) && args.count == 0 {
+        return Err(invalid(
+            "a dm+d release requires at least one medicine".to_owned(),
+        ));
+    }
     if args.count > most {
         return Err(invalid(format!("there are only {most} fake {what}")));
     }

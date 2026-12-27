@@ -100,6 +100,15 @@ impl Client {
             .read_to_string()
             .map_err(|e| self.http_error(e))?;
         match parse_releases(&body, Some(&self.api_key)) {
+            // Preserve structured API errors, but a success body cannot
+            // override a failed HTTP request.
+            Ok(parsed) if !(200..300).contains(&status) => Err(Error::UnexpectedResponse {
+                status,
+                error: serde::de::Error::custom(format!(
+                    "body reported success (httpStatus {})",
+                    parsed.http_status
+                )),
+            }),
             Ok(parsed) => Ok(parsed.releases),
             Err(Error::Json(error)) => Err(Error::UnexpectedResponse { status, error }),
             Err(other) => Err(other),

@@ -15,6 +15,8 @@ cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
+GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
+
 在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，批准后即可用 `winget install nhs` 安装。
 
 ## 查询 ODS 代码：`nhs ods`
@@ -45,6 +47,8 @@ nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
+
+`nhs fake dmd` 要求药品数量至少为 1。
 
 从 0.2.1 版起，`nhs fake all` 会生成至少六种药品和足够覆盖 `--practices` 指定诊所数量的 ODS 记录。命令会在写入前检查处方月份。使用 `--force` 时，只有在新文件写入成功后，才会逐个替换原有的普通文件。
 

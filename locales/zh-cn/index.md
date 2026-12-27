@@ -39,7 +39,7 @@
 
 **药品与器械字典（dm+d）** 是 NHS 的标准药品和医疗器械清单，每一项都有一个代码。它覆盖全英国，由 NHSBSA 与 NHS England 共同维护。它从五个层级描述每个产品，从物质（例如“对乙酰氨基酚”）一直到特定包装中的特定品牌，每个代码都是 SNOMED CT 标识符。
 
-`nhs-dmd` 将每周的 dm+d 发布（解压后的 XML 文件）解析为 Rust 类型并附带编码字段的查找表，还通过 `release.index()` 提供按 SNOMED CT 代码（含历史代码）、GTIN 条码或补充 BNF 代码的 O(1) 快速索引查找。
+`nhs-dmd` 将每周的 dm+d 发布（解压后的 XML 文件）解析为 Rust 类型并附带编码字段的查找表，还通过 `release.index()` 提供按 SNOMED CT 代码（含历史代码）、GTIN 条码或补充 BNF 代码的 快速索引查找。 查找键的预期时间为 O(1)，处理 k 条匹配的 GTIN 或 BNF 记录的预期时间为 O(k)。
 
 ### [nhs-trud](topics/nhs-trud-下载客户端/)：获取参考文件
 
@@ -51,7 +51,7 @@
 
 **英格兰处方数据集（EPD）** 列出英格兰初级保健开具并在社区配发的每一个处方项目，按月份、诊所和药品汇总：项目数、数量和费用。NHSBSA 每月依据开放政府许可（Open Government Licence）发布该数据集。每个月的文件约 1700 万行、7 GB。
 
-`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数，因此合计可以精确到便士。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。
+`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。
 
 ### [nhs-cli](topics/nhs-命令行工具/) 和 [nhs-fake](topics/nhs-虚构数据/)：测试用数据
 
@@ -65,6 +65,8 @@ podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 
 ## 数据
 

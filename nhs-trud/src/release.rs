@@ -6,17 +6,43 @@ use serde::{Deserialize, Serialize};
 
 /// The release list endpoint's JSON response.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", try_from = "WireResponse")]
 pub struct ReleasesResponse {
     /// API version, such as `"1"`.
     pub api_version: String,
-    /// Releases, newest first. Absent on some error responses.
-    #[serde(default)]
+    /// Releases, newest first. A successful response must include this array.
     pub releases: Vec<Release>,
     /// HTTP status, repeated in the body.
     pub http_status: u16,
     /// Status message, such as `"OK"`.
     pub message: String,
+}
+
+// TRUD can omit the list on errors. Keep absence distinct from an empty list
+// until we know the API status, regardless of JSON field order.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WireResponse {
+    api_version: String,
+    releases: Option<Vec<Release>>,
+    http_status: u16,
+    message: String,
+}
+
+impl TryFrom<WireResponse> for ReleasesResponse {
+    type Error = &'static str;
+
+    fn try_from(response: WireResponse) -> Result<Self, Self::Error> {
+        if (200..300).contains(&response.http_status) && response.releases.is_none() {
+            return Err("successful TRUD response requires a releases array");
+        }
+        Ok(Self {
+            api_version: response.api_version,
+            releases: response.releases.unwrap_or_default(),
+            http_status: response.http_status,
+            message: response.message,
+        })
+    }
 }
 
 /// One release of a TRUD item.

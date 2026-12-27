@@ -33,11 +33,13 @@ for vmp in &release.vmp.vmps.items {
 # Ok::<(), nhs_dmd::Error>(())
 ```
 
-`Release::from_dir` identifies each XML file by its root element, not by its file name. Call `release.index()` to build an `Index` for O(1) lookups by typed identifier, untyped SNOMED CT `u64` (including historic IDs from `V*IDPREV` and supplementary `HISTORY`), GTIN barcode (`ampps_by_gtin` and `ampps_by_gtin_on`), or supplementary BNF code (`bnf_for_vmp` and `vmps_by_bnf`). You can also parse a single file with `nhs_dmd::from_str` or `nhs_dmd::from_reader`.
+`Release::from_dir` identifies each XML file by its root element, not by its file name. Call `release.index()` to build an `Index` for lookups by typed identifier, untyped SNOMED CT `u64` (including historic IDs from `V*IDPREV` and supplementary `HISTORY`), GTIN barcode (`ampps_by_gtin` and `ampps_by_gtin_on`), or supplementary BNF code (`bnf_for_vmp` and `vmps_by_bnf`). You can also parse a single file with `nhs_dmd::from_str` or `nhs_dmd::from_reader`.
 
 - Historic codes are followed through chains: if 1 became 2 and 2 became 3, then 1 finds 3.
 - A GTIN matches with or without its leading zero, so 13 and 14 digit forms are the same.
-- An optional element that is missing or empty is `None`. A file without its main section is an error, not an empty list.
+- Finding a key takes expected O(1) time. GTIN filtering and deduplication take expected O(k) time for k matching records. Returning k BNF matches takes O(k).
+- The seven core files require `VTM`, `ING`, `VMPS/VMP`, `AMPS/AMP`, `VMPPS/VMPP`, `AMPPS/AMPP`, and both `UNIT_OF_MEASURE` and `SUPPLIER` in the lookup file. A supplied GTIN file requires `AMPPS/AMPP`. The supplementary BNF file allows either or both of `VMPS` and `AMPS` to be absent, so `<BNF_DETAILS/>` is valid.
+- A missing or blank optional XML element becomes `None`. JSON preserves empty and whitespace-only strings.
 - Every type reads back the JSON that it writes with Serde.
 
 ## Data licence

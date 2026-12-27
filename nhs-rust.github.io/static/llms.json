@@ -48,7 +48,7 @@
       "name": "nhs-dmd",
       "path": "nhs-dmd",
       "docs": "https://docs.rs/nhs-dmd",
-      "summary": "Parsers and zero-copy O(1) lookup index for the dm+d weekly XML release.",
+      "summary": "Parsers and zero-copy hash index for the dm+d weekly XML release.",
       "entry_points": [
         "Release::from_dir",
         "Release::index",
@@ -134,7 +134,8 @@
         {
           "method": "Podman",
           "platforms": ["Linux", "macOS", "Windows"],
-          "command": "podman run --rm ghcr.io/nhs-rust/nhs"
+          "command": "podman run --rm ghcr.io/nhs-rust/nhs",
+          "note": "Private package. Requires GHCR read access. Alternatively run bin/container build from a checkout and use nhs:latest."
         }
       ],
       "releases": "https://github.com/nhs-rust/nhs-rust/releases",

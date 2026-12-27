@@ -2,7 +2,7 @@
 
 قارئ متدفق بلغة Rust لـ **مجموعة بيانات الوصفات الطبية في إنجلترا** الصادرة عن NHSBSA ‏(English Prescribing Dataset، EPD): كل بند وصفة كتبه واصفو الرعاية الأولية في NHS بإنجلترا وصُرف في المجتمع، مجمّعًا حسب الشهر والعيادة والمستحضر.
 
-كل ملف شهري هو ملف CSV يضم نحو 17 مليون صف بحجم 7 GB. يحتفظ `Reader` بصف واحد في كل مرة، لذلك لا يزداد استهلاك الذاكرة مع حجم الملف، والتكاليف قيم `Decimal` دقيقة، فتأتي المجاميع صحيحة حتى آخر بنس. ويدعم `Row` و`YearMonth` التسلسل عبر `serde::Serialize` و`serde::Deserialize`، كما تحوّل الدوال `YearMonth::first_day` و`YearMonth::last_day` و`YearMonth::contains` بين شهر التقرير و`Date` ‏(`jiff::civil::Date`).
+كل ملف شهري هو ملف CSV يضم نحو 17 مليون صف بحجم 7 GB. يحتفظ `Reader` بصف واحد في كل مرة، لذلك لا يزداد استهلاك الذاكرة مع حجم الملف، والتكاليف قيم `Decimal` دقيقة. ويدعم `Row` و`YearMonth` التسلسل عبر `serde::Serialize` و`serde::Deserialize`، كما تحوّل الدوال `YearMonth::first_day` و`YearMonth::last_day` و`YearMonth::contains` بين شهر التقرير و`Date` ‏(`jiff::civil::Date`).
 
 - الحزمة: https://crates.io/crates/nhs-epd
 - التوثيق: https://docs.rs/nhs-epd
@@ -28,7 +28,10 @@ use nhs_epd::{Decimal, Reader};
 
 let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
-    nic += row?.nic;
+    let value = row?.nic;
+    let scale = nic.scale().max(value.scale());
+    nic = nic.checked_add(value).filter(|sum| sum.scale() >= scale)
+        .ok_or("NIC total outside exact decimal range")?;
 }
 ```
 
@@ -40,7 +43,7 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 بدءًا من الإصدار 0.1.1، يرفض القارئ تكرار الأعمدة المعروفة ووجود شرطة سفلية في الأعداد العشرية. يقبل `nic_by_practice` بيانات شهر واحد فقط في كل ملف.
 
-تزداد الذاكرة بعدد العيادات، لا بعدد الصفوف. وعلى أول 100 MB من ملف سبتمبر 2026 (253,005 صفوف)، طابقت المجاميع حسابًا مستقلًا تمامًا.
+يتوقف التقريران قبل كتابة CSV إذا تجاوز مقدار مجموع التكاليف 96 بت عند أدق مقياس للمدخلات (0–28 منزلة عشرية) أو تجاوز العد حد `u64`. يتحقق اختبار أداء القراءة المتدفقة من مجاميع 16,384 صفًا اصطناعيًا.
 
 ## التكاليف حسب حالة العيادة والمنتج
 

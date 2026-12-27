@@ -39,7 +39,7 @@ Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau me
 
 **Geiriadur Meddyginiaethau a Dyfeisiau (dm+d)** yw rhestr safonol y GIG o feddyginiaethau a dyfeisiau meddygol, gyda chod ar gyfer pob un. Mae'n cwmpasu'r DU gyfan, ac mae NHSBSA yn ei gynnal gyda NHS England. Mae'n disgrifio pob cynnyrch ar bum lefel, o'r sylwedd (er enghraifft, "paracetamol") i frand penodol mewn pecyn penodol, ac mae pob cod yn ddynodwr SNOMED CT.
 
-Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipio) yn fathau Rust gyda'r tablau chwilio ar gyfer ei feysydd codedig, ac mae `release.index()` yn adeiladu mynegai O(1) ar gyfer codau SNOMED CT (gan gynnwys codau hanesyddol), codau bar GTIN, a chodau BNF atodol.
+Mae `nhs-dmd` yn dosrannu rhyddhad wythnosol dm+d (y ffeiliau XML wedi'u dadsipio) yn fathau Rust gyda'r tablau chwilio ar gyfer ei feysydd codedig, ac mae `release.index()` yn adeiladu mynegai ar gyfer codau SNOMED CT (gan gynnwys codau hanesyddol), codau bar GTIN, a chodau BNF atodol. Yr amser disgwyliedig i ddod o hyd i allwedd yw O(1). Yr amser disgwyliedig i brosesu k cofnod GTIN neu BNF cyfatebol yw O(k).
 
 ### [nhs-trud](topics/nhs-cleient-trud/): cael y ffeiliau cyfeirio
 
@@ -51,7 +51,7 @@ Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, yn gwirio ei faint
 
 Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgrifennwyd ym maes gofal sylfaenol yn Lloegr ac a weinyddwyd yn y gymuned, fesul mis, practis, a chynnyrch: nifer yr eitemau, y swm, a'r gost. Mae NHSBSA yn ei chyhoeddi bob mis o dan y Drwydded Llywodraeth Agored. Mae pob ffeil fisol tua 17 miliwn o resi a 7 GB.
 
-Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`).
+Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`).
 
 ### [nhs-cli](topics/nhs-llinell-orchymyn/) a [nhs-fake](topics/nhs-data-ffug/): data ar gyfer profi
 
@@ -65,6 +65,8 @@ podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 
 ## Data
 

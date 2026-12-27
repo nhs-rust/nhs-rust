@@ -63,6 +63,9 @@ case $cmd in
     image=${image_arg:-nhs:$version}
     engine_name=$(basename "$engine")
 
+    user=$("$engine" image inspect --format '{{.Config.User}}' "$image")
+    [ "$user" = "65532:65532" ] || { echo "container test: unexpected user $user" >&2; exit 1; }
+
     # 1. Locked-down version check.
     got_version=$(engine_run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges "$image" --version)
     if [ "$got_version" != "nhs $version" ]; then
@@ -82,25 +85,30 @@ case $cmd in
 
     # 3. Deterministic NHS number generation.
     numbers=$(engine_run --rm --read-only --cap-drop=ALL "$image" fake nhs-number -n 3 --seed 7)
-    line_count=$(printf '%s\n' "$numbers" | wc -l | tr -d ' ')
-    if [ "$line_count" -ne 3 ]; then
-      echo "container test: expected 3 NHS numbers, got $line_count" >&2
-      exit 1
-    fi
-    printf '%s\n' "$numbers" | grep -Eqx '[0-9]{10}' || true
-    bad=$(printf '%s\n' "$numbers" | grep -Evx '[0-9]{10}' || true)
-    if [ -n "$bad" ]; then
-      echo "container test: unexpected NHS number output: $bad" >&2
-      exit 1
-    fi
+    expected='9996849724
+9992969253
+9999088783'
+    [ "$numbers" = "$expected" ] || { echo "container test: wrong seeded numbers" >&2; exit 1; }
 
-    # 4. Default non-root write inside /data.
-    engine_run --rm --cap-drop=ALL --security-opt=no-new-privileges \
+    # 4. Check the file actually written in the default user's working directory.
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/nhs-container-test.XXXXXX")
+    cleanup() {
+      if [ -s "$tmp/id" ]; then
+        "$engine" rm "$(cat "$tmp/id")" >/dev/null
+      fi
+      rm -rf "$tmp"
+    }
+    trap cleanup EXIT
+    engine_run --cidfile "$tmp/id" --cap-drop=ALL --security-opt=no-new-privileges \
       "$image" fake epraccur -n 2 --seed 1 -o epraccur.csv >/dev/null
+    "$engine" cp "$(cat "$tmp/id"):/data/epraccur.csv" "$tmp/actual.csv"
+    # POSIX cksum and byte length of the two seed-1 rows.
+    [ "$(cksum <"$tmp/actual.csv")" = "2589547058 371" ] || {
+      echo "container test: incorrect epraccur.csv contents" >&2
+      exit 1
+    }
 
     # 5. Bind-mount round-trip: generate sample data, then look up ZZ0001 read-only.
-    tmp=$(mktemp -d "${TMPDIR:-/tmp}/nhs-container-test.XXXXXX")
-    trap 'rm -rf "$tmp"' EXIT
     uid=$(id -u)
     gid=$(id -g)
     case "$engine_name" in
@@ -117,8 +125,8 @@ case $cmd in
           "$image" fake all -n 5 --seed 1 -o /data/sample >/dev/null
         ;;
     esac
-    for required in "$tmp/sample/epraccur.csv" "$tmp/sample/epd.csv" "$tmp/sample/dmd"; do
-      if [ ! -e "$required" ]; then
+    for required in "$tmp/sample/epraccur.csv" "$tmp/sample/epd.csv" "$tmp"/sample/dmd/f_vmp2_*.xml; do
+      if [ ! -f "$required" ] || [ ! -s "$required" ]; then
         echo "container test: missing generated path $required" >&2
         exit 1
       fi
@@ -128,7 +136,7 @@ case $cmd in
       --volume "$tmp/sample:/data:ro" \
       "$image" ods --on 2026-09-01 ZZ0001)
     case "$ods_out" in
-      "ZZ0001	"*) ;;
+      "ZZ0001	open	2004-04-01		GP practice	EXAMPLE BRIARWOOD SURGERY 1") ;;
       *)
         echo "container test: unexpected ods lookup output: $ods_out" >&2
         exit 1

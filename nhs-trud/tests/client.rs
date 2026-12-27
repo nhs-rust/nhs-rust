@@ -26,7 +26,7 @@ pub(crate) fn serve_with(respond: impl Fn(TcpStream) + Send + Sync + 'static) ->
     base
 }
 
-fn part_files(dir: &std::path::Path) -> usize {
+pub(crate) fn part_files(dir: &std::path::Path) -> usize {
     std::fs::read_dir(dir)
         .unwrap()
         .filter(|e| {

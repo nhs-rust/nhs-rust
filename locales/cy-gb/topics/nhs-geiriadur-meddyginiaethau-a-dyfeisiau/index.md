@@ -32,7 +32,9 @@ for vmp in &release.vmp.vmps.items {
 }
 ```
 
-Mae `Release::from_dir` yn adnabod pob ffeil XML yn ôl ei helfen wraidd, nid yn ôl enw'r ffeil. Galwch `release.index()` i adeiladu `Index` ar gyfer chwiliadau O(1) yn ôl dynodydd wedi'i deipio, cod SNOMED CT `u64` (gan gynnwys codau hanesyddol o `V*IDPREV` a `HISTORY`), cod bar GTIN (`ampps_by_gtin` a `ampps_by_gtin_on`), neu god BNF atodol (`bnf_for_vmp` a `vmps_by_bnf`). Gallwch hefyd ddosrannu un ffeil gyda `nhs_dmd::from_str` neu `nhs_dmd::from_reader`. Dilynir cadwyni o godau hanesyddol hyd at y cod cyfredol, ac mae GTIN yn cyfateb gyda'r sero arweiniol neu hebddo. Mae ffeil heb ei phrif adran yn wall.
+Mae `Release::from_dir` yn adnabod pob ffeil XML yn ôl ei helfen wraidd, nid yn ôl enw'r ffeil. Galwch `release.index()` i adeiladu `Index` ar gyfer chwiliadau yn ôl dynodydd wedi'i deipio, cod SNOMED CT `u64` (gan gynnwys codau hanesyddol o `V*IDPREV` a `HISTORY`), cod bar GTIN (`ampps_by_gtin` a `ampps_by_gtin_on`), neu god BNF atodol (`bnf_for_vmp` a `vmps_by_bnf`). Gallwch hefyd ddosrannu un ffeil gyda `nhs_dmd::from_str` neu `nhs_dmd::from_reader`. Dilynir cadwyni o godau hanesyddol hyd at y cod cyfredol, ac mae GTIN yn cyfateb gyda'r sero arweiniol neu hebddo. Yr amser disgwyliedig i ddod o hyd i allwedd yw O(1). Yr amser disgwyliedig i brosesu k cofnod GTIN neu BNF cyfatebol yw O(k).
+
+Mae'r ffeiliau craidd yn gofyn am `VTM`, `ING`, `VMPS/VMP`, `AMPS/AMP`, `VMPPS/VMPP`, `AMPPS/AMPP`, `UNIT_OF_MEASURE`, `SUPPLIER`. Mae angen `AMPPS/AMPP` ar ffeil GTIN. Gall `VMPS` ac `AMPS` fod yn absennol o'r ffeil BNF atodol. Daw elfennau XML dewisol gwag yn `None`. Mae JSON yn cadw llinynnau gwag a bylchau.
 
 ## Trwydded data
 

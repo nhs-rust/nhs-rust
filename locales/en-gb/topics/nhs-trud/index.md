@@ -23,6 +23,8 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
+The client accepts a release list only when both the HTTP status and `httpStatus` are in the 2xx range. The response must include a `releases` array. An empty array means there are no releases.
+
 `download` writes a temporary `.part` file and renames it only after the size and SHA-256 match the release, so a failed download never leaves a file under the final name. If a verified file is already there, it is not downloaded again. With the default `unzip` feature enabled, `download_and_unzip` and `nhs_trud::unzip` extract the archive (including top-level nested `.zip` files) while rejecting path traversal and symlinks.
 
 Stalled connections time out, a download stops if it passes the size stated in the release, and extraction stops at 32 GiB. Change these limits with `Client::with_limits`. There is no limit on total time, because archives are large.

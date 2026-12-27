@@ -5,6 +5,8 @@
 //! Supply the unzipped dm+d directory. Status is from the supplied ODS snapshot,
 //! which may differ from the practice's status in the prescribing month.
 
+#[path = "../common/mod.rs"]
+mod common;
 mod report;
 
 use nhs_dmd::Release;

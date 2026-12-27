@@ -74,7 +74,7 @@ Every NHS organisation has an **ODS code**: for example, a GP practice has a cod
 
 The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of medicines and medical devices, with a code for each. It is UK-wide, and NHSBSA maintains it with NHS England. It describes each product at five levels, from the substance (for example, "paracetamol") down to a specific brand in a specific pack, and every code is a SNOMED CT identifier.
 
-`nhs-dmd` parses a weekly dm+d release (the unzipped XML files) into Rust types with the lookup tables for its coded fields, and provides `release.index()` for O(1) lookups by SNOMED CT code (including historic IDs), GTIN barcode, or supplementary BNF code.
+`nhs-dmd` parses a weekly dm+d release (the unzipped XML files) into Rust types with the lookup tables for its coded fields, and provides `release.index()` for lookups by SNOMED CT code (including historic IDs), GTIN barcode, or supplementary BNF code. Finding a key takes expected O(1) time. Processing k matches takes expected O(k).
 
 ### nhs-trud: getting the reference files
 
@@ -86,7 +86,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 The **English Prescribing Dataset (EPD)** lists every prescription item written in English primary care and dispensed in the community, by month, practice, and product: the number of items, the quantity, and the cost. NHSBSA publishes it monthly under the Open Government Licence. Each monthly file is about 17 million rows and 7 GB.
 
-`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals, so totals add up to the penny. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
+`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
 
 ### nhs-cli and nhs-fake: data to test with
 
@@ -96,9 +96,11 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
 winget install nhs              # winget, on Windows
 cargo install nhs-cli           # or with Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # or with Podman/Docker
+podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # requires GHCR read access
 nhs fake epraccur -n 100 -o epraccur.csv
 ```
+
+The GHCR image is private. Without package access, run `bin/container build` from a checkout and use `nhs:latest` locally. See the [container instructions](nhs-cli/README.md#with-podman-or-docker).
 
 The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 

@@ -1,3 +1,4 @@
+use crate::common;
 use nhs_dmd::Release;
 use nhs_epd::{Decimal, Reader};
 use nhs_ods::{Directory, Lookup};
@@ -39,8 +40,8 @@ pub fn write(
             .then_some(row.bnf_presentation_code);
         let key = (row.year_month, status, row.snomed_code, bnf);
         let costs = totals.entry(key).or_insert_with(Costs::default);
-        costs.nic += row.nic;
-        costs.actual += row.actual_cost;
+        costs.nic = common::add(costs.nic, row.nic)?;
+        costs.actual = common::add(costs.actual, row.actual_cost)?;
     }
 
     let mut csv = csv::Writer::from_writer(output);

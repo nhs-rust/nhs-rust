@@ -20,6 +20,8 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweith
 | Rhanbarthau NHS England | `eauth.csv` | `read_nhs_england_regions` |
 | Rhwydweithiau gofal sylfaenol | `epcn.csv` | `read_primary_care_networks` |
 
+Mae `read_nhs_england_regions` yn dychwelyd rhestr wag ar gyfer mewnbwn gwag neu resi gwag yn unig. Os oes rhesi nad ydynt yn wag ond dim rhanbarthau, mae'n dychwelyd `Error::NoRegions`.
+
 Mae `read_network_memberships` yn darllen pa bractisau meddygon teulu sydd ym mha rwydwaith, o `epcncorepartnerdetails.csv`. Mae angen fersiwn 0.2.0 neu ddiweddarach ar gyfer rhwydweithiau gofal sylfaenol.
 
 ## Defnydd

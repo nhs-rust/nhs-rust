@@ -4,6 +4,16 @@ What changed for people who use the crates or the `nhs` command. Each crate has 
 
 From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves a crate to 0.2.0.
 
+## Unreleased
+
+- `nhs fake dmd` rejects a count of zero before it writes any files.
+- `nhs-epd` reads chemical codes from reduced retired exports. The cost examples return an error before writing a report if a total overflows or loses decimal precision.
+- `nhs-epd` and `nhs-ods` report physical line numbers for CSV files with lone CR line endings.
+- `nhs-dmd` preserves empty and whitespace-only optional JSON strings. GTIN lookup deduplicates packs in expected linear time while preserving their order.
+- Breaking change for exhaustive matches on `nhs_ods::Error`. The new `InvalidNhsNumber` variant keeps invalid NHS numbers distinct from invalid ODS codes and hides their digits.
+- Breaking change for users of `nhs_dmd::Error::Xml`, `nhs_trud::Error::Zip` and `nhs_trud::Error::Pgp`. Their payloads are now boxed errors. Use `Error::source` for the cause or `to_string()` for the message.
+- `nhs-trud` rejects release lists returned with an HTTP error. Successful responses must include a `releases` array. An explicit empty array still means there are no releases.
+
 ## nhs 0.2.3, nhs-core 0.1.2, nhs-ods 0.2.2, nhs-dmd 0.3.2, nhs-epd 0.1.2, nhs-trud 0.3.2, nhs-fake 0.2.2 and nhs-cli 0.2.3 (2026-12-26)
 
 - Added a Podman-first OCI container image (`Containerfile` and `.containerignore`) for the `nhs` command: a static musl binary running as non-root (`65532:65532`) on `scratch`.

@@ -80,6 +80,8 @@ The TRUD API has two endpoints ([docs](https://isd.digital.nhs.uk/trud/users/gue
 - Release list: `GET https://isd.digital.nhs.uk/trud/api/v1/keys/{key}/items/{item}/releases[?latest]`
 - Release download: `GET` the `archiveFileUrl` from a release
 
+The client accepts a release list only when both the HTTP status and `httpStatus` are in the 2xx range. The response must include a `releases` array. An empty array means there are no releases.
+
 Errors from the list endpoint come back as JSON with an `httpStatus`: 400 for an invalid key, 404 for an unknown item or one you are not subscribed to. This crate returns them as `Error::Api`. Every download error is an HTTP 404.
 
 TRUD asks automated downloads to run on weekdays between 8am and 6pm, or between midnight and 6am (UK time), to avoid planned maintenance.

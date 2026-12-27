@@ -105,8 +105,8 @@ pub fn read_sub_icb_locations<R: Read>(reader: R) -> Result<Vec<Organisation>, E
 ///
 /// The file also lists government office regions (with one-letter codes), Welsh
 /// bodies, and former IT programmes. Rows are kept only if the name contains
-/// `REGION` but not `GOVERNMENT OFFICE`; the rest are skipped. If every row was
-/// skipped, the result is [`Error::NoRegions`].
+/// `REGION` and excludes `GOVERNMENT OFFICE`. Empty or blank input returns
+/// an empty list. Nonblank input with no regions returns [`Error::NoRegions`].
 pub fn read_nhs_england_regions<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::NhsEnglandRegion)
 }
@@ -225,7 +225,7 @@ fn rows<R: Read>(reader: R) -> impl Iterator<Item = Result<Row, Error>> {
                 let end = csv.position();
                 let line = csv
                     .get_ref()
-                    .start_line(end.byte(), end.line(), record.as_slice());
+                    .start_line_fields(end.byte(), end.line(), record.iter());
                 record.trim();
                 Some(Ok(Row { record, line }))
             }

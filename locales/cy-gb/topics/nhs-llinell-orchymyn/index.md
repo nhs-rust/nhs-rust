@@ -15,6 +15,8 @@ cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
 
+Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
+
 Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diweddaraf](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` i'r rhan fwyaf, `aarch64` ar gyfer Arm), a rhedwch y ffeil `nhs.exe` sydd ynddi. Mae'r pecyn winget yn aros am gymeradwyaeth Microsoft. Ar ôl hynny, bydd `winget install nhs` yn ei osod.
 
 ## Chwilio am godau ODS: `nhs ods`
@@ -45,6 +47,8 @@ nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 ```
+
+Mae angen o leiaf un feddyginiaeth ar `nhs fake dmd`.
 
 O fersiwn 0.2.1 ymlaen, mae `nhs fake all` yn cynnwys o leiaf chwe meddyginiaeth a digon o gofnodion ODS ar gyfer `--practices`. Mae’r gorchymyn yn gwirio’r mis rhagnodi cyn ysgrifennu. Gyda `--force`, dim ond ar ôl ysgrifennu’r ffeil newydd yn llwyddiannus y bydd yn disodli pob ffeil reolaidd.
 

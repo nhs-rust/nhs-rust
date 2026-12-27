@@ -11,6 +11,8 @@
 //! Output is CSV, one line per practice code, sorted by code:
 //! `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC`.
 
+#[path = "../common/mod.rs"]
+mod common;
 mod report;
 use std::io::Read;
 

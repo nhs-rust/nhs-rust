@@ -39,11 +39,12 @@ pub(crate) fn flag<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
 pub(crate) trait Field: Sized {
     /// True if JSON holds this type as a number, not a string.
     const IS_NUMBER: bool = false;
+    const IS_TEXT: bool = false;
 
     fn from_text(text: &str) -> Option<Self>;
 }
 
-/// An optional field. Absent, null, and empty all mean `None`.
+/// Absent fields, nulls and blank XML elements are absent. JSON strings are literal.
 pub(crate) fn optional<'de, D: Deserializer<'de>, T: Field>(d: D) -> Result<Option<T>, D::Error> {
     struct Optional<T>(PhantomData<T>);
 
@@ -61,19 +62,40 @@ pub(crate) fn optional<'de, D: Deserializer<'de>, T: Field>(d: D) -> Result<Opti
         fn visit_some<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
             if T::IS_NUMBER {
                 d.deserialize_u64(self)
+            } else if T::IS_TEXT {
+                // quick-xml presents elements as maps, JSON presents strings directly.
+                d.deserialize_any(self)
             } else {
                 d.deserialize_str(self)
             }
         }
 
         fn visit_u64<E: Error>(self, n: u64) -> Result<Self::Value, E> {
+            if !T::IS_NUMBER {
+                return Err(E::invalid_type(Unexpected::Unsigned(n), &self));
+            }
             T::from_text(&n.to_string())
                 .map(Some)
                 .ok_or_else(|| E::invalid_value(Unexpected::Unsigned(n), &self))
         }
 
+        fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+            use serde::Deserialize;
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Element {
+                #[serde(rename = "$text", default)]
+                text: String,
+            }
+            let element = Element::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+            if element.text.trim().is_empty() {
+                return Ok(None);
+            }
+            self.visit_str(&element.text)
+        }
+
         fn visit_str<E: Error>(self, text: &str) -> Result<Self::Value, E> {
-            if text.trim().is_empty() {
+            if !T::IS_TEXT && text.trim().is_empty() {
                 return Ok(None);
             }
             T::from_text(text)
@@ -107,12 +129,16 @@ number_field!(
 );
 
 impl Field for String {
+    const IS_TEXT: bool = true;
+
     fn from_text(text: &str) -> Option<Self> {
         Some(text.to_owned())
     }
 }
 
 impl Field for Code {
+    const IS_TEXT: bool = true;
+
     fn from_text(text: &str) -> Option<Self> {
         Some(text.into())
     }

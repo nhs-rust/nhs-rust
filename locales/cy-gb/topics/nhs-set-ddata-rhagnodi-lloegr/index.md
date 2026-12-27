@@ -2,7 +2,7 @@
 
 Darllenydd Rust ffrydio ar gyfer **Set Ddata Rhagnodi Lloegr** NHSBSA (English Prescribing Dataset, EPD): pob eitem bresgripsiwn a ysgrifennwyd gan ragnodwyr gofal sylfaenol y GIG yn Lloegr ac a weinyddwyd yn y gymuned, wedi'i chrynhoi fesul mis, practis, a chyflwyniad.
 
-Mae pob ffeil fisol yn CSV o tua 17 miliwn o resi a 7 GB. Mae `Reader` yn dal un rhes ar y tro, felly nid yw'r defnydd o'r cof yn tyfu gyda'r ffeil, ac mae'r costau'n werthoedd `Decimal` union, felly mae'r cyfansymiau'n gywir i'r geiniog. Mae `Row` a `YearMonth` yn gweithredu `serde::Serialize` a `serde::Deserialize`, ac mae `YearMonth::first_day`, `YearMonth::last_day`, a `YearMonth::contains` yn trosi i ac o `Date` (`jiff::civil::Date`).
+Mae pob ffeil fisol yn CSV o tua 17 miliwn o resi a 7 GB. Mae `Reader` yn dal un rhes ar y tro, felly nid yw'r defnydd o'r cof yn tyfu gyda'r ffeil, ac mae'r costau'n werthoedd `Decimal` union. Mae `Row` a `YearMonth` yn gweithredu `serde::Serialize` a `serde::Deserialize`, ac mae `YearMonth::first_day`, `YearMonth::last_day`, a `YearMonth::contains` yn trosi i ac o `Date` (`jiff::civil::Date`).
 
 - Crate: https://crates.io/crates/nhs-epd
 - Dogfennaeth: https://docs.rs/nhs-epd
@@ -28,7 +28,10 @@ use nhs_epd::{Decimal, Reader};
 
 let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
-    nic += row?.nic;
+    let value = row?.nic;
+    let scale = nic.scale().max(value.scale());
+    nic = nic.checked_add(value).filter(|sum| sum.scale() >= scale)
+        .ok_or("NIC total outside exact decimal range")?;
 }
 ```
 
@@ -40,7 +43,7 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 O fersiwn 0.1.1 ymlaen, mae’r darllenydd yn gwrthod colofnau cydnabyddedig sy’n ymddangos fwy nag unwaith a thanlinellau mewn rhifau degol. Dim ond un mis fesul ffeil y mae `nic_by_practice` yn ei dderbyn.
 
-Mae'r cof yn tyfu gyda nifer y practisau, nid nifer y rhesi. Ar 100 MB cyntaf ffeil Medi 2026 (253,005 o resi), roedd y cyfansymiau'n cyfateb yn union i gyfrifiad annibynnol.
+Mae'r ddau adroddiad yn stopio cyn ysgrifennu CSV os yw cyfanswm cost yn fwy na 96 did ar raddfa fwyaf manwl y mewnbynnau (0–28 lle degol) neu os yw cyfrif yn fwy na therfyn `u64`. Mae'r meincnod ffrydio'n gwirio cyfansymiau 16,384 o resi synthetig.
 
 ## Costau yn ôl statws y practis a’r cynnyrch
 

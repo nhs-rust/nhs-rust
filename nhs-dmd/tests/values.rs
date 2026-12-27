@@ -72,7 +72,7 @@ fn files_without_their_main_section_are_errors() {
             panic!("{section}: expected an error");
         };
         let expected = format!("missing field `{section}`");
-        assert!(error.contains(&expected), "{error}");
+        assert!(error.to_string().contains(&expected), "{error}");
     }
     missing::<vtm::VtmFile>("<VIRTUAL_THERAPEUTIC_MOIETIES/>", "VTM");
     missing::<ingredient::IngredientFile>("<INGREDIENT_SUBSTANCES/>", "ING");
@@ -165,4 +165,42 @@ fn a_file_that_cannot_be_read_is_an_io_error() {
         panic!("{result:?}");
     };
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+}
+
+#[test]
+fn supplementary_bnf_sections_are_optional() {
+    assert_eq!(
+        from_str::<bnf::BnfFile>("<BNF_DETAILS/>").unwrap(),
+        bnf::BnfFile::default()
+    );
+}
+
+#[test]
+fn optional_strings_distinguish_json_strings_from_empty_xml() {
+    for text in ["", "  \t", " X "] {
+        let value = bnf::BnfVmp {
+            vmp_id: VmpId(1),
+            bnf: Some(text.into()),
+            atc: None,
+            ddd: None,
+            ddd_uom: None,
+        };
+        let json = serde_json::to_string(&value).unwrap();
+        assert_eq!(serde_json::from_str::<bnf::BnfVmp>(&json).unwrap(), value);
+        let json = serde_json::json!({"VTMID":1, "NM":"X", "ABBREVNM":text});
+        let item: vtm::Vtm = serde_json::from_value(json).unwrap();
+        assert_eq!(serde_json::to_value(item).unwrap()["ABBREVNM"], text);
+    }
+    let value: bnf::BnfVmp = from_str("<VMP><VPID>1</VPID><BNF> </BNF><ATC/></VMP>").unwrap();
+    assert_eq!((value.bnf, value.atc), (None, None));
+}
+
+#[test]
+fn xml_errors_keep_the_parse_cause() {
+    let error = from_str::<vtm::VtmFile>("<broken>").unwrap_err();
+    assert!(
+        std::error::Error::source(&error)
+            .unwrap()
+            .is::<quick_xml::DeError>()
+    );
 }

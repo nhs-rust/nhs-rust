@@ -20,6 +20,8 @@
 | مناطق NHS England | `eauth.csv` | `read_nhs_england_regions` |
 | شبكات الرعاية الأولية (PCN) | `epcn.csv` | `read_primary_care_networks` |
 
+تُرجع `read_nhs_england_regions` قائمة فارغة للمدخلات الفارغة أو التي لا تحتوي إلا على صفوف فارغة. إذا وُجدت صفوف غير فارغة بلا مناطق، تُرجع `Error::NoRegions`.
+
 تقرأ `read_network_memberships` من الملف `epcncorepartnerdetails.csv` أيّ العيادات تنتمي إلى أيّ شبكة. وتتطلب شبكات الرعاية الأولية الإصدار 0.2.0 أو أحدث.
 
 ## الاستخدام

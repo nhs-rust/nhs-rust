@@ -51,7 +51,7 @@ jobs:
         run: cargo test --locked --workspace --all-features
 
       - name: Check nhs-trud without default features
-        run: cargo test --locked -p nhs-trud --lib --no-default-features && cargo check --locked -p nhs-trud --all-targets --no-default-features
+        run: bin/test-trud-minimal
 
       - name: Check each nhs feature on its own
         run: |

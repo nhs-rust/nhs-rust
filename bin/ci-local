@@ -120,10 +120,11 @@ if [ "${CI_LOCAL_SCOPE_ACTIVE:-0}" = "1" ]; then
     ci="${CI_LOCAL_SCOPE_CI:-false}"
 elif [ "$changed" = "yes" ]; then
     if [ -n "$changed_base" ]; then
-        eval "$("$root/bin/ci-changes" --base "$changed_base" --format=env)"
+        scope_env=$("$root/bin/ci-changes" --base "$changed_base" --format=env)
     else
-        eval "$("$root/bin/ci-changes" --format=env)"
+        scope_env=$("$root/bin/ci-changes" --format=env)
     fi
+    eval "$scope_env"
 else
     rust=true
     crates="all"
@@ -395,8 +396,7 @@ run_gate_cmd() {
             done
             ;;
         nhs-trud-no-default-features)
-            cargo test -p nhs-trud --lib --no-default-features
-            cargo check -p nhs-trud --all-targets --no-default-features
+            bin/test-trud-minimal
             ;;
         rustdoc)
             # shellcheck disable=SC2086

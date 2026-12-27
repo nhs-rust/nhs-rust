@@ -80,8 +80,8 @@ When all eight crates are selected, `crates` collapses to `all`.
 Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, and Codefloe) invokes [`.githooks/pre-push`](../../../.githooks/pre-push) once per destination URL. Installed via `bin/install-hooks` (`make install-hooks`), the hook:
 
 1. Diffs `remote_sha..local_sha` (or `merge-base` with `origin/main` for new branches) and classifies changed files via `bin/ci-changes --stdin`, always including `docs` when commits are pushed.
-2. Computes a SHA-256 fingerprint over `(CI_PRE_PUSH_MODE, CI_KEEP_CACHE, CARGO_NEXTEST, HEAD, git status --porcelain=v1 --untracked-files=all, git diff --binary HEAD, and untracked non-ignored file contents)`.
-3. Stores verified `(fingerprint, categories, crates)` in `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`.
+2. Groups updates by target commit. Each tip runs in a clean checkout of that commit, using a temporary detached worktree when HEAD differs or local edits are present. Classifier failures stop verification.
+3. Stores up to 32 verified commits with runner options, categories and crates in `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`.
 4. Skips consecutive mirror pushes with an identical fingerprint when all required categories and crates are already stamped, or executes **only** the missing delta when an older mirror lags behind.
 5. Removes the stamp immediately if any gate fails, and respects `CI_PRE_PUSH_NO_CACHE=1`, `CI_PRE_PUSH_DRY_RUN=1`, and `CI_PRE_PUSH_MODE=off`.
 
@@ -93,7 +93,7 @@ The following checks are intentionally excluded from `--smoke` (and from `--chan
 
 - **Integration test binaries (`tests/main.rs`)**: every integration and property test, in all eight crates — deferred to `--fast`, `--full`, and CI.
 - **Non-default features and all targets**: `--all-features` (including `nhs-trud`'s `pgp` feature) and `--all-targets` (examples, benches, test harnesses) — deferred to `--fast`, `--full`, and CI.
-- **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
+- **`nhs-trud` without default features**: `cargo test -p nhs-trud --lib --tests --no-default-features` and `cargo check -p nhs-trud --all-targets --no-default-features` — deferred to `--fast`, `--full`, and CI.
 - **Doctests** — deferred to `--fast`, `--full`, and CI.
 - **Documentation build (`rustdoc`)**: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features` — deferred to `--fast`, `--full`, and CI.
 - **Static site build and MSRV / benchmarks**: `nhs-rust.github.io` `gen:content` + `build`, Rust `1.99` / `1.100` MSRV checks, and `cargo bench --no-run` — deferred to `--full` and CI (`msrv` job).

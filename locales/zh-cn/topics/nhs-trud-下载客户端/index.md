@@ -23,6 +23,8 @@ let latest = client.latest_release(items::DMD)?;
 let dir = client.download_and_unzip(&latest, "downloads")?;
 ```
 
+只有当 HTTP 状态码和 `httpStatus` 都在 2xx 范围内时，客户端才会接受发布版本列表。响应必须包含 `releases` 数组。空数组表示没有可用的发布版本。
+
 `download` 先写入临时的 `.part` 文件，只有在大小和 SHA-256 与发布信息一致后才重命名，因此下载失败不会在最终文件名下留下文件。如果已存在一个校验通过的文件，就不会重新下载。在默认启用的 `unzip` 功能下，`download_and_unzip` 和 `nhs_trud::unzip` 会解压压缩包（包括顶层嵌套的 `.zip` 文件），并拒绝路径穿越条目和符号链接。
 
 连接停滞时会超时；下载内容超过发布信息所列大小时会停止；解压达到 32 GiB 时会停止。可以用 `Client::with_limits` 更改这些限制。由于压缩包很大，总时长没有限制。

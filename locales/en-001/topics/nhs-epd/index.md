@@ -2,7 +2,7 @@
 
 A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
 
-Each monthly file is a CSV of about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny. `Row` and `YearMonth` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
+Each monthly file is a CSV of about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s. `Row` and `YearMonth` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
 
 - Crate: https://crates.io/crates/nhs-epd
 - Documentation: https://docs.rs/nhs-epd
@@ -28,7 +28,10 @@ use nhs_epd::{Decimal, Reader};
 
 let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
-    nic += row?.nic;
+    let value = row?.nic;
+    let scale = nic.scale().max(value.scale());
+    nic = nic.checked_add(value).filter(|sum| sum.scale() >= scale)
+        .ok_or("NIC total outside exact decimal range")?;
 }
 ```
 
@@ -40,7 +43,7 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 From version 0.1.1, the reader rejects duplicate recognised columns and underscores in decimals. `nic_by_practice` accepts only one month per file.
 
-Memory grows with the number of practices, not rows. On the first 100 MB of the September 2026 file (253,005 rows), the totals matched an independent sum exactly.
+Both reports stop before writing CSV if a cost total exceeds 96 bits at the finer input scale (0–28 decimal places) or a count exceeds `u64`. The streaming benchmark checks totals for 16,384 synthetic rows.
 
 ## Costs by practice status and product
 

@@ -2,7 +2,7 @@
 
 A streaming Rust reader for the NHSBSA **English Prescribing Dataset** (EPD): every prescription item written by NHS primary care prescribers in England and dispensed in the community, aggregated by month, practice, and presentation.
 
-Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s, so totals add up to the penny. `YearMonth` and `Row` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
+Each monthly file is a CSV with a header row: about 17 million rows and 7 GB. `Reader` holds one row at a time, so memory use does not grow with the file, and costs are exact `Decimal`s. `YearMonth` and `Row` implement `serde::Serialize` and `serde::Deserialize`, and `YearMonth::first_day`, `YearMonth::last_day`, and `YearMonth::contains` convert to and from `Date` (`jiff::civil::Date`).
 
 Also available as `nhs::epd`, with the `epd` feature of the [`nhs`](https://crates.io/crates/nhs) crate.
 
@@ -47,11 +47,13 @@ let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
     let row = row?;
     if row.bnf_chemical_substance_code == "0603020T0" { // prednisolone
-        nic += row.nic;
+        let scale = nic.scale().max(row.nic.scale());
+        nic = nic.checked_add(row.nic).filter(|sum| sum.scale() >= scale)
+            .ok_or("NIC total outside exact decimal range")?;
     }
 }
 println!("prednisolone NIC: £{nic}");
-# Ok::<(), nhs_epd::Error>(())
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Example: net ingredient cost by practice
@@ -64,7 +66,9 @@ From version 0.1.1, the reader rejects duplicate recognised columns and undersco
 
 It prints `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC` per practice, plus a summary on stderr. Its memory grows with the number of practices, not rows. Pass `-` to read standard input, for example piped from `curl`.
 
-On the first 100 MB of the September 2026 file (253,005 rows), it ran in 0.13 s with 3.5 MB peak memory, and its totals matched an independent Python `Decimal` sum exactly: 229 practices, 1,384,736 items, NIC £13,215,711.16.
+Both reports reject overflow and loss of precision before writing CSV. Every intermediate cost total must fit a 96-bit unsigned magnitude at the finer input scale (0–28 decimal places), with either sign. Item and row counts must fit `u64`.
+
+Run `cargo bench -p nhs-epd --bench epd` to measure setup and collection of four rows separately from streaming 16,384 synthetic rows. The streaming benchmark checks row count, item count and total NIC on every pass.
 
 ## Costs by practice status and product
 

@@ -17,7 +17,7 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 | Primary care networks | `epcn.csv` | `read_primary_care_networks` |
 
-Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips; it returns an error if there were no regions at all. Files must be UTF-8, as these reports are.
+Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips. Empty or blank input returns an empty list. If there are nonblank rows but no regions, the reader returns `Error::NoRegions`. Files must be UTF-8, as these reports are.
 
 Primary care networks need version 0.2.0 or later.
 

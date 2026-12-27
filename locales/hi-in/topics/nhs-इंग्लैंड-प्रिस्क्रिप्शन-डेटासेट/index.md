@@ -2,7 +2,7 @@
 
 NHSBSA के **इंग्लैंड प्रिस्क्रिप्शन डेटासेट** (English Prescribing Dataset, EPD) के लिए एक स्ट्रीमिंग Rust रीडर। इसमें इंग्लैंड में NHS प्राथमिक देखभाल प्रिस्क्राइबरों द्वारा लिखा गया और समुदाय में वितरित हर प्रिस्क्रिप्शन आइटम है, जो महीने, प्रैक्टिस और प्रस्तुति के अनुसार एकत्रित है।
 
-हर मासिक फ़ाइल लगभग 1.7 करोड़ पंक्तियों और 7 GB की CSV है। `Reader` एक समय में एक ही पंक्ति रखता है, इसलिए मेमोरी का उपयोग फ़ाइल के साथ नहीं बढ़ता; लागतें सटीक `Decimal` हैं, इसलिए योग पेनी तक सही आते हैं। `Row` और `YearMonth` `serde::Serialize` तथा `serde::Deserialize` लागू करते हैं, और `YearMonth::first_day`, `YearMonth::last_day` तथा `YearMonth::contains` `Date` (`jiff::civil::Date`) में व उससे रूपांतरण करते हैं।
+हर मासिक फ़ाइल लगभग 1.7 करोड़ पंक्तियों और 7 GB की CSV है। `Reader` एक समय में एक ही पंक्ति रखता है, इसलिए मेमोरी का उपयोग फ़ाइल के साथ नहीं बढ़ता; लागतें सटीक `Decimal` हैं। `Row` और `YearMonth` `serde::Serialize` तथा `serde::Deserialize` लागू करते हैं, और `YearMonth::first_day`, `YearMonth::last_day` तथा `YearMonth::contains` `Date` (`jiff::civil::Date`) में व उससे रूपांतरण करते हैं।
 
 - Crate: https://crates.io/crates/nhs-epd
 - दस्तावेज़: https://docs.rs/nhs-epd
@@ -28,7 +28,10 @@ use nhs_epd::{Decimal, Reader};
 
 let mut nic = Decimal::ZERO;
 for row in Reader::from_path("epd_snomed_202609.csv")? {
-    nic += row?.nic;
+    let value = row?.nic;
+    let scale = nic.scale().max(value.scale());
+    nic = nic.checked_add(value).filter(|sum| sum.scale() >= scale)
+        .ok_or("NIC total outside exact decimal range")?;
 }
 ```
 
@@ -40,7 +43,7 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 संस्करण 0.1.1 से रीडर पहचाने गए कॉलम की पुनरावृत्ति और दशमलव संख्याओं में अंडरस्कोर को अस्वीकार करता है। `nic_by_practice` हर फ़ाइल में केवल एक महीने का डेटा स्वीकार करता है।
 
-मेमोरी प्रैक्टिसों की संख्या के साथ बढ़ती है, पंक्तियों के साथ नहीं। सितंबर 2026 की फ़ाइल के पहले 100 MB (253,005 पंक्तियाँ) पर योग एक स्वतंत्र गणना से पूरी तरह मेल खाए।
+अगर अधिक दशमलव अंकों वाले इनपुट की सटीकता (0–28 दशमलव स्थान) पर लागत के योग को 96 बिट से ज़्यादा चाहिए या गिनती `u64` की सीमा पार करती है, तो दोनों रिपोर्ट CSV लिखने से पहले रुक जाती हैं। स्ट्रीमिंग बेंचमार्क 16,384 कृत्रिम पंक्तियों के योग जाँचता है।
 
 ## प्रैक्टिस की स्थिति और उत्पाद के अनुसार लागत
 

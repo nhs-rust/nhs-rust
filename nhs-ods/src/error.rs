@@ -4,6 +4,9 @@ pub enum Error {
     /// A string is not a valid ODS code.
     #[error("invalid ODS code: {0:?}")]
     InvalidCode(String),
+    /// An invalid NHS number converted from a shared validation error.
+    #[error("invalid NHS number")]
+    InvalidNhsNumber,
     /// A row has too few columns.
     #[error("line {line}: expected at least {expected} columns, found {found}")]
     TooFewColumns {
@@ -48,7 +51,7 @@ impl From<nhs_core::Error> for Error {
     fn from(e: nhs_core::Error) -> Self {
         match e {
             nhs_core::Error::InvalidOdsCode(code) => Self::InvalidCode(code),
-            other => Self::InvalidCode(other.to_string()),
+            nhs_core::Error::InvalidNhsNumber => Self::InvalidNhsNumber,
         }
     }
 }

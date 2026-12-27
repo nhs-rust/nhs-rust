@@ -346,6 +346,10 @@ fn dmd_writes_a_release_and_will_not_overwrite() {
     let dir = tempfile::tempdir().unwrap();
     let out_dir = dir.path().join("release");
     let path = out_dir.to_str().unwrap();
+    let out = nhs(&["fake", "dmd", "-n", "0", "--force", "-o", path]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("at least one medicine"));
+    assert!(!out_dir.exists());
     let out = nhs(&["fake", "dmd", "-n", "1000000", "-o", path]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(!out_dir.exists());
