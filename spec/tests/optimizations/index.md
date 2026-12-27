@@ -81,6 +81,7 @@ Pushing `main` across `origin`'s configured `pushurl` mirrors (GitHub, GitLab, a
 
 1. Diffs `remote_sha..local_sha` (or `merge-base` with `origin/main` for new branches) and classifies changed files via `bin/ci-changes --stdin`, always including `docs` when commits are pushed.
 2. Groups updates by target commit. Each tip runs in a clean checkout of that commit, using a temporary detached worktree when HEAD differs or local edits are present. Classifier failures stop verification.
+   For the `pages` remote, the pushed tree must exactly match the committed `nhs-rust.github.io/` subtree. The parent commit supplies the documentation and site checks.
 3. Stores up to 32 verified commits with runner options, categories and crates in `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`.
 4. Skips consecutive mirror pushes with an identical fingerprint when all required categories and crates are already stamped, or executes **only** the missing delta when an older mirror lags behind.
 5. Removes the stamp immediately if any gate fails, and respects `CI_PRE_PUSH_NO_CACHE=1`, `CI_PRE_PUSH_DRY_RUN=1`, and `CI_PRE_PUSH_MODE=off`.

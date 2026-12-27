@@ -76,7 +76,9 @@ check_tip() (
     # A parent hook can export GIT_DIR, GIT_INDEX_FILE and GIT_WORK_TREE.
     unset $(git rev-parse --local-env-vars)
     cd "$1"
-    if [ -f "$paths.all" ]; then
+    if [ "$remote_name" = pages ]; then
+        rust=false crates="" docs=true site=true scripts=false ci=false
+    elif [ -f "$paths.all" ]; then
         rust=true crates=all docs=true site=true scripts=true ci=true
     else
         scope_env=$(bin/ci-changes --stdin --format=env <"$paths")
@@ -258,6 +260,17 @@ for paths in "$tmp"/*.paths; do
     [ -f "$paths" ] || continue
     tip=$(basename "$paths" .paths)
     head=$(git rev-parse --verify HEAD)
+    if [ "$remote_name" = pages ]; then
+        # The Pages split contains no monorepo runner. Verify its entire
+        # tree before checking the parent commit with its site tooling.
+        site_tree=$(git rev-parse --verify "$head:nhs-rust.github.io")
+        pushed_tree=$(git rev-parse --verify "$tip^{tree}")
+        if [ "$site_tree" != "$pushed_tree" ]; then
+            echo "pre-push: Pages tree differs from the committed site" >&2
+            exit 1
+        fi
+        tip=$head
+    fi
     dirty=$(git status --porcelain --untracked-files=all)
     if [ "$tip" = "$head" ] && [ -z "$dirty" ]; then
         check_tip "$root"

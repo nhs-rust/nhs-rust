@@ -290,7 +290,9 @@ git -C "$work" config user.email "test@example.com"
 printf "# Work\n" >"$work/README.md"
 printf "// ods\n" >"$work/nhs-ods/src/lib.rs"
 printf "// dmd\n" >"$work/nhs-dmd/src/lib.rs"
-git -C "$work" add README.md nhs-ods/src/lib.rs nhs-dmd/src/lib.rs bin .githooks
+mkdir -p "$work/nhs-rust.github.io"
+printf "site\n" >"$work/nhs-rust.github.io/index.md"
+git -C "$work" add README.md nhs-ods/src/lib.rs nhs-dmd/src/lib.rs bin .githooks nhs-rust.github.io
 git -C "$work" commit -q -m "c0"
 
 git -C "$work" remote add origin "$tmp/mirror1.git"
@@ -324,6 +326,17 @@ assert_eq "$dry_out" "" "identical remote_sha dry-run prints nothing"
 new_ref="$(printf 'main %s new-branch %040d\n' "$(git -C "$work" rev-parse HEAD)" 0 |
     (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
 assert_contains "$new_ref" "docs=true" "a new ref at the merge base still checks its commit"
+
+# A subtree split has no bin/ci-local. Only an exact tree match can use
+# the parent commit's site checks.
+split=$(git -C "$work" commit-tree -m site HEAD:nhs-rust.github.io)
+site_scope=$(printf 'HEAD %s refs/heads/main %040d\n' "$split" 0 |
+    (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push pages))
+assert_contains "$site_scope" "rust=false crates='' docs=true site=true" "verify a Pages split"
+result=0
+printf 'HEAD %s refs/heads/main %040d\n' "$(git -C "$work" rev-parse HEAD)" 0 |
+    (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push pages) 2>/dev/null || result=$?
+assert_eq "$result" 1 "reject a mismatched Pages tree"
 
 # Test B: commit touching nhs-ods pushed across 4 mirrors runs runner ONCE
 printf "// change 1\n" >>"$work/nhs-ods/src/lib.rs"
