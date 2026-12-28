@@ -6,6 +6,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `cargo install` of the command builds with integer overflow checks again: the published crate now repeats the release profile, which crates.io drops from the workspace root.
 - Published the signed Debian and Ubuntu `apt` repository (`amd64` and `arm64`) at `https://nhs-rust.github.io/apt`, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD` (`sudo apt install nhs`). `bin/apt-repo` now verifies a non-empty public key export and writes `.nojekyll` for static hosting.
 - Added `cargo-dist` (`dist-workspace.toml`, `[profile.dist]`, `bin/install-cargo-dist`, and `.github/workflows/release.yml` integration) to build SHA-256-verified shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers starting with the next `nhs-cli` release after 0.2.4.
 
