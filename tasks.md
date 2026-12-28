@@ -84,3 +84,11 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 
 - [ ] Deferred: the other 35 languages in `spec/locales-for-global-sharing-with-svelte/locales.tsv`. Translate them only when asked.
 - [ ] Keep the 11 locales in step when crate docs change (see `spec/locale/index.md`).
+
+## Handoff from Claude (2026-12-28)
+
+Codex was editing this repository at handoff; its uncommitted changes were left as they were.
+
+- [ ] Release a new `nhs-cli` so `cargo install` gets the release-profile fix (`ecdf16a`).
+- [ ] Merge or close PR #8 (`container-crate-list`).
+- [ ] Take the compatible updates: `cc`, `curve25519-dalek`, `proc-macro2`, `ureq-proto`.
