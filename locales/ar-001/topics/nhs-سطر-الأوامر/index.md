@@ -11,9 +11,24 @@
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
+
+على Debian وUbuntu ‏(`amd64` و`arm64`)، أضف مستودع `apt` الموقَّع (مفتاح OpenPGP ‏`82BF111F447042D14B08AF68D2724C1A0E3153FD`) وثبّت `nhs`:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://nhs-rust.github.io/apt/nhs.asc | sudo tee /etc/apt/keyrings/nhs.asc >/dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/nhs.asc] https://nhs-rust.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/nhs.list >/dev/null
+sudo apt update
+sudo apt install nhs
+```
+
+ولتحديثه لاحقًا، شغّل `sudo apt update` ثم `sudo apt upgrade nhs`.
+
+بدءًا من الإصدار التالي من `nhs-cli` بعد 0.2.4، سيُرفق بكل إصدار على GitHub أيضًا مثبِّتات `cargo-dist` للطرفية (`nhs-cli-installer.sh`) وPowerShell ‏(`nhs-cli-installer.ps1`).
 
 صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
 

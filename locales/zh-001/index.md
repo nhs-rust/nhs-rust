@@ -59,12 +59,15 @@
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+在 Debian 和 Ubuntu 上，请先添加位于 `https://nhs-rust.github.io/apt` 的已签名 `apt` 仓库（设置命令见 [nhs-cli 页面](topics/nhs-命令行工具/)）。
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 

@@ -41,6 +41,8 @@ bin/build-deb                            # build target/deb/nhs_*.deb (amd64, ar
 bin/container build [IMAGE]              # build the OCI container image (Containerfile; Podman or Docker)
 bin/container test [IMAGE]               # smoke-test the OCI container image (non-root, read-only, bind mount)
 bin/apt-repo KEY_ID                      # sign those into an apt repository in target/apt
+bin/install-cargo-dist DIR               # install SHA-256-verified cargo-dist 0.33.1 into DIR
+cargo dist plan --tag=nhs-cli-vVERSION   # check cargo-dist release plan and installers
 bin/install-hooks                        # install .githooks/pre-push (4-mirror stamp deduplication)
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings

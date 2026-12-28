@@ -1,0 +1,97 @@
+#!/bin/sh
+# Install the pinned cargo-dist binary into DEST_DIR after verifying its SHA-256.
+#
+# Usage: bin/install-cargo-dist DEST_DIR [ARCHIVE_DIR]
+#
+# When ARCHIVE_DIR is omitted, the official axodotdev/cargo-dist archive is
+# downloaded from GitHub Releases. Supply ARCHIVE_DIR to verify offline.
+set -eu
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: bin/install-cargo-dist DEST_DIR [ARCHIVE_DIR]" >&2
+  exit 2
+fi
+
+dest=$1
+archive_dir=${2:-}
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=$(sed -n 's/^cargo-dist-version = "\(.*\)"$/\1/p' "$root/dist-workspace.toml" | head -n 1)
+
+if [ "$version" != "0.33.1" ]; then
+  echo "install-cargo-dist: unsupported cargo-dist-version '$version' (expected 0.33.1)" >&2
+  exit 1
+fi
+
+os=${CARGO_DIST_HOST_OS:-$(uname -s)}
+arch=${CARGO_DIST_HOST_ARCH:-$(uname -m)}
+
+case "$os:$arch" in
+  Linux:x86_64)
+    asset="cargo-dist-x86_64-unknown-linux-musl.tar.xz"
+    expected_sha256="85bb7c989c9845f0a49fa6dd222cd364620e1c6af083efc7362c7a9919fc3727"
+    binary="dist"
+    ;;
+  Linux:aarch64|Linux:arm64)
+    asset="cargo-dist-aarch64-unknown-linux-musl.tar.xz"
+    expected_sha256="251de7adfeabbabe51235739774a230a817cab803ac023004142575ad344d68d"
+    binary="dist"
+    ;;
+  Darwin:x86_64)
+    asset="cargo-dist-x86_64-apple-darwin.tar.xz"
+    expected_sha256="e9dc303035fbb2f44295948e0a076f1d1d218a0328e9b84e16955863bba92bf4"
+    binary="dist"
+    ;;
+  Darwin:arm64|Darwin:aarch64)
+    asset="cargo-dist-aarch64-apple-darwin.tar.xz"
+    expected_sha256="b8bf041a38e9e54ecf41eee2574ca6644043796620bb0ee8340e9c0acbaaae8f"
+    binary="dist"
+    ;;
+  MINGW*:*|MSYS*:*|CYGWIN*:*|Windows_NT:*)
+    asset="cargo-dist-x86_64-pc-windows-msvc.zip"
+    expected_sha256="79dfcce84e6a8e69210f11fc23d445c3aac7af6a29e0e981867f053c0a869316"
+    binary="dist.exe"
+    ;;
+  *)
+    echo "install-cargo-dist: unsupported platform $os ($arch)" >&2
+    exit 1
+    ;;
+esac
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/install-cargo-dist.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+if [ -n "$archive_dir" ]; then
+  cp "$archive_dir/$asset" "$tmp/$asset"
+else
+  url="https://github.com/axodotdev/cargo-dist/releases/download/v$version/$asset"
+  curl --fail --silent --show-error --location --output "$tmp/$asset" "$url"
+fi
+
+if command -v sha256sum >/dev/null 2>&1; then
+  actual_sha256=$(sha256sum "$tmp/$asset" | awk '{print $1}')
+else
+  actual_sha256=$(shasum -a 256 "$tmp/$asset" | awk '{print $1}')
+fi
+
+if [ "$actual_sha256" != "$expected_sha256" ]; then
+  echo "install-cargo-dist: SHA-256 mismatch for $asset: expected $expected_sha256, got $actual_sha256" >&2
+  exit 1
+fi
+
+mkdir -p "$tmp/extract" "$dest"
+case "$asset" in
+  *.zip)
+    if [ -x /c/Windows/System32/tar.exe ]; then
+      /c/Windows/System32/tar.exe -xf "$tmp/$asset" --strip-components 1 -C "$tmp/extract"
+    else
+      tar -xf "$tmp/$asset" --strip-components 1 -C "$tmp/extract"
+    fi
+    ;;
+  *.tar.xz)
+    tar -xJf "$tmp/$asset" --strip-components 1 -C "$tmp/extract"
+    ;;
+esac
+
+cp "$tmp/extract/$binary" "$dest/$binary"
+chmod 755 "$dest/$binary"
+echo "$dest"

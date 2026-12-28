@@ -59,12 +59,15 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+On Debian and Ubuntu, add the signed `apt` repository at `https://nhs-rust.github.io/apt` first (setup commands are on the [nhs-cli page](topics/nhs-cli/)).
 
 The GHCR image is private and requires a login with package read access. From a checkout you can run `bin/container build` and use `nhs:latest` locally.
 

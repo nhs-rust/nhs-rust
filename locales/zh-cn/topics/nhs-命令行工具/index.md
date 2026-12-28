@@ -11,9 +11,24 @@
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
+
+在 Debian 和 Ubuntu（`amd64` 和 `arm64`）上，添加已签名的 `apt` 仓库（OpenPGP 密钥 `82BF111F447042D14B08AF68D2724C1A0E3153FD`）并安装 `nhs`：
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://nhs-rust.github.io/apt/nhs.asc | sudo tee /etc/apt/keyrings/nhs.asc >/dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/nhs.asc] https://nhs-rust.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/nhs.list >/dev/null
+sudo apt update
+sudo apt install nhs
+```
+
+之后可通过 `sudo apt update` 和 `sudo apt upgrade nhs` 更新。
+
+自 0.2.4 之后的下一个 `nhs-cli` 版本起，每个 GitHub 发布还将附带 `cargo-dist` 的 shell（`nhs-cli-installer.sh`）和 PowerShell（`nhs-cli-installer.ps1`）安装脚本。
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 

@@ -94,6 +94,7 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
+sudo apt install nhs            # apt, on Debian or Ubuntu (after adding the repository)
 winget install nhs              # winget, on Windows
 cargo install nhs-cli           # or with Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # requires GHCR read access
@@ -104,7 +105,7 @@ The GHCR image is private. Without package access, run `bin/container build` fro
 
 The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 
-On Debian or Ubuntu, you can [build a package](nhs-cli/README.md#debian-and-ubuntu) and install it with `apt`.
+On Debian or Ubuntu, add the [signed apt repository](nhs-cli/README.md#debian-and-ubuntu) (`https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`) and run `sudo apt install nhs`. Shell and PowerShell installers built with `cargo-dist` ship from the next `nhs-cli` release after 0.2.4.
 
 ## Data
 

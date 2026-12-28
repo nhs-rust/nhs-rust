@@ -50,4 +50,6 @@ engine=$("$root/bin/container-engine")
 gpg --batch --yes --local-user "$key" --clearsign --output "$out/dists/stable/InRelease" "$out/dists/stable/Release"
 gpg --batch --yes --local-user "$key" --armor --detach-sign --output "$out/dists/stable/Release.gpg" "$out/dists/stable/Release"
 gpg --batch --yes --armor --export "$key" > "$out/nhs.asc"
+[ -s "$out/nhs.asc" ] || { echo "apt-repo: empty public key export for $key" >&2; exit 1; }
+: > "$out/.nojekyll"
 echo "apt repository written to $out"

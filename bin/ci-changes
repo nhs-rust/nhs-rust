@@ -119,7 +119,7 @@ classify_path() {
             ;;
 
         # Local CI/build scripts, container config, git hooks, and Makefile.
-        bin/*|.githooks/*|Makefile|Containerfile|.containerignore)
+        bin/*|.githooks/*|Makefile|Containerfile|.containerignore|dist-workspace.toml)
             scripts=true
             ;;
 

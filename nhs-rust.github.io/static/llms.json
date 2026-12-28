@@ -120,6 +120,21 @@
           "command": "brew install nhs-rust/tap/nhs"
         },
         {
+          "method": "apt",
+          "platforms": ["Debian", "Ubuntu"],
+          "repository": "https://nhs-rust.github.io/apt",
+          "signing_key": "82BF111F447042D14B08AF68D2724C1A0E3153FD",
+          "command": "sudo apt install nhs",
+          "note": "Signed repository for amd64 and arm64; add https://nhs-rust.github.io/apt/nhs.asc and the sources list entry first."
+        },
+        {
+          "method": "cargo-dist",
+          "platforms": ["macOS", "Linux", "Windows"],
+          "command": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh",
+          "powershell": "powershell -ExecutionPolicy ByPass -c \"irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex\"",
+          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with the next nhs-cli release after 0.2.4."
+        },
+        {
           "method": "winget",
           "platforms": ["Windows"],
           "command": "winget install nhs",

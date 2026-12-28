@@ -59,12 +59,15 @@ Ni ddylai profion ac arddangosiadau fod angen data go iawn y GIG. Mae `nhs-fake`
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+Ar Debian ac Ubuntu, ychwanegwch yr ystorfa `apt` wedi'i llofnodi yn `https://nhs-rust.github.io/apt` yn gyntaf (mae'r gorchmynion gosod ar y [dudalen nhs-cli](topics/nhs-llinell-orchymyn/)).
 
 Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 

@@ -21,7 +21,7 @@ keywords = ["nhs", "health", "healthcare", "medicine", "uk"]
 categories = ["science"]
 readme = "README.md"
 documentation = "https://docs.rs/nhs"
-exclude = [".github/", ".githooks/", ".config/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "plan.md", "docs/", "rust-toolchain.toml", ".containerignore", "Containerfile"]
+exclude = [".github/", ".githooks/", ".config/", ".gitignore", "locales/", "spec/", "nhs-rust.github.io/", "bin/", "skills/", "Makefile", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "llms.txt", "llms.json", "tasks.md", "plan.md", "docs/", "rust-toolchain.toml", ".containerignore", "Containerfile", "dist-workspace.toml"]
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -81,3 +81,8 @@ incremental = false
 
 [profile.release]
 overflow-checks = true
+
+# The profile that 'dist' (cargo-dist) builds with.
+[profile.dist]
+inherits = "release"
+lto = "thin"

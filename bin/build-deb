@@ -49,8 +49,9 @@ Section: utils
 Priority: optional
 Homepage: https://nhs-rust.github.io/
 Description: command-line interface for NHS England data
- The nhs command. "nhs fake" generates fake ODS exports, prescribing rows
- and NHS numbers for testing.
+ The nhs command. "nhs ods" looks up NHS organisation codes in ODS CSV
+ exports, and "nhs fake" generates fake ODS exports, dm+d releases,
+ prescribing rows and NHS numbers for testing.
 EOF
       dpkg-deb --root-owner-group --build "$pkg" "/out/nhs_${VERSION}_$ARCH.deb"
     '

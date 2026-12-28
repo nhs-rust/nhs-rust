@@ -127,6 +127,39 @@ jobs:
         with:
           subject-path: ${{ env.ARCHIVE }}
 
+      - name: Install cargo-dist
+        run: |
+          bin/install-cargo-dist "$RUNNER_TEMP/cargo-dist"
+          echo "$RUNNER_TEMP/cargo-dist" >> "$GITHUB_PATH"
+
+      - name: Build cargo-dist archive
+        run: |
+          dist build --tag="$TAG" --target="$TARGET" --artifacts=local --output-format=json > dist-manifest.json
+          cp dist-manifest.json "target/distrib/$TARGET-dist-manifest.json"
+          case $TARGET in
+            *-windows-*)
+              ! grep -qi "vcruntime140" "target/$TARGET/dist/nhs.exe" || { echo "dist nhs.exe needs the Visual C++ runtime"; exit 1; }
+              dist_archive="target/distrib/nhs-cli-$TARGET.zip" ;;
+            *)
+              dist_archive="target/distrib/nhs-cli-$TARGET.tar.gz" ;;
+          esac
+          [ -f "$dist_archive" ] && [ -f "$dist_archive.sha256" ]
+          echo "DIST_ARCHIVE=$dist_archive" >> "$GITHUB_ENV"
+
+      - name: Attest where the cargo-dist archive was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.DIST_ARCHIVE }}
+
+      - name: Upload cargo-dist manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-manifest-${{ matrix.target }}
+          path: |
+            target/distrib/${{ matrix.target }}-dist-manifest.json
+            ${{ env.DIST_ARCHIVE }}
+            ${{ env.DIST_ARCHIVE }}.sha256
+
       - name: Upload
         env:
           GH_TOKEN: ${{ github.token }}
@@ -134,7 +167,7 @@ jobs:
           # Checked again here, because this job can be run again on its own.
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
           [ "$draft" = true ] || { echo "$TAG is already published"; exit 1; }
-          gh release upload "$TAG" "$ARCHIVE" --clobber
+          gh release upload "$TAG" "$ARCHIVE" "$DIST_ARCHIVE" "$DIST_ARCHIVE.sha256" --clobber
 
   publish:
     name: Publish release
@@ -143,6 +176,30 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Download cargo-dist manifests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-manifest-*
+          path: target/distrib
+          merge-multiple: true
+
+      - name: Build cargo-dist installers
+        run: |
+          bin/install-cargo-dist "$RUNNER_TEMP/cargo-dist"
+          export PATH="$RUNNER_TEMP/cargo-dist:$PATH"
+          dist plan --tag="$TAG" --output-format=json > dist-manifest.json
+          cp dist-manifest.json target/distrib/plan-dist-manifest.json
+          dist build --tag="$TAG" --artifacts=global --output-format=json > dist-manifest.json
+          cp dist-manifest.json target/distrib/global-dist-manifest.json
+          dist host --tag="$TAG" --steps=upload --steps=release --output-format=json > dist-manifest.json
+          grep -q '_checksum_style="sha256"' target/distrib/nhs-cli-installer.sh
+          [ -s target/distrib/sha256.sum ]
+
       - name: Add checksums and publish the draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -152,6 +209,7 @@ jobs:
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
           [ "$draft" = true ] || { echo "$TAG is already published"; exit 1; }
           gh release download "$TAG" --pattern "*.tar.gz" --pattern "*.zip"
-          sha256sum -- *.tar.gz *.zip > SHA256SUMS
-          gh release upload "$TAG" SHA256SUMS --clobber
+          cp target/distrib/nhs-cli-installer.sh target/distrib/nhs-cli-installer.ps1 target/distrib/sha256.sum dist-manifest.json .
+          sha256sum -- *.tar.gz *.zip nhs-cli-installer.sh nhs-cli-installer.ps1 dist-manifest.json > SHA256SUMS
+          gh release upload "$TAG" nhs-cli-installer.sh nhs-cli-installer.ps1 sha256.sum dist-manifest.json SHA256SUMS --clobber
           gh release edit "$TAG" --draft=false

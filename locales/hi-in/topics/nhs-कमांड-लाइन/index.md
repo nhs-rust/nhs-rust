@@ -11,9 +11,24 @@
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
+
+Debian और Ubuntu (`amd64` और `arm64`) पर, हस्ताक्षरित `apt` रिपॉज़िटरी (OpenPGP कुंजी `82BF111F447042D14B08AF68D2724C1A0E3153FD`) जोड़ें और `nhs` इंस्टॉल करें:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://nhs-rust.github.io/apt/nhs.asc | sudo tee /etc/apt/keyrings/nhs.asc >/dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/nhs.asc] https://nhs-rust.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/nhs.list >/dev/null
+sudo apt update
+sudo apt install nhs
+```
+
+बाद में अपडेट करने के लिए `sudo apt update` और फिर `sudo apt upgrade nhs` चलाएँ।
+
+0.2.4 के बाद अगली `nhs-cli` रिलीज़ से, प्रत्येक GitHub रिलीज़ के साथ `cargo-dist` के shell (`nhs-cli-installer.sh`) और PowerShell (`nhs-cli-installer.ps1`) इंस्टॉलर भी संलग्न होंगे।
 
 GHCR इमेज निजी है। लॉग इन करने के लिए ऐसे खाते की ज़रूरत है जिसे पैकेज पढ़ने की अनुमति हो। रिपॉज़िटरी की स्थानीय कॉपी में `bin/container build` चलाकर `nhs:latest` इस्तेमाल कर सकते हैं।
 

@@ -11,9 +11,24 @@ Ar gael hefyd fel `nhs::cli`, gyda nodwedd `cli` y crate `nhs`.
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs --help    # Podman (or docker)
 ```
+
+Ar Debian ac Ubuntu (`amd64` ac `arm64`), ychwanegwch yr ystorfa `apt` wedi'i llofnodi (allwedd OpenPGP `82BF111F447042D14B08AF68D2724C1A0E3153FD`) a gosodwch `nhs`:
+
+```sh
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://nhs-rust.github.io/apt/nhs.asc | sudo tee /etc/apt/keyrings/nhs.asc >/dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/nhs.asc] https://nhs-rust.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/nhs.list >/dev/null
+sudo apt update
+sudo apt install nhs
+```
+
+I'w ddiweddaru wedyn, rhedwch `sudo apt update` ac yna `sudo apt upgrade nhs`.
+
+Gan ddechrau gyda'r rhyddhad `nhs-cli` nesaf ar ôl 0.2.4, bydd gosodwyr shell (`nhs-cli-installer.sh`) a PowerShell (`nhs-cli-installer.ps1`) wedi'u hadeiladu â `cargo-dist` hefyd ynghlwm wrth bob rhyddhad GitHub.
 
 Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 

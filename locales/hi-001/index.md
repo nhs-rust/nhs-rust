@@ -59,12 +59,15 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 
 ```sh
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
+sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
 nhs fake epraccur -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
+
+Debian और Ubuntu पर, पहले `https://nhs-rust.github.io/apt` पर स्थित हस्ताक्षरित `apt` रिपॉज़िटरी जोड़ें (सेटअप कमांड [nhs-cli पृष्ठ](topics/nhs-कमांड-लाइन/) पर हैं)।
 
 GHCR इमेज निजी है। लॉग इन करने के लिए ऐसे खाते की ज़रूरत है जिसे पैकेज पढ़ने की अनुमति हो। रिपॉज़िटरी की स्थानीय कॉपी में `bin/container build` चलाकर `nhs:latest` इस्तेमाल कर सकते हैं।
 

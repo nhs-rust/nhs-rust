@@ -1,0 +1,23 @@
+[workspace]
+members = ["cargo:."]
+
+# Config for 'dist' (cargo-dist).
+# CI orchestration lives in .github/workflows/release.yml so actions stay
+# commit-pinned, published releases stay immutable, and Homebrew/winget
+# archive names stay intact alongside the cargo-dist installers.
+[dist]
+cargo-dist-version = "0.33.1"
+installers = ["shell", "powershell"]
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-musl",
+  "x86_64-unknown-linux-musl",
+  "aarch64-pc-windows-msvc",
+  "x86_64-pc-windows-msvc",
+]
+unix-archive = ".tar.gz"
+windows-archive = ".zip"
+install-path = "CARGO_HOME"
+hosting = "github"
+install-updater = false

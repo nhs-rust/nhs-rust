@@ -506,6 +506,109 @@ deb_call="$(cat "$tmp/podman.calls")"
 assert_contains "$deb_call" "docker.io/library/rust:slim-bookworm" "build-deb uses fully qualified Rust image"
 assert_contains "$deb_call" "RUSTUP_TOOLCHAIN=$toolchain_ver" "build-deb pins RUSTUP_TOOLCHAIN"
 
+# bin/apt-repo isolated self-tests (never touch $root/target/deb)
+apt_work="$tmp/apt-work"
+apt_bin="$tmp/apt-bin"
+apt_out="$tmp/apt-out"
+apt_bad="$tmp/apt-bad"
+mkdir -p "$apt_work/bin" "$apt_work/target/deb" "$apt_bin" "$apt_bad"
+cp "$root/bin/apt-repo" "$root/bin/container-engine" "$apt_work/bin/"
+chmod +x "$apt_work/bin/apt-repo" "$apt_work/bin/container-engine"
+printf 'deb\n' >"$apt_work/target/deb/nhs_0.0.0-1_amd64.deb"
+printf 'other\n' >"$apt_bad/file.txt"
+
+cat >"$apt_bin/podman" <<EOF
+#!/bin/sh
+set -eu
+printf '%s\n' "\$*" >>"$tmp/apt-podman.calls"
+repo_dir=""
+while [ \$# -gt 0 ]; do
+  if [ "\$1" = "--volume" ]; then
+    repo_dir="\${2%%:*}"
+    shift 2
+    continue
+  fi
+  shift
+done
+mkdir -p "\$repo_dir/dists/stable"
+printf 'Origin: nhs-rust\n' >"\$repo_dir/dists/stable/Release"
+EOF
+cat >"$apt_bin/gpg" <<EOF
+#!/bin/sh
+set -eu
+printf '%s\n' "\$*" >>"$tmp/apt-gpg.calls"
+out_file=""
+is_export=0
+while [ \$# -gt 0 ]; do
+  case "\$1" in
+    --output) out_file="\$2"; shift 2 ;;
+    --export) is_export=1; shift ;;
+    *) shift ;;
+  esac
+done
+if [ "\$is_export" -eq 1 ]; then
+  printf '%s\n' '-----BEGIN PGP PUBLIC KEY BLOCK-----'
+elif [ -n "\$out_file" ]; then
+  printf 'signed\n' >"\$out_file"
+fi
+EOF
+chmod +x "$apt_bin/podman" "$apt_bin/gpg"
+
+set +e
+PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" >/dev/null 2>&1
+apt_noarg_rc=$?
+set -e
+assert_eq "$apt_noarg_rc" "2" "apt-repo requires KEY_ID"
+
+set +e
+apt_bad_out="$(PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" 82BF111F447042D14B08AF68D2724C1A0E3153FD "$apt_bad" 2>&1)"
+apt_bad_rc=$?
+set -e
+assert_eq "$apt_bad_rc" "1" "apt-repo refuses non-empty non-repo directory"
+assert_contains "$apt_bad_out" "refusing to replace" "apt-repo explains refusal"
+
+: >"$tmp/apt-podman.calls"
+: >"$tmp/apt-gpg.calls"
+PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" 82BF111F447042D14B08AF68D2724C1A0E3153FD "$apt_out" >/dev/null
+assert_contains "$(cat "$tmp/apt-podman.calls")" "docker.io/library/debian:stable-slim" "apt-repo uses fully qualified Debian image"
+assert_contains "$(cat "$tmp/apt-gpg.calls")" "--clearsign" "apt-repo creates InRelease"
+assert_contains "$(cat "$tmp/apt-gpg.calls")" "--detach-sign" "apt-repo creates Release.gpg"
+assert_contains "$(cat "$tmp/apt-gpg.calls")" "--export" "apt-repo exports public key"
+for f in pool/main/nhs_0.0.0-1_amd64.deb dists/stable/InRelease dists/stable/Release.gpg nhs.asc .nojekyll; do
+  if [ ! -e "$apt_out/$f" ]; then
+    echo "FAIL [apt-repo output]: missing $f" >&2
+    exit 1
+  fi
+  pass_count=$((pass_count + 1))
+done
+
+printf '# apt\n' >"$apt_out/README.md"
+PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" 82BF111F447042D14B08AF68D2724C1A0E3153FD "$apt_out" >/dev/null
+assert_contains "$(cat "$apt_out/README.md")" "# apt" "apt-repo preserves README.md on rebuild"
+
+# cargo-dist config, classification, checksum guard, and plan
+eval_changes "dist-workspace.toml"
+assert_eq "$rust:$scripts:$ci" "false:true:false" "dist-workspace.toml is scripts-only"
+assert_contains "$cargo_exclude" '"dist-workspace.toml"' "Cargo.toml excludes dist-workspace.toml"
+
+mkdir -p "$tmp/dist-bad" "$tmp/dist-dest"
+printf 'tampered\n' >"$tmp/dist-bad/cargo-dist-x86_64-unknown-linux-musl.tar.xz"
+set +e
+CARGO_DIST_HOST_OS=Linux CARGO_DIST_HOST_ARCH=x86_64 sh "$root/bin/install-cargo-dist" "$tmp/dist-dest" "$tmp/dist-bad" >"$tmp/dist-bad.out" 2>&1
+dist_bad_rc=$?
+set -e
+assert_eq "$dist_bad_rc" "1" "tampered cargo-dist archive rejected"
+assert_contains "$(cat "$tmp/dist-bad.out")" "SHA-256 mismatch" "install-cargo-dist explains checksum mismatch"
+
+if command -v dist >/dev/null 2>&1; then
+  dist_plan_out="$(cd "$root" && dist plan --tag="nhs-cli-v$cli_ver" 2>&1)"
+  assert_contains "$dist_plan_out" "nhs-cli-installer.sh" "dist plan includes shell installer"
+  assert_contains "$dist_plan_out" "nhs-cli-installer.ps1" "dist plan includes powershell installer"
+  for target in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl aarch64-pc-windows-msvc x86_64-pc-windows-msvc; do
+    assert_contains "$dist_plan_out" "nhs-cli-$target" "dist plan includes $target"
+  done
+fi
+
 # Both jobs in .github/workflows/container.yml must refuse an already-published tag
 mkdir -p "$tmp/container-wf"
 cat >"$tmp/container-wf/podman" <<'EOF'

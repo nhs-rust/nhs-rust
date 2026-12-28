@@ -24,6 +24,7 @@ This project's rows for [the guidance](index.md), measured on 2026-12-24. No cry
 | HTTPS to GitLab, Codefloe, crates.io, npm and the website | Server accepts `X25519MLKEM768` | No, if the client offers it | Each host |
 | HTTPS to `github.com` and `api.github.com` | `X25519`; the hybrid alone is refused | **Key exchange, now** | GitHub |
 | Signing commits | SSH signature, Ed25519 | Later | Anyone who verifies |
+| Signing the apt repository | OpenPGP Ed25519 (`82BF111F447042D14B08AF68D2724C1A0E3153FD`); SHA-256 and SHA-512 package hashes | Signing later; hashes no | Debian and Ubuntu `apt` |
 | Release attestations and `SHA256SUMS` | GitHub's signing; SHA-256 | Signing later; hashes no | GitHub |
 
 There is no database, sign-in, token, password, or encrypted storage.
