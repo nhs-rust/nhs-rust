@@ -31,7 +31,7 @@
      pub snomed_code: Option<u64>,
 --- a/nhs-epd/src/reader.rs
 +++ b/nhs-epd/src/reader.rs
-@@ -122,6 +122,14 @@
+@@ -126,6 +126,14 @@
      ///
      /// After an error in one row, the next call reads the row after it.
      pub fn read_row(&mut self) -> Result<Option<Row>, Error> {
@@ -46,7 +46,7 @@
          loop {
              if !self.csv.read_record(&mut self.record)? {
                  return Ok(None);
-@@ -154,7 +162,7 @@
+@@ -158,7 +166,7 @@
          };
          let need = |i: usize, column: &'static str| match get(i) {
              "" => Err(invalid(column, "")),
@@ -55,7 +55,7 @@
          };
          let dec = |i: usize, column: &'static str| {
              let v = get(i);
-@@ -166,10 +174,10 @@
+@@ -170,10 +178,10 @@
          Ok(Some(Row {
              year_month: ym.parse().map_err(|_| invalid("YEAR_MONTH", ym))?,
              practice_code: need(c.practice_code, "PRACTICE_CODE")?,
@@ -123,12 +123,12 @@
 +    compare!(read_borrowed);
      group.finish();
  }
-
+ 
 --- a/nhs-dmd/src/release.rs
 +++ b/nhs-dmd/src/release.rs
 @@ -103,7 +103,7 @@
  }
-
+ 
  /// A whole dm+d release: the main weekly files and, when present, the supplementary files.
 -#[derive(Debug, Clone, Default)]
 +#[derive(Debug, Clone, Default, PartialEq)]
@@ -193,7 +193,7 @@
 @@ -73,5 +73,35 @@
      }
  }
-
+ 
 -criterion_group!(benches, release_from_dir, history_order, shared_barcode);
 +fn compare_parsing(c: &mut Criterion) {
 +    use nhs_dmd::Release;

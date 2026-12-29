@@ -46,7 +46,7 @@ The [audit of 2026-12-22](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs
 The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs/audits/2026-12-25.md) is closed. All 12 findings are fixed. For R5, `bin/test-ci-local` verifies offline that all three jobs refuse a published tag without requesting any changes. No live release was modified.
 
 - [x] Rechecked both packages on 2026-12-29. Cargo updated `ureq` to 3.6.1. `cargo audit` and `bin/check-crypto` passed.
-- [ ] Retry `cargo update -p proc-macro2` after 2026-12-29 18:43:48 UTC, when 1.0.113 reaches the two-day minimum age.
+- [x] Updated `proc-macro2` to 1.0.113 on 2026-12-29 after it reached the two-day minimum age.
 - [ ] TRUD's server accepts only TLS 1.2 with a classical key exchange (measured 2026-12-24; see `spec/post-quantum-cryptography/inventory.md`). Consider asking NHS England for TLS 1.3 with `X25519MLKEM768`. Measure again, and review the inventory, by 2027-12-24.
 
 ## Speed
@@ -100,9 +100,37 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 - [ ] Deferred: the other 35 languages in `spec/locales-for-global-sharing-with-svelte/locales.tsv`. Translate them only when asked.
 - [ ] Keep the 11 locales in step when crate docs change (see `spec/locale/index.md`).
 
-## Handoff from Claude (2026-12-28)
+## Handoff from Codex (2026-12-29)
 
-Codex was editing this repository at handoff; its uncommitted changes were left as they were.
+At handoff, local `main` was five commits ahead of `origin/main`. The working tree was clean before this handoff edit. Nothing was pushed, tagged, published or deployed during this work.
+
+| Commit | Completed work |
+|---|---|
+| `6887d5c` | Added ODS sites, ORD and FHIR role histories, CLI and generator support, dm+d validation examples and translations. Prepared the coordinated release and fixed Pages and Windows packaging. |
+| `315be56` | Rejected ambiguous EPD chemical columns and malformed exponents. Excluded related FHIR entries from search matches. |
+| `e5acd8f` | Staged apt rebuilds and added rollback tests. |
+| `71ecc89` | Checked Homebrew and winget downloads against release checksums and preserved prior bottles on failure. |
+| `dcc0a66` | Verified anonymous container downloads through the image layers for both Linux architectures. |
+
+After the reader fixes, 224 workspace tests and 18 doctests passed, along with Clippy, Rust 1.99 and 1.100 checks, the site build and checks of both updated topics in all 11 locales. At `dcc0a66`, `bin/test-ci-local` passed 210 assertions and eight registry tests. The registry tests used synthetic responses. A separate loopback check used a local arm64 image and confirmed that redirects omitted the token.
+
+### Follow-up review fixes (2026-12-29)
+
+- Fixed `bin/ci-local`, `bin/test-coverage` and `bin/make-ci-minimum-supported-rust-version` to strip `kache/shims` and prefer `rustup`’s `cargo` over system/Homebrew `cargo`, fixing `bin/ci-local --full`’s `msrv` gate and ensuring local checks use the pinned `1.101.0` toolchain.
+- Added an automated `N-2` MSRV (`1.99` / `1.100` for Rust `1.101.0`) consistency check and `kache/shims` check to `bin/test-ci-local`. Verified that `1.101.0` is still the latest stable Rust release (`1.102.0` is scheduled for 2027-02-04), so `N-2` remains `1.99`.
+- Added the missing `fhir` reader summary to `README.md`, all 11 locale home pages (`locales/*/index.md`) and `nhs-rust.github.io/src/lib/schema.ts`, and unified Chinese ICB terminology and spacing.
+- Refreshed `spec/tests/reader-performance/experiment.patch` to apply with zero offset and re-verified reader experiment correctness (`--test`); machine load remained high so idle timings stay pending.
+- Updated `proc-macro2` to `1.0.113`. Re-checked `bin/check-container-access 0.2.4` (`HTTP 401`, still private), `microsoft/winget-pkgs#515209` (`OPEN`) and `nhs-rust/nhs-rust#8` (`OPEN`).
+
+### Where to resume
+
+- [x] Run `bin/ci-local --full` and repeat `cargo publish --locked --dry-run -p nhs-ods -p nhs-fake -p nhs-cli` from a clean checkout before release. Both passed on 2026-12-29 after the review fixes and `proc-macro2` 1.0.113 update (15/15 `bin/ci-local --full` gates, 99.39% line coverage via `COVERAGE_MIN=99 bin/test-coverage`, and `bin/container build` + `bin/container test` on `nhs:0.2.5`). The `nhs-epd` changes in `315be56` are outside that three-crate release.
+- [x] Retry `cargo update -p proc-macro2` after 2026-12-29 18:43:48 UTC. Updated to `1.0.113`. See [Security and supply chain](#security-and-supply-chain).
+- [ ] Resume [real dm+d validation](#data-validation-needs-the-maintainers-accounts-or-downloads) when a TRUD item 24 key or extracted weekly release is available. Neither was available locally. Keep the medicine lookup command pending until a real release parses.
+- [ ] Run the [reader comparisons](spec/tests/reader-performance/index.md) twice on an idle machine. Correctness passed. The last 25 samples peaked at 79% idle, so no timings were recorded. Record both decisions in `plan.md`.
+- [ ] Follow the [release process](#release-process) for GHCR, winget and Pages. GHCR still returned HTTP 401 anonymously and both PRs were open at the last check. The new Windows packaging scripts still need a Windows runner.
+
+### Carried over from Claude (2026-12-28)
 
 - [ ] Release `nhs-ods` 0.3.1, `nhs-fake` 0.3.1 and `nhs-cli` 0.2.5 together for the site readers, ORD and FHIR support, generators and release-profile fix (`ecdf16a`). On 2026-12-29 after 01:11 UTC, `cargo publish --locked --allow-dirty --dry-run -p nhs-ods -p nhs-fake -p nhs-cli` packaged and verified all three. Nothing was uploaded.
 - [ ] Resolve [PR #8](https://github.com/nhs-rust/nhs-rust/pull/8). Its lockfile change is incorporated locally with a smoke test that passed on Linux arm64.

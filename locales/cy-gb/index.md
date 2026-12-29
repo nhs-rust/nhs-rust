@@ -35,7 +35,7 @@ Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddy
 
 Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England, `epcn.csv` ar gyfer rhwydweithiau gofal sylfaenol a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (mae `lookup_on` yn gwirio ar ddyddiad penodol, ac mae `by_kind` a `open_on` yn hidlo'r cyfeiriadur). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
 
-Mae’r fersiwn ddatblygu hefyd yn darllen safleoedd ymddiriedolaethau’r GIG (`ets.csv`) a safleoedd byrddau iechyd lleol Cymru (`wlhbsite.csv`). Mae’r nodwedd ddewisol `ord` yn `nhs-ods` yn darllen XML wedi’i gadw ar gyfer byrddau iechyd a phractisau meddygon teulu yn yr Alban a byrddau gofal integredig (ICB). Mae angen `nhs-cli` 0.2.5 neu ddiweddarach i gynhyrchu safleoedd a chwilio amdanynt.
+Mae’r fersiwn ddatblygu hefyd yn darllen safleoedd ymddiriedolaethau’r GIG (`ets.csv`) a safleoedd byrddau iechyd lleol Cymru (`wlhbsite.csv`). Yn `nhs-ods`, mae’r nodwedd ddewisol `ord` yn darllen XML ORD wedi’i gadw ac mae’r nodwedd ddewisol `fhir` yn darllen JSON FHIR R4 wedi’i gadw (gan gynnwys hanes rolau CodeSystem) ar gyfer byrddau iechyd a phractisau meddygon teulu yn yr Alban a byrddau gofal integredig (ICB). Mae angen `nhs-cli` 0.2.5 neu ddiweddarach i gynhyrchu safleoedd a chwilio amdanynt.
 
 ### [nhs-dmd](topics/nhs-geiriadur-meddyginiaethau-a-dyfeisiau/): pa feddyginiaeth yw hon?
 

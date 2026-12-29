@@ -99,6 +99,23 @@ if [ "${CI_KEEP_CACHE:-0}" != "1" ]; then
     case "${HOST_CXX:-}" in *kache*) unset HOST_CXX ;; esac
 fi
 
+# Prefer rustup's cargo over system/Homebrew cargo so rust-toolchain.toml and +toolchain work,
+# while preserving non-system PATH overrides (such as test shims in TMPDIR).
+if command -v rustup >/dev/null 2>&1; then
+    rustup_cargo_dir="${CARGO_HOME:-${HOME:-}/.cargo}/bin"
+    if [ ! -x "$rustup_cargo_dir/cargo" ]; then
+        rustup_cargo_dir="$(dirname "$(command -v rustup)")"
+    fi
+    case "$(command -v cargo 2>/dev/null || true)" in
+        ""|/opt/homebrew/*|/usr/local/*|/usr/bin/*|/home/linuxbrew/*)
+            if [ -x "$rustup_cargo_dir/cargo" ] && [ "$(command -v cargo 2>/dev/null || true)" != "$rustup_cargo_dir/cargo" ]; then
+                PATH="$rustup_cargo_dir:$PATH"
+                export PATH
+            fi
+            ;;
+    esac
+fi
+
 use_nextest=0
 if [ "${CARGO_NEXTEST:-1}" != "0" ] && command -v cargo-nextest >/dev/null 2>&1; then
     use_nextest=1

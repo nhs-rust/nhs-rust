@@ -100,7 +100,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'Which UK health services do these crates cover?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'Health is devolved across the UK nations. These crates focus on data from NHS England, and also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. The development version also reads Scottish health board and GP practice records from ORD XML.'
+							text: 'Health is devolved across the UK nations. These crates focus on data from NHS England, and also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. The development version also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.'
 						}
 					},
 					{

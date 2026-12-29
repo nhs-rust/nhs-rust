@@ -727,6 +727,27 @@ toolchain_ver="$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/rust-toolchain.toml
 container_rust_ver="$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)$/\1/p' "$root/Containerfile" | head -n 1)"
 assert_eq "$container_rust_ver" "$toolchain_ver" "Containerfile RUST_TOOLCHAIN matches rust-toolchain.toml"
 
+# MSRV N-2 invariant: rust-version and MSRV checks track N-2 and N-1 from rust-toolchain.toml.
+toolchain_minor="$(printf '%s' "$toolchain_ver" | cut -d. -f2)"
+msrv_ver="1.$((toolchain_minor - 2))"
+prev_ver="1.$((toolchain_minor - 1))"
+cargo_msrv="$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)"
+assert_eq "$cargo_msrv" "$msrv_ver" "Cargo.toml rust-version is N-2 ($msrv_ver)"
+assert_contains "$(cat "$root/bin/make-ci-minimum-supported-rust-version")" "for toolchain in $msrv_ver $prev_ver; do" "make-ci-minimum-supported-rust-version checks N-2 and N-1"
+assert_contains "$(cat "$root/bin/ci-local")" "for version in $msrv_ver $prev_ver; do" "ci-local msrv gate checks N-2 and N-1"
+assert_contains "$(cat "$root/.github/workflows/ci.yml")" "rustup toolchain install $msrv_ver $prev_ver --profile minimal" "CI msrv job installs N-2 and N-1"
+assert_contains "$(cat "$root/llms.json")" "\"rust_version\": \"$msrv_ver\"" "llms.json rust_version matches N-2"
+assert_contains "$(cat "$root/llms.txt")" "MSRV: Rust $msrv_ver." "llms.txt MSRV matches N-2"
+assert_contains "$(cat "$root/nhs-rust.github.io/src/lib/schema.ts")" "Rust $msrv_ver+ (Edition 2024)" "schema.ts runtimePlatform matches N-2"
+assert_contains "$(cat "$root/nhs-rust.github.io/src/lib/schema.ts")" "sets MSRV to Rust $msrv_ver." "schema.ts FAQ matches N-2"
+
+# kache/shims stripping: a failing cargo shim under kache/shims must not block ci-local.
+mkdir -p "$tmp/kache/shims"
+printf '#!/bin/sh\necho "kache shim invoked unexpectedly" >&2\nexit 98\n' >"$tmp/kache/shims/cargo"
+chmod +x "$tmp/kache/shims/cargo"
+kache_list="$(PATH="$tmp/kache/shims:$PATH" sh "$root/bin/ci-local" --list)"
+assert_contains "$kache_list" "mode=smoke" "ci-local --list strips kache/shims"
+
 # Root Cargo.toml excludes Containerfile and .containerignore
 cargo_exclude="$(sed -n '/^exclude = \[/p' "$root/Cargo.toml")"
 assert_contains "$cargo_exclude" '"Containerfile"' "Cargo.toml excludes Containerfile"

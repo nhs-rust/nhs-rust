@@ -21,7 +21,7 @@
 
 - **全科诊所**：全科医疗，是大多数患者的首个接触点。诊所组成初级保健网络（PCN）。
 - **NHS 信托**：运营医院、精神卫生服务、社区服务和救护车服务。
-- **整合医疗委员会（ICB）**：为本地区人口规划医疗服务并为其付费。
+- **综合护理委员会（ICB）**：为本地区人口规划医疗服务并为其付费。
 
 处方如何成为数据：全科医生或其他处方者开具处方，社区药房配药，NHSBSA 向药房付款。随后，NHSBSA 按诊所和药品发布每个月已配发的项目，即英格兰处方数据集。每一行用 ODS 代码标识诊所、用 dm+d 代码标识药品，下面这些 crate 正是由此衔接在一起的。
 
@@ -35,13 +35,13 @@
 
 `nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、初级保健网络的 `epcn.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind` 和 `open_on` 可按类别或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
 
-开发版还可读取 NHS 信托下属站点（`ets.csv`）和威尔士地方卫生委员会下属站点（`wlhbsite.csv`）。 `nhs-ods` 的可选功能 `ord` 可读取已保存的苏格兰卫生委员会、苏格兰全科诊所和综合护理委员会（ICB）的 XML 数据。生成和查询站点需要 `nhs-cli` 0.2.5 或更高版本。
+开发版还可读取 NHS 信托下属站点（`ets.csv`）和威尔士地方卫生委员会下属站点（`wlhbsite.csv`）。`nhs-ods` 的可选功能 `ord` 和 `fhir` 可分别从已保存的 ORD XML 与 FHIR R4 JSON（含 CodeSystem 角色历史）读取苏格兰卫生委员会、苏格兰全科诊所和综合护理委员会（ICB）的数据。生成和查询站点需要 `nhs-cli` 0.2.5 或更高版本。
 
 ### [nhs-dmd](topics/nhs-药品与器械字典/)：这是什么药品？
 
 **药品与器械字典（dm+d）** 是 NHS 的标准药品和医疗器械清单，每一项都有一个代码。它覆盖全英国，由 NHSBSA 与 NHS England 共同维护。它从五个层级描述每个产品，从物质（例如“对乙酰氨基酚”）一直到特定包装中的特定品牌，每个代码都是 SNOMED CT 标识符。
 
-`nhs-dmd` 将每周的 dm+d 发布（解压后的 XML 文件）解析为 Rust 类型并附带编码字段的查找表，还通过 `release.index()` 提供按 SNOMED CT 代码（含历史代码）、GTIN 条码或补充 BNF 代码的 快速索引查找。 查找键的预期时间为 O(1)，处理 k 条匹配的 GTIN 或 BNF 记录的预期时间为 O(k)。
+`nhs-dmd` 将每周的 dm+d 发布（解压后的 XML 文件）解析为 Rust 类型并附带编码字段的查找表，还通过 `release.index()` 提供按 SNOMED CT 代码（含历史代码）、GTIN 条码或补充 BNF 代码的快速索引查找。查找键的预期时间为 O(1)，处理 k 条匹配的 GTIN 或 BNF 记录的预期时间为 O(k)。
 
 ### [nhs-trud](topics/nhs-trud-下载客户端/)：获取参考文件
 

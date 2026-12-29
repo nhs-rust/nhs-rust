@@ -11,9 +11,32 @@
 
 set -eu
 
+# Compiler caches can remap paths and make llvm-cov count files twice.
+# Strip kache shims and prefer rustup's cargo over system/Homebrew cargo.
+PATH="$(printf '%s' "$PATH" | awk -v RS=: -v ORS=: '$0 != "" && $0 !~ /kache\/shims/ { print }' | sed 's/:$//')"
+export PATH
+unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CARGO_BUILD_RUSTC_WRAPPER CC_KNOWN_WRAPPER_CUSTOM
+case "${CC:-}" in *kache*) unset CC ;; esac
+case "${CXX:-}" in *kache*) unset CXX ;; esac
+case "${HOST_CC:-}" in *kache*) unset HOST_CC ;; esac
+case "${HOST_CXX:-}" in *kache*) unset HOST_CXX ;; esac
+if command -v rustup >/dev/null 2>&1; then
+    rustup_cargo_dir="${CARGO_HOME:-${HOME:-}/.cargo}/bin"
+    if [ ! -x "$rustup_cargo_dir/cargo" ]; then
+        rustup_cargo_dir="$(dirname "$(command -v rustup)")"
+    fi
+    case "$(command -v cargo 2>/dev/null || true)" in
+        ""|/opt/homebrew/*|/usr/local/*|/usr/bin/*|/home/linuxbrew/*)
+            if [ -x "$rustup_cargo_dir/cargo" ] && [ "$(command -v cargo 2>/dev/null || true)" != "$rustup_cargo_dir/cargo" ]; then
+                PATH="$rustup_cargo_dir:$PATH"
+                export PATH
+            fi
+            ;;
+    esac
+fi
+
 "$(dirname "$0")/require-rustup-cargo"
 
-# Compiler caches can remap paths and make llvm-cov count files twice.
 # An empty value also overrides a wrapper configured in Cargo's config.toml.
 export RUSTC_WRAPPER=
 

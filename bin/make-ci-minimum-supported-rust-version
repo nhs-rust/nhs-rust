@@ -7,6 +7,25 @@
 
 set -eu
 
+if [ "${CI_KEEP_CACHE:-0}" != "1" ]; then
+    PATH="$(printf '%s' "$PATH" | awk -v RS=: -v ORS=: '$0 != "" && $0 !~ /kache\/shims/ { print }' | sed 's/:$//')"
+    export PATH
+fi
+if command -v rustup >/dev/null 2>&1; then
+    rustup_cargo_dir="${CARGO_HOME:-${HOME:-}/.cargo}/bin"
+    if [ ! -x "$rustup_cargo_dir/cargo" ]; then
+        rustup_cargo_dir="$(dirname "$(command -v rustup)")"
+    fi
+    case "$(command -v cargo 2>/dev/null || true)" in
+        ""|/opt/homebrew/*|/usr/local/*|/usr/bin/*|/home/linuxbrew/*)
+            if [ -x "$rustup_cargo_dir/cargo" ] && [ "$(command -v cargo 2>/dev/null || true)" != "$rustup_cargo_dir/cargo" ]; then
+                PATH="$rustup_cargo_dir:$PATH"
+                export PATH
+            fi
+            ;;
+    esac
+fi
+
 "$(dirname "$0")/require-rustup-cargo"
 
 for toolchain in 1.99 1.100; do
