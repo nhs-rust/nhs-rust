@@ -35,6 +35,13 @@ let dir = client.download_and_unzip(&latest, "downloads")?;
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 ```
 
+في نسخة التطوير، يفحص `--parse` الإصدار الذي نُزّل باستخدام `nhs-dmd` ويعرض عدد السجلات. يحتفظ بالأرشيف ويحذف الملفات المؤقتة بعد فك الضغط. اضبط متغير البيئة `TRUD_API_KEY` للأمر الأول. يقرأ الأمر الثاني مجلد الملفات المستخرجة مسبقًا دون اتصال، ولا يتطلب مفتاحًا ولا يتحقق من الأرشيف.
+
+```sh
+cargo run --release -p nhs-trud --features pgp --example download_dmd -- --parse downloads
+cargo run --release -p nhs-trud --example download_dmd -- --parse-only path/to/extracted
+```
+
 ## أرقام العناصر
 
 | الثابت | العنصر | الاسم |

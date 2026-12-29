@@ -156,6 +156,102 @@ for job in draft build publish; do
     assert_eq "$(cat "$tmp/release/calls")" "release view nhs-cli-v0.0.0 --json isDraft --jq .isDraft" "$job only checks release state"
 done
 
+# Run the publish step against a draft with both kinds of archives on Unix and Windows.
+# The global dist step has already written dist-manifest.json in the checkout.
+(
+    cd "$tmp/release"
+    cat >gh <<'EOF'
+#!/bin/sh
+set -eu
+case "$1 $2" in
+    "release view") echo true ;;
+    "release download")
+        shift 3
+        while [ "$#" -gt 0 ]; do
+            [ "$1" = --pattern ]
+            for asset in fixture/*; do
+                case "${asset##*/}" in
+                    $2) cp "$asset" . ;;
+                esac
+            done
+            shift 2
+        done ;;
+    "release upload")
+        shift 3
+        for asset in "$@"; do
+            [ "$asset" = --clobber ] || [ -s "$asset" ]
+        done
+        echo "$*" > uploaded ;;
+    "release edit") [ -s uploaded ] && echo "$*" > published ;;
+    *) exit 2 ;;
+esac
+EOF
+    mkdir -p target/distrib fixture bin
+    cp "$root/bin/check-release-assets" bin/
+    for file in nhs-cli-installer.sh nhs-cli-installer.ps1; do
+        echo "$file" > "target/distrib/$file"
+    done
+    if ! command -v sha256sum >/dev/null 2>&1; then
+        printf '%s\n' '#!/bin/sh' 'exec shasum -a 256 "$@"' >sha256sum
+        chmod +x sha256sum
+    fi
+    export PATH="$tmp/release:$PATH"
+    export TAG=nhs-cli-v0.0.0
+    unix=nhs-cli-aarch64-apple-darwin.tar.gz
+    windows=nhs-cli-x86_64-pc-windows-msvc.zip
+    package=nhs-0.0.0-x86_64-pc-windows-msvc.zip
+    for archive in "$unix" "$windows"; do
+        echo "$archive" > "fixture/$archive"
+        (cd fixture && sha256sum -b "$archive" > "$archive.sha256")
+        echo "versioned $archive" > "target/distrib/nhs-0.0.0-${archive#nhs-cli-}"
+    done
+    cat >dist-manifest.json <<EOF
+{"announcement_tag":"$TAG","artifacts":{
+    "$unix":{"kind":"executable-zip","checksums":{"sha256":"$(cut -d ' ' -f 1 "fixture/$unix.sha256")"}},
+    "$windows":{"kind":"executable-zip","checksums":{"sha256":"$(cut -d ' ' -f 1 "fixture/$windows.sha256")"}}
+}}
+EOF
+    reject_draft() {
+        if /bin/bash -eu step >output 2>&1 || [ -f uploaded ] || [ -f published ]; then
+            echo "FAIL: published draft with $1" >&2
+            exit 1
+        fi
+        assert_contains "$(cat output)" "$2" "$1"
+    }
+    cp target/distrib/nhs-0.0.0-aarch64-apple-darwin.tar.gz fixture/
+    cat fixture/*.sha256 >target/distrib/sha256.sum
+    reject_draft "missing versioned archive" "$package"
+    echo stale > "fixture/$package"
+    reject_draft "stale versioned archive" "$package"
+    cp "target/distrib/$package" fixture/
+    cp "fixture/$unix.sha256" target/distrib/sha256.sum
+    reject_draft "partial checksums" "sha256.sum"
+    cat fixture/*.sha256 >target/distrib/sha256.sum
+    cat "fixture/$unix.sha256" >>target/distrib/sha256.sum
+    reject_draft "duplicate checksum" "sha256.sum"
+    cat fixture/*.sha256 >target/distrib/sha256.sum
+    echo stale > "fixture/$unix"
+    reject_draft "mismatched archive checksum" "$unix"
+    echo "$unix" > "fixture/$unix"
+    echo stale > "fixture/$windows.sha256"
+    reject_draft "mismatched sidecar" "$windows.sha256"
+    (cd fixture && sha256sum -b "$windows" > "$windows.sha256")
+    echo stale > fixture/old.zip
+    reject_draft "unexpected archive" old.zip
+    mv fixture/old.zip target/
+    mv old.zip target/distrib/
+    (export TAG=nhs-cli-v0.0.1; reject_draft "incorrect release tag" dist-manifest.json)
+    /bin/bash -eu step >/dev/null
+    sha256sum -c SHA256SUMS >/dev/null
+)
+assert_contains "$(cat "$tmp/release/uploaded")" "nhs-cli-installer.sh nhs-cli-installer.ps1 sha256.sum dist-manifest.json SHA256SUMS" "draft upload includes installers and manifest"
+assert_eq "$(cat "$tmp/release/published")" "release edit nhs-cli-v0.0.0 --draft=false" "publish draft after upload"
+for asset in nhs-cli-aarch64-apple-darwin.tar.gz nhs-0.0.0-aarch64-apple-darwin.tar.gz \
+    nhs-cli-x86_64-pc-windows-msvc.zip nhs-0.0.0-x86_64-pc-windows-msvc.zip \
+    nhs-cli-installer.sh nhs-cli-installer.ps1 dist-manifest.json; do
+    assert_contains "$(cat "$tmp/release/SHA256SUMS")" "  $asset" "release checksum for $asset"
+done
+
 echo "2. Testing bin/ci-local --list..."
 
 list_smoke="$(sh "$root/bin/ci-local" --list)"
@@ -180,7 +276,8 @@ assert_contains "$list_full" "site-build" "full lists site-build"
 
 echo "3. Testing docs-only zero-Cargo skip in isolated repo..."
 
-docs_repo="$tmp/docs-repo"
+# A generated directory above the checkout must not hide its Markdown.
+docs_repo="$tmp/build/docs-repo"
 fake_bin="$tmp/fake-bin"
 mkdir -p "$docs_repo/bin" "$fake_bin"
 cp "$root/bin/ci-changes" "$root/bin/ci-local" "$docs_repo/bin/"
@@ -217,6 +314,10 @@ if [ -e "$tmp/cargo-called.marker" ]; then
     exit 1
 fi
 pass_count=$((pass_count + 1))
+
+# The same names inside the checkout are ignored.
+mkdir -p "$docs_repo/target/build"
+printf '[missing](nope.md)\n' >"$docs_repo/target/build/generated.md"
 
 # Dirty docs-only --changed should run docs-check and NOT invoke cargo
 printf "Updated docs\n" >>"$docs_repo/README.md"
@@ -271,6 +372,24 @@ git -C "$docs_repo" add locales
 git -C "$docs_repo" commit -q -m "unicode"
 unicode_out="$(cd "$docs_repo" && sh bin/ci-changes --base HEAD~1 --format=human)"
 assert_contains "$unicode_out" "rust: false" "non-ASCII committed path stays docs+site"
+
+# Git normally prints only the destination of a rename with --name-only.
+# A docs destination cannot hide the loss of a source file.
+git -C "$docs_repo" config diff.renames true
+mkdir -p "$docs_repo/nhs-ods/src"
+printf 'pub mod reader;\n' >"$docs_repo/nhs-ods/src/lib.rs"
+git -C "$docs_repo" add nhs-ods
+git -C "$docs_repo" commit -q -m "source file"
+git -C "$docs_repo" mv nhs-ods/src/lib.rs example.md
+rename_out="$(cd "$docs_repo" && sh bin/ci-changes --format=human)"
+assert_contains "$rename_out" "-p nhs-ods" "staged rename checks source crate"
+assert_contains "$rename_out" "docs: true" "staged rename checks destination docs"
+git -C "$docs_repo" commit -q -m "move source into docs"
+for base in HEAD~1 HEAD~1..HEAD; do
+    rename_out="$(cd "$docs_repo" && sh bin/ci-changes --base "$base" --format=human)"
+    assert_contains "$rename_out" "-p nhs-ods" "rename from $base checks source crate"
+    assert_contains "$rename_out" "docs: true" "rename from $base checks destination docs"
+done
 
 echo "4. Testing isolated 4-mirror .githooks/pre-push stamp deduplication..."
 
@@ -337,6 +456,63 @@ result=0
 printf 'HEAD %s refs/heads/main %040d\n' "$(git -C "$work" rev-parse HEAD)" 0 |
     (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push pages) 2>/dev/null || result=$?
 assert_eq "$result" 1 "reject a mismatched Pages tree"
+
+# Stand in for git and gh so neither pushes nor dispatches can leave the test.
+mkdir -p "$tmp/publish/nhs-rust.github.io"
+git -C "$tmp/publish" init -q -b main
+git -C "$tmp/publish" config status.showUntrackedFiles no
+printf 'build/\n' > "$tmp/publish/nhs-rust.github.io/.gitignore"
+git -C "$tmp/publish" add nhs-rust.github.io
+git -C "$tmp/publish" -c user.name=Test -c user.email=test@example.com commit -qm site
+mkdir "$tmp/publish/nhs-rust.github.io/build"
+echo generated > "$tmp/publish/nhs-rust.github.io/build/page.html"
+real_git=$(command -v git)
+cat >"$tmp/publish/git" <<'EOF'
+#!/bin/sh
+echo "$*" >> calls
+case $1 in
+    diff|status) exec "$REAL_GIT" "$@" ;;
+    fetch) exit 0 ;;
+    subtree) [ "$TEST_CASE" != split-error ] || exit 42; echo abc ;;
+    push)
+        case $TEST_CASE in
+            push-error) exit 43 ;;
+            changed) printf ' \tabc:refs/heads/main\told..abc\n' ;;
+            *) printf '=\tabc:refs/heads/main\t[up to date]\n' ;;
+        esac ;;
+    remote)
+        if [ "$TEST_CASE" = custom ]; then echo ../local.git
+        else echo git@github.com:nhs-rust/nhs-rust.github.io.git; fi ;;
+    *) exit 2 ;;
+esac
+EOF
+cat >"$tmp/publish/gh" <<'EOF'
+#!/bin/sh
+echo "$*" >> dispatch
+EOF
+chmod +x "$tmp/publish/git" "$tmp/publish/gh"
+for scenario in split-error:42 push-error:43 changed:0 custom:0 unchanged:0 untracked:1 staged:1; do
+    case $scenario in
+        untracked:*) echo new > "$tmp/publish/nhs-rust.github.io/new.md" ;;
+        staged:*) git -C "$tmp/publish" add nhs-rust.github.io/new.md ;;
+    esac
+    : > "$tmp/publish/calls"
+    : > "$tmp/publish/dispatch"
+    result=0
+    (cd "$tmp/publish" && PATH="$tmp/publish:$PATH" REAL_GIT="$real_git" TEST_CASE="${scenario%:*}" \
+        "$root/bin/publish-pages" pages nhs-rust.github.io) >"$tmp/publish/output" 2>&1 || result=$?
+    assert_eq "$result" "${scenario#*:}" "Pages publish $scenario"
+    dispatch=""
+    case $scenario in
+        untracked:*|staged:*)
+            assert_contains "$(cat "$tmp/publish/output")" "uncommitted changes" "reject $scenario"
+            assert_eq "$(grep -c '^fetch ' "$tmp/publish/calls" || true)" 0 "no remote before $scenario" ;;
+        unchanged:*) dispatch="workflow run deploy.yml -R nhs-rust/nhs-rust.github.io --ref main" ;;
+        split-error:*) assert_eq "$(grep -c '^push ' "$tmp/publish/calls" || true)" 0 "no push after failed split" ;;
+        changed:*) assert_contains "$(cat "$tmp/publish/calls")" "push --porcelain pages abc:refs/heads/main --force-with-lease" "push site split" ;;
+    esac
+    assert_eq "$(cat "$tmp/publish/dispatch")" "$dispatch" "Pages dispatch $scenario"
+done
 
 # Test B: commit touching nhs-ods pushed across 4 mirrors runs runner ONCE
 printf "// change 1\n" >>"$work/nhs-ods/src/lib.rs"
@@ -450,7 +626,8 @@ echo "5. Testing Podman containerization config, engine selection, and workflow 
 
 # Classification of container files and workflow
 eval_changes "Containerfile
-.containerignore"
+.containerignore
+.dockerignore"
 assert_eq "$rust:$scripts:$ci" "false:true:false" "Containerfile and .containerignore are scripts-only"
 
 eval_changes ".github/workflows/container.yml"
@@ -464,6 +641,12 @@ assert_eq "$container_rust_ver" "$toolchain_ver" "Containerfile RUST_TOOLCHAIN m
 # Root Cargo.toml excludes Containerfile and .containerignore
 cargo_exclude="$(sed -n '/^exclude = \[/p' "$root/Cargo.toml")"
 assert_contains "$cargo_exclude" '"Containerfile"' "Cargo.toml excludes Containerfile"
+assert_contains "$cargo_exclude" '"agents/"' "Cargo.toml excludes agent notes"
+assert_contains "$cargo_exclude" '".dockerignore"' "Cargo.toml excludes .dockerignore"
+cmp "$root/.containerignore" "$root/.dockerignore"
+for excluded in downloads/ target/ agents/ dist-workspace.toml; do
+    grep -Fxq "/$excluded" "$root/.containerignore" || { echo "FAIL: build context includes $excluded" >&2; exit 1; }
+done
 assert_contains "$cargo_exclude" '".containerignore"' "Cargo.toml excludes .containerignore"
 
 # bin/container-engine precedence: CONTAINER_ENGINE -> podman -> docker -> fail
@@ -486,6 +669,14 @@ assert_eq "$missing_eng_rc" "1" "container-engine exits 1 when no engine found"
 
 # bin/container build and bin/build-deb amd64 invocations with fake podman
 cli_ver="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/nhs-cli/Cargo.toml" | head -n 1)"
+
+# The next CLI version can be in the manifest before that image is published.
+mkdir "$tmp/access"
+printf '%s\n' '#!/bin/sh' 'echo "$2"' > "$tmp/access/python3"
+chmod +x "$tmp/access/python3"
+assert_eq "$(PATH="$tmp/access:$PATH" "$root/bin/check-container-access")" "$cli_ver" "default container tag"
+assert_eq "$(PATH="$tmp/access:$PATH" "$root/bin/check-container-access" 0.2.4)" "0.2.4" "published container tag"
+
 : >"$tmp/podman.calls"
 PATH="$eng_podman:$PATH" sh "$root/bin/container" build >/dev/null
 build_call="$(cat "$tmp/podman.calls")"
@@ -600,8 +791,33 @@ set -e
 assert_eq "$dist_bad_rc" "1" "tampered cargo-dist archive rejected"
 assert_contains "$(cat "$tmp/dist-bad.out")" "SHA-256 mismatch" "install-cargo-dist explains checksum mismatch"
 
+# cargo-dist's Windows ZIP puts dist.exe at the root. Pin the synthetic ZIP
+# in a disposable installer so the real checksum check still runs.
+mkdir -p "$tmp/dist-win/bin"
+cp "$root/dist-workspace.toml" "$tmp/dist-win/"
+python3 - "$root/bin/install-cargo-dist" "$tmp/dist-win" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+import zipfile
+
+source, work = map(Path, sys.argv[1:])
+archive = work / "cargo-dist-x86_64-pc-windows-msvc.zip"
+with zipfile.ZipFile(archive, "w") as output:
+    output.writestr("dist.exe", "Windows fixture")
+digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+script = source.read_text()
+start = script.index('expected_sha256="', script.index(archive.name)) + len('expected_sha256="')
+(work / "bin/install-cargo-dist").write_text(script[:start] + digest + script[start + 64:])
+PY
+CARGO_DIST_HOST_OS=Windows_NT sh "$tmp/dist-win/bin/install-cargo-dist" "$tmp/dist-dest" "$tmp/dist-win" >/dev/null
+assert_eq "$(cat "$tmp/dist-dest/dist.exe")" "Windows fixture" "install-cargo-dist extracts the flat Windows ZIP"
+
 if command -v dist >/dev/null 2>&1; then
   dist_plan_out="$(cd "$root" && dist plan --tag="nhs-cli-v$cli_ver" 2>&1)"
+  case "$dist_plan_out" in
+    *source.tar.gz*) echo "FAIL: dist references a source archive we do not upload" >&2; exit 1 ;;
+  esac
   assert_contains "$dist_plan_out" "nhs-cli-installer.sh" "dist plan includes shell installer"
   assert_contains "$dist_plan_out" "nhs-cli-installer.ps1" "dist plan includes powershell installer"
   for target in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl aarch64-pc-windows-msvc x86_64-pc-windows-msvc; do
@@ -674,6 +890,10 @@ case "$1" in
   image) if [ "$FAULT" = user ]; then echo 0; else echo 65532:65532; fi ;;
   rm) exit 0 ;;
   cp)
+    if [ "$2" = id:/usr/share/doc/nhs/Cargo.lock ]; then
+      if [ "$FAULT" = lock ]; then echo stale >"$3"; else cp "$LOCKFILE" "$3"; fi
+      exit 0
+    fi
     if [ "$FAULT" = write ]; then : >"$3"; else
       cat >"$3" <<'ROWS'
 "ZZ0001","EXAMPLE BRIARWOOD SURGERY 1","","","54 HIGH STREET","","","EXAMPLE BRIARWOOD","","ZZ99 0FH","20040401","","ACTIVE","B","","","","01632 960880","","","","1","","","","RO76",""
@@ -699,20 +919,26 @@ ROWS
       'fake all'*)
         mkdir -p "$dir/sample/dmd"
         echo row >"$dir/sample/epraccur.csv"
+        echo row >"$dir/sample/ets.csv"
+        if [ "$FAULT" != missing_site ]; then echo row >"$dir/sample/wlhbsite.csv"; fi
         echo row >"$dir/sample/epd.csv"
         echo xml >"$dir/sample/dmd/f_vmp2_test.xml"
         if [ "$FAULT" = empty ]; then : >"$dir/sample/epd.csv"; fi ;;
-      'ods '*)
+      'ods --on 2026-09-01 ZZ0001 ZH001 ZB001')
         if [ "$FAULT" = ods ]; then printf 'ZZ0001\tunknown\n'
-        else printf 'ZZ0001\topen\t2004-04-01\t\tGP practice\tEXAMPLE BRIARWOOD SURGERY 1\n'; fi ;;
+        else printf 'ZZ0001\topen\t2004-04-01\t\tGP practice\tEXAMPLE BRIARWOOD SURGERY 1\n'; fi
+        printf 'ZH001\topen\t2013-04-01\t\tNHS trust site\tEXAMPLE ASHFIELD NHS TRUST SITE 1\n'
+        if [ "$FAULT" != site_lookup ]; then
+          printf 'ZB001\topen\t1980-04-01\t\tlocal health board site\tEXAMPLE HOLLOWAY LOCAL HEALTH BOARD SITE 1\n'
+        fi ;;
       *) exit 2 ;;
     esac ;;
   *) exit 2 ;;
 esac
 EOF
-for fault in none user seed write empty ods; do
+for fault in none user seed write lock empty ods missing_site site_lookup; do
     result=0
-    FAULT=$fault CLI_VERSION=$cli_ver CONTAINER_ENGINE="$eng_podman/podman" "$root/bin/container" test review >"$tmp/smoke" 2>&1 || result=$?
+    FAULT=$fault LOCKFILE="$root/Cargo.lock" CLI_VERSION=$cli_ver CONTAINER_ENGINE="$eng_podman/podman" "$root/bin/container" test review >"$tmp/smoke" 2>&1 || result=$?
     if [ "$fault" = none ]; then expected_rc=0; else expected_rc=1; fi
     assert_eq "$result" "$expected_rc" "container smoke $fault ($(cat "$tmp/smoke"))"
 done

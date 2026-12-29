@@ -35,6 +35,13 @@ Stalled connections time out, a download stops if it passes the size stated in t
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 ```
 
+In the development version, `--parse` checks the downloaded release with `nhs-dmd` and prints record counts. It keeps the archive and removes the temporary extraction. Set `TRUD_API_KEY` in the environment for the first command. The second command reads an extracted directory offline without a key or archive verification.
+
+```sh
+cargo run --release -p nhs-trud --features pgp --example download_dmd -- --parse downloads
+cargo run --release -p nhs-trud --example download_dmd -- --parse-only path/to/extracted
+```
+
 ## Item numbers
 
 | Constant | Item | Name |

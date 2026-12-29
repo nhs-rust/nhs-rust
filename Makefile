@@ -17,13 +17,9 @@ PAGES_PREFIX := nhs-rust.github.io
 
 .PHONY: publish github-pages ci-minimum-supported-rust-version test-benchmarks test-coverage smoke test-changed ci-fast test-ci-local install-hooks container-build container-test
 
+# An unchanged split needs an explicit dispatch to pick up monorepo content.
 publish:
-	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
-		|| { echo "error: uncommitted changes in $(PAGES_PREFIX); commit them first"; exit 1; }
-	git fetch $(PAGES_REMOTE)
-	git push $(PAGES_REMOTE) \
-		"$$(git subtree split -q --prefix=$(PAGES_PREFIX))":refs/heads/main \
-		--force-with-lease
+	bin/publish-pages "$(PAGES_REMOTE)" "$(PAGES_PREFIX)"
 
 # The plain `git subtree push` porcelain: the same split-and-push as
 # `publish`, without its dirty-tree guard or --force-with-lease (a

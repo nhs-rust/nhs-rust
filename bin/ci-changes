@@ -68,10 +68,12 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# Count both paths of a rename, as the pre-push hook does. Otherwise a
+# move to a documentation path can hide a source deletion from --changed.
 # Print non-ASCII paths verbatim; by default git quotes and escapes them, which
 # would send translated locale files to the catch-all.
 git_paths() {
-    git -c core.quotepath=off "$@"
+    git -c core.quotepath=off -c diff.renames=false "$@"
 }
 
 rust=false
@@ -119,7 +121,7 @@ classify_path() {
             ;;
 
         # Local CI/build scripts, container config, git hooks, and Makefile.
-        bin/*|.githooks/*|Makefile|Containerfile|.containerignore|dist-workspace.toml)
+        bin/*|.githooks/*|Makefile|Containerfile|.containerignore|.dockerignore|dist-workspace.toml)
             scripts=true
             ;;
 

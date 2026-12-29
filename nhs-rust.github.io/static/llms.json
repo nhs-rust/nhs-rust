@@ -29,7 +29,7 @@
       "name": "nhs-ods",
       "path": "nhs-ods",
       "docs": "https://docs.rs/nhs-ods",
-      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards.",
+      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. In development, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
       "entry_points": [
         "read_gp_practices",
         "read_nhs_trusts",
@@ -38,6 +38,17 @@
         "read_nhs_england_regions",
         "read_primary_care_networks",
         "read_network_memberships",
+        "read_nhs_trust_sites",
+        "read_nhs_trust_sites_with_operators",
+        "read_local_health_board_sites",
+        "fhir::read_search",
+        "fhir::read_organisation",
+        "fhir::read_history",
+        "fhir::History::check_against",
+        "fhir::History::has_operational_role_on",
+        "ord::read_search_codes",
+        "ord::read_organisation",
+        "ord::Organisation::has_operational_role_on",
         "Directory::lookup",
         "Directory::lookup_on",
         "Directory::by_kind",
@@ -93,7 +104,7 @@
     {
       "name": "nhs-fake",
       "path": "nhs-fake",
-      "summary": "Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers for tests.",
+      "summary": "Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers for tests. Version 0.3.1 adds trust and Welsh board sites.",
       "entry_points": [
         "Fake::new",
         "Fake::write_ods",
@@ -108,7 +119,7 @@
     {
       "name": "nhs-cli",
       "path": "nhs-cli",
-      "summary": "The nhs command; nhs fake generates fake data, and nhs ods (0.1.1 or later) looks ODS codes up in CSV exports.",
+      "summary": "The nhs fake command generates fake data, and nhs ods (0.1.1 or later) looks ODS codes up in CSV exports. Version 0.2.5 adds ets.csv and wlhbsite.csv to both commands.",
       "entry_points": [
         "nhs fake",
         "nhs ods"
@@ -132,7 +143,7 @@
           "platforms": ["macOS", "Linux", "Windows"],
           "command": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh",
           "powershell": "powershell -ExecutionPolicy ByPass -c \"irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex\"",
-          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with the next nhs-cli release after 0.2.4."
+          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with nhs-cli 0.2.5."
         },
         {
           "method": "winget",

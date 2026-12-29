@@ -1,0 +1,63 @@
+{
+  "resourceType": "Organization",
+  "identifier": [
+    {"system": "https://example.org/code", "value": "ZZ8"},
+    {"system": "https://fhir.nhs.uk/Id/ods-organization-code", "value": "ZZ9"}
+  ],
+  "name": "EXAMPLE NORTH & SOUTH",
+  "active": true,
+  "extension": [
+    {"url": "https://example.org/unrelated", "valueBoolean": false},
+    {
+      "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-OrganisationRole",
+      "extension": [
+        {"url": "active", "valueBoolean": false},
+        {"url": "roleCode", "valueCodeableConcept": {"coding": [
+          {"system": "https://example.org/code", "code": "XXX"},
+          {"system": "https://digital.nhs.uk/services/organisation-data-service/CodeSystem/ODSOrganisationRole", "code": "RO262"}
+        ]}},
+        {"url": "instanceID", "valueInteger": 2},
+        {
+          "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-TypedPeriod",
+          "extension": [
+            {"url": "period", "valuePeriod": {"start": "2017-04-01", "end": "2022-06-30"}},
+            {"url": "dateType", "valueCoding": {"system": "https://fhir.nhs.uk/England/CodeSystem/England-PeriodType", "code": "Operational"}}
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-OrganisationRole",
+      "extension": [
+        {"url": "instanceID", "valueInteger": 3},
+        {"url": "roleCode", "valueCodeableConcept": {"coding": [
+          {"system": "https://digital.nhs.uk/services/organisation-data-service/CodeSystem/ODSOrganisationRole", "code": "RO318"}
+        ]}},
+        {
+          "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-TypedPeriod",
+          "extension": [
+            {"url": "dateType", "valueCoding": {"system": "https://fhir.nhs.uk/England/CodeSystem/England-PeriodType", "code": "Legal"}},
+            {"url": "period", "valuePeriod": {"start": "2022-07-01", "end": "2026-03-31"}}
+          ]
+        },
+        {
+          "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-TypedPeriod",
+          "extension": [
+            {"url": "dateType", "valueCoding": {"system": "https://fhir.nhs.uk/England/CodeSystem/England-PeriodType", "code": "Operational"}},
+            {"url": "period", "valuePeriod": {"start": "2022-07-01"}}
+          ]
+        },
+        {"url": "active", "valueBoolean": true}
+      ]
+    },
+    {
+      "url": "https://fhir.nhs.uk/England/StructureDefinition/Extension-England-OrganisationRole",
+      "extension": [
+        {"url": "instanceID", "valueInteger": 1},
+        {"url": "roleCode", "valueCodeableConcept": {"coding": [
+          {"system": "https://digital.nhs.uk/services/organisation-data-service/CodeSystem/ODSOrganisationRole", "code": "RO261"}
+        ]}}
+      ]
+    }
+  ]
+}

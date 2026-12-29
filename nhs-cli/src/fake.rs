@@ -42,6 +42,10 @@ enum Kind {
     Etr,
     /// Welsh local health boards (ODS CSV)
     Wlhb,
+    /// NHS trust sites with operating trust codes (ODS CSV)
+    Ets,
+    /// Welsh local health board sites (ODS CSV)
+    Wlhbsite,
     /// Sub-ICB locations (ODS CSV)
     Eccg,
     /// NHS England regions (ODS CSV)
@@ -61,10 +65,12 @@ enum Kind {
     All,
 }
 
-const FILES: [(Kind, &str); 9] = [
+const FILES: [(Kind, &str); 11] = [
     (Kind::Epraccur, "epraccur.csv"),
     (Kind::Etr, "etr.csv"),
     (Kind::Wlhb, "wlhb.csv"),
+    (Kind::Ets, "ets.csv"),
+    (Kind::Wlhbsite, "wlhbsite.csv"),
     (Kind::Eccg, "eccg.csv"),
     (Kind::Eauth, "eauth.csv"),
     (Kind::Epcn, "epcn.csv"),
@@ -235,6 +241,8 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
         Kind::Epraccur => OrganisationKind::GpPractice,
         Kind::Etr => OrganisationKind::NhsTrust,
         Kind::Wlhb => OrganisationKind::LocalHealthBoard,
+        Kind::Ets => OrganisationKind::NhsTrustSite,
+        Kind::Wlhbsite => OrganisationKind::LocalHealthBoardSite,
         Kind::Eccg => OrganisationKind::SubIcbLocation,
         Kind::Eauth => OrganisationKind::NhsEnglandRegion,
         Kind::Epcn => OrganisationKind::PrimaryCareNetwork,

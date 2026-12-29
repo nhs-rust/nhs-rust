@@ -1,0 +1,52 @@
+#!/bin/sh
+# Run in the checkout after downloading the draft archives and sidecars.
+set -eu
+python3 - "$1" <<'PY'
+import filecmp
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+tag = sys.argv[1]
+manifest = json.loads(Path("dist-manifest.json").read_text())
+if not tag.startswith("nhs-cli-v") or manifest["announcement_tag"] != tag:
+    sys.exit(f"dist-manifest.json does not describe {tag}")
+version = tag.removeprefix("nhs-cli-v")
+
+# cargo-dist writes binary-mode checksum lines. Ignore blank lines and ordering,
+# but require exactly one entry per archive, including on a partial workflow rerun.
+def lines(path):
+    return sorted(line for line in path.read_text().splitlines() if line)
+
+expected = set()
+checksums = []
+for name, artifact in manifest["artifacts"].items():
+    if artifact["kind"] != "executable-zip":
+        continue
+    if not name.startswith("nhs-cli-") or Path(name).name != name:
+        sys.exit(f"Unexpected archive name in dist-manifest.json: {name}")
+    archive = Path(name)
+    package = Path(f"nhs-{version}-{name.removeprefix('nhs-cli-')}")
+    sidecar = Path(name + ".sha256")
+    expected.update([archive, package, sidecar])
+    for path in (archive, package, sidecar):
+        if not path.is_file() or not path.stat().st_size:
+            sys.exit(f"Missing or empty draft asset: {path}")
+    if not filecmp.cmp(package, Path("target/distrib") / package, shallow=False):
+        sys.exit(f"Draft archive differs from the build: {package}")
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != artifact["checksums"]["sha256"]:
+        sys.exit(f"Draft archive differs from dist-manifest.json: {archive}")
+    checksum = f"{digest} *{archive}"
+    if lines(sidecar) != [checksum]:
+        sys.exit(f"Incorrect checksum in {sidecar}")
+    checksums.append(checksum)
+
+if not checksums or lines(Path("sha256.sum")) != sorted(checksums):
+    sys.exit("sha256.sum must list every cargo-dist archive exactly once with its SHA-256")
+for pattern in ("*.tar.gz", "*.zip", "*.sha256"):
+    for path in Path().glob(pattern):
+        if path not in expected:
+            sys.exit(f"Unexpected draft asset: {path}")
+PY

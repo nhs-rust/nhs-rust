@@ -10,7 +10,7 @@ These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
 - For ODS and EPD field and row validation, the line is the physical start of the record. Count blank lines and newlines in quoted fields. CRLF counts as one line ending.
 - Every EPD row has the same number of columns as the header. Each recognised column may appear only once, including aliases. Ignore surrounding whitespace and ASCII case when comparing names.
 - Fields that identify a row, such as the practice code and presentation code, must not be empty.
-- ODS exports are the exception on row length: rows may be short, because published files vary. Only columns 1, 2, 11 and 12 are required.
+- ODS CSV exports are the exception on row length: rows may be short, because published files vary. Only columns 1, 2, 11 and 12 are required.
 - Text is UTF-8. A byte that is not is an error, not a replacement character.
 - An optional field may be missing or empty. Both mean `None`.
 - A dm+d file without its main section is an error, not an empty list. So is a region export with no regions.
@@ -27,6 +27,17 @@ These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
 - A `Dormant` or `Closed` organisation is not open. If it has a close date, `is_open_on` uses that date instead, because the status describes the day of the export.
 - An organisation is open through its close date, and closed from the next day.
 - `lookup` answers from the snapshot alone, so any close date means closed, even one in the future. The docs point to `lookup_on` for any question about a date.
+
+## ORD XML
+
+- An ORD search page lists codes. Read organisation details to obtain every role, including non-primary and historical roles. The primary role alone cannot identify an integrated care board.
+- Keep operational and legal dates separate. For an operational role on a date, both the organisation and role must be operating on that date. Start and end dates are inclusive.
+- Each detail response contains one organisation. Require one operational period per organisation and per role. A legal period is optional. Reject duplicate periods, reversed ranges, invalid dates and extra content after the root element.
+
+## FHIR R4 JSON
+
+- Follow the [ORD transition mapping](ord-to-fhir.md). Keep search pages, organisation details and CodeSystem lookups distinct. Reject service errors, including OperationOutcome entries inside a bundle.
+- Use the same inclusive date rules as ORD. Historical queries require matching lookup versions and organisation codes. A missing period in an organisation detail stays unknown.
 
 ## Codes
 

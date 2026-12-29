@@ -65,6 +65,7 @@ fn practices_have_a_commissioner() {
 fn memberships_say_which_network_a_practice_was_in() {
     let memberships = read_network_memberships(fixture("epcncorepartnerdetails.csv")).unwrap();
     assert_eq!(memberships.len(), 3);
+    crate::assert_json_round_trip(&memberships);
     let on = |date| -> Vec<&str> {
         memberships
             .iter()

@@ -81,10 +81,11 @@ fi
 mkdir -p "$tmp/extract" "$dest"
 case "$asset" in
   *.zip)
+    # The Windows ZIP has no enclosing directory.
     if [ -x /c/Windows/System32/tar.exe ]; then
-      /c/Windows/System32/tar.exe -xf "$tmp/$asset" --strip-components 1 -C "$tmp/extract"
+      /c/Windows/System32/tar.exe -xf "$tmp/$asset" -C "$tmp/extract" "$binary"
     else
-      tar -xf "$tmp/$asset" --strip-components 1 -C "$tmp/extract"
+      unzip -q "$tmp/$asset" "$binary" -d "$tmp/extract"
     fi
     ;;
   *.tar.xz)

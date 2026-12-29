@@ -102,6 +102,11 @@ case $cmd in
     engine_run --cidfile "$tmp/id" --cap-drop=ALL --security-opt=no-new-privileges \
       "$image" fake epraccur -n 2 --seed 1 -o epraccur.csv >/dev/null
     "$engine" cp "$(cat "$tmp/id"):/data/epraccur.csv" "$tmp/actual.csv"
+    "$engine" cp "$(cat "$tmp/id"):/usr/share/doc/nhs/Cargo.lock" "$tmp/Cargo.lock"
+    cmp "$root/Cargo.lock" "$tmp/Cargo.lock" || {
+      echo "container test: workspace Cargo.lock differs" >&2
+      exit 1
+    }
     # POSIX cksum and byte length of the two seed-1 rows.
     [ "$(cksum <"$tmp/actual.csv")" = "2589547058 371" ] || {
       echo "container test: incorrect epraccur.csv contents" >&2
@@ -125,7 +130,7 @@ case $cmd in
           "$image" fake all -n 5 --seed 1 -o /data/sample >/dev/null
         ;;
     esac
-    for required in "$tmp/sample/epraccur.csv" "$tmp/sample/epd.csv" "$tmp"/sample/dmd/f_vmp2_*.xml; do
+    for required in "$tmp/sample/epraccur.csv" "$tmp/sample/ets.csv" "$tmp/sample/wlhbsite.csv" "$tmp/sample/epd.csv" "$tmp"/sample/dmd/f_vmp2_*.xml; do
       if [ ! -f "$required" ] || [ ! -s "$required" ]; then
         echo "container test: missing generated path $required" >&2
         exit 1
@@ -134,9 +139,11 @@ case $cmd in
 
     ods_out=$(engine_run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
       --volume "$tmp/sample:/data:ro" \
-      "$image" ods --on 2026-09-01 ZZ0001)
+      "$image" ods --on 2026-09-01 ZZ0001 ZH001 ZB001)
     case "$ods_out" in
-      "ZZ0001	open	2004-04-01		GP practice	EXAMPLE BRIARWOOD SURGERY 1") ;;
+      "ZZ0001	open	2004-04-01		GP practice	EXAMPLE BRIARWOOD SURGERY 1
+ZH001	open	2013-04-01		NHS trust site	EXAMPLE ASHFIELD NHS TRUST SITE 1
+ZB001	open	1980-04-01		local health board site	EXAMPLE HOLLOWAY LOCAL HEALTH BOARD SITE 1") ;;
       *)
         echo "container test: unexpected ods lookup output: $ods_out" >&2
         exit 1

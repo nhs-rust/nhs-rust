@@ -21,3 +21,5 @@ windows-archive = ".zip"
 install-path = "CARGO_HOME"
 hosting = "github"
 install-updater = false
+# GitHub supplies source archives separately. Only list files we upload.
+source-tarball = false

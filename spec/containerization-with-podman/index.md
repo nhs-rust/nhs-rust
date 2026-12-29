@@ -33,9 +33,9 @@ Conventions for container invocations:
 
 ## 3. Image Architecture
 
-The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.containerignore) define the image:
+The root [`Containerfile`](../../Containerfile), [`.containerignore`](../../.containerignore) and [`.dockerignore`](../../.dockerignore) define the image:
 
-- **Build context (`.containerignore`)**: anchored top-level exclusions keep the context under 1 MB (workspace manifests, `LICENSE.md`, and Rust crate sources/READMEs only) and exclude `/downloads/` and `/target/` so real NHS data or local build outputs never enter the image.
+- **Build context (`.containerignore` for Podman and an identical `.dockerignore` for Docker)**: anchored top-level exclusions keep the context under 1 MB (workspace manifests, `LICENSE.md`, and Rust crate sources/READMEs only) and exclude `/downloads/` and `/target/` so real NHS data or local build outputs never enter the image.
 - **No `# syntax=` directive**: omitted so Podman/Buildah parses `Containerfile` natively and Docker BuildKit does not fetch an external frontend image.
 - **Builder stage**:
   - Base image: `docker.io/library/rust:slim-bookworm` (configurable via `ARG RUST_BASE_IMAGE`) with `ARG RUST_TOOLCHAIN=1.101.0`, kept in sync with `rust-toolchain.toml` (enforced by `bin/test-ci-local`). The build arg is named `RUST_TOOLCHAIN` rather than `RUST_VERSION` because `docker.io/library/rust` defines `ENV RUST_VERSION`, which shadows an `ARG` of the same name.
@@ -46,12 +46,13 @@ The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.
   - Contains no shell, package manager, or OS libraries.
   - `/usr/local/bin/nhs` (static musl binary, mode `0755`).
   - `/usr/share/doc/nhs/LICENSE.md` and `/usr/share/doc/nhs/README.md` (mode `0644`).
+  - `/usr/share/doc/nhs/Cargo.lock` (mode `0644`) for package scanners. This is the workspace lockfile. It includes development and optional dependencies that the command does not build. The smoke test compares it with the checkout used for the build.
   - `/etc/passwd` and `/etc/group` defining `nonroot` (`65532:65532`).
   - `/data` (`1777`, owned by `65532:65532`, `WORKDIR /data`, `ENV HOME=/data`).
   - `/tmp` (`1777`, `ENV TMPDIR=/tmp`).
   - `ENV PATH=/usr/local/bin`, `USER 65532:65532`, `ENTRYPOINT ["/usr/local/bin/nhs"]`.
   - Standard OCI annotations (`org.opencontainers.image.title`, `description`, `url`, `source`, `documentation`, `licenses`, `version`, and `revision`).
-- **Crate packaging**: root `Cargo.toml` lists both `.containerignore` and `Containerfile` in `exclude` so they are omitted from `crates.io` tarballs.
+- **Crate packaging**: root `Cargo.toml` lists `.containerignore`, `.dockerignore` and `Containerfile` in `exclude` so they are omitted from `crates.io` tarballs.
 
 ---
 
@@ -60,7 +61,7 @@ The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.
 | Command | Action |
 |---|---|
 | `bin/container build [IMAGE]` / `make container-build` | Build `Containerfile` with `RUST_TOOLCHAIN`, `VERSION`, and `REVISION` build args; tags `IMAGE` when given, otherwise `nhs:<version>` and `nhs:latest`. Respects `CONTAINER_ENGINE` and optional `CONTAINER_PLATFORM`. |
-| `bin/container test [IMAGE]` / `make container-test` | Run five smoke checks against `IMAGE` (default `nhs:<version>`): read-only `--version`, read-only no-arg help, deterministic `fake nhs-number --seed 7`, non-root write inside `/data`, and bind-mounted `fake all` + read-only `ods` lookup round-trip. |
+| `bin/container test [IMAGE]` / `make container-test` | Run five smoke checks against `IMAGE` (default `nhs:<version>`): read-only `--version`, read-only no-arg help, deterministic `fake nhs-number --seed 7`, non-root write inside `/data`, and bind-mounted `fake all` + read-only `ods` lookup for a practice, an NHS trust site and a Welsh local health board site. |
 | `bin/build-deb [ARCH...]` | Build static `.deb` packages using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/rust:slim-bookworm`, installing `$RUSTUP_TOOLCHAIN` with `--profile minimal`. |
 | `bin/apt-repo KEY_ID [OUTPUT_DIR]` | Build a signed apt repository using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/debian:stable-slim`. |
 
@@ -68,7 +69,7 @@ The root [`Containerfile`](../../Containerfile) and [`.containerignore`](../../.
 
 ## 5. Multi-Architecture GHCR Publishing
 
-The package is private as of 2026-12-27. After a visibility change, run `bin/check-container-access` to check the versioned and latest manifests anonymously for Linux on amd64 and arm64.
+Anonymous access was denied on 2026-12-28. After a visibility change, run `bin/check-container-access 0.2.4` to check that release and `latest` anonymously for Linux on amd64 and arm64. Omitting the version checks the tag from `nhs-cli/Cargo.toml` and `latest`.
 
 [`.github/workflows/container.yml`](../../.github/workflows/container.yml) publishes `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` tags and manual `workflow_dispatch`:
 
@@ -83,9 +84,9 @@ The package is private as of 2026-12-27. After a visibility change, run `bin/che
 
 ## 6. Verification
 
-- `bin/ci-changes` classifies `Containerfile` and `.containerignore` under `scripts=true, rust=false`, and `.github/workflows/container.yml` under `ci=true, rust=true, crates=all, scripts=true`.
+- `bin/ci-changes` classifies `Containerfile`, `.containerignore` and `.dockerignore` under `scripts=true, rust=false`, and `.github/workflows/container.yml` under `ci=true, rust=true, crates=all, scripts=true`.
 - `bin/test-ci-local` verifies:
-  - `Containerfile` `ARG RUST_TOOLCHAIN` matches `rust-toolchain.toml`, and `Cargo.toml` excludes `Containerfile` and `.containerignore`.
+  - `Containerfile` `ARG RUST_TOOLCHAIN` matches `rust-toolchain.toml`, and `Cargo.toml` excludes `Containerfile`, `.containerignore` and `.dockerignore`.
   - `bin/container-engine` precedence (`CONTAINER_ENGINE`, then `podman`, then `docker`, else exit `1`).
   - `bin/container build` and `bin/build-deb amd64` invocations against a fake `podman` shim.
   - Both `build` and `manifest` jobs in `.github/workflows/container.yml` refuse an already-published version tag without building or pushing.

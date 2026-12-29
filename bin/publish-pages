@@ -1,0 +1,30 @@
+#!/bin/sh
+# make publish, from the monorepo root after pushing main.
+set -eu
+remote=$1
+prefix=$2
+# Subtree split only exports committed files. Include new source files
+# even if the user's normal Git status hides untracked paths.
+changes=$(git status --porcelain=v1 --untracked-files=normal --ignore-submodules=all -- "$prefix")
+if [ -n "$changes" ]; then
+    echo "error: uncommitted changes in $prefix; commit them first" >&2
+    exit 1
+fi
+
+git fetch "$remote"
+# Never form a deletion refspec if subtree split fails or produces no output.
+split=$(git subtree split -q --prefix="$prefix")
+[ -n "$split" ] || { echo "empty Pages split" >&2; exit 1; }
+result=$(git push --porcelain "$remote" "$split:refs/heads/main" --force-with-lease)
+printf '%s\n' "$result"
+
+# '=' is Git's porcelain flag for an up-to-date ref. A changed ref already
+# triggered deploy.yml via push. Only dispatch to the project's Pages repo.
+if printf '%s\n' "$result" | grep -q '^='; then
+    url=$(git remote get-url --push "$remote")
+    case ${url%.git} in
+        git@github.com:nhs-rust/nhs-rust.github.io|https://github.com/nhs-rust/nhs-rust.github.io)
+            gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io --ref main ;;
+        *) echo "Skipping automatic deploy for a custom Pages remote." ;;
+    esac
+fi

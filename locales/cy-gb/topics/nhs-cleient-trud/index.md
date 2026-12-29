@@ -35,6 +35,13 @@ Mae terfyn amser ar gysylltiadau sydd wedi stopio, mae lawrlwythiad yn stopio os
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 ```
 
+Yn y fersiwn ddatblygu, mae `--parse` yn gwirio’r fersiwn a lawrlwythwyd gyda `nhs-dmd` ac yn dangos nifer y cofnodion. Cedwir yr archif a chaiff y ffeiliau dros dro eu dileu. Gosodwch `TRUD_API_KEY` yn yr amgylchedd ar gyfer y gorchymyn cyntaf. Mae’r ail orchymyn yn darllen cyfeiriadur o ffeiliau sydd eisoes wedi’u hechdynnu all-lein, heb allwedd a heb wirio’r archif.
+
+```sh
+cargo run --release -p nhs-trud --features pgp --example download_dmd -- --parse downloads
+cargo run --release -p nhs-trud --example download_dmd -- --parse-only path/to/extracted
+```
+
 ## Rhifau eitemau
 
 | Cysonyn | Eitem | Enw |

@@ -11,12 +11,21 @@
 //! | GP practices | `epraccur.csv` | [`read_gp_practices`] | [`OrganisationKind::GpPractice`] |
 //! | NHS trusts | `etr.csv` | [`read_nhs_trusts`] | [`OrganisationKind::NhsTrust`] |
 //! | Local health boards (Wales) | `wlhb.csv` | [`read_local_health_boards`] | [`OrganisationKind::LocalHealthBoard`] |
+//! | NHS trust sites | `ets.csv` | [`read_nhs_trust_sites`] | [`OrganisationKind::NhsTrustSite`] |
+//! | Local health board sites (Wales) | `wlhbsite.csv` | [`read_local_health_board_sites`] | [`OrganisationKind::LocalHealthBoardSite`] |
 //! | Sub-ICB locations | `eccg.csv` | [`read_sub_icb_locations`] | [`OrganisationKind::SubIcbLocation`] |
 //! | NHS England regions | `eauth.csv` | [`read_nhs_england_regions`] | [`OrganisationKind::NhsEnglandRegion`] |
 //! | Primary care networks | `epcn.csv` | [`read_primary_care_networks`] | [`OrganisationKind::PrimaryCareNetwork`] |
 //!
+//! [`read_nhs_trust_sites_with_operators`] keeps the operating trust code from
+//! `ets.csv`. The Welsh site report omits the operating board code.
+//!
 //! [`read_network_memberships`] reads which GP practices are in which network, from
 //! `epcncorepartnerdetails.csv`.
+//!
+//! Enable the `ord` feature for offline reading of Organisation Reference Data
+//! search and organisation XML, including Scottish boards and ICB role histories.
+//! Enable `fhir` to read saved NHS Organisation Data Terminology FHIR R4 JSON.
 //!
 //! ## Example
 //!
@@ -48,20 +57,27 @@
 
 mod directory;
 mod error;
+#[cfg(feature = "fhir")]
+pub mod fhir;
 mod membership;
+#[cfg(feature = "ord")]
+pub mod ord;
 mod organisation;
+#[cfg(any(feature = "ord", feature = "fhir"))]
+mod period;
 mod reader;
 
-/// A calendar date in an ODS export (`YYYYMMDD`).
+/// A calendar date in an ODS export (`YYYYMMDD` in CSV, `YYYY-MM-DD` in ORD XML and FHIR JSON).
 pub type Date = nhs_core::Date;
 
 pub use directory::{Directory, Lookup};
 pub use error::Error;
 pub use membership::NetworkMembership;
 pub use nhs_core::OdsCode;
-pub use organisation::{Organisation, OrganisationKind, Status};
+pub use organisation::{Organisation, OrganisationKind, Status, TrustSite};
 pub use reader::{
-    read_gp_practices, read_local_health_boards, read_network_memberships,
-    read_nhs_england_regions, read_nhs_trusts, read_primary_care_networks, read_standard,
-    read_sub_icb_locations,
+    read_gp_practices, read_local_health_board_sites, read_local_health_boards,
+    read_network_memberships, read_nhs_england_regions, read_nhs_trust_sites,
+    read_nhs_trust_sites_with_operators, read_nhs_trusts, read_primary_care_networks,
+    read_standard, read_sub_icb_locations,
 };

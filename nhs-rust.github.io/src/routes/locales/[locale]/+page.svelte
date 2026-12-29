@@ -11,7 +11,7 @@
 	{@html jsonLdScript(localeHomeSchema(data.locale!, data.home.title, data.home.intro))}
 </svelte:head>
 
-<main id="content">
+<main id="content" tabindex="-1">
 	<Hero>
 		<div class="container">
 			<HeroHeadline label={data.home.title}>

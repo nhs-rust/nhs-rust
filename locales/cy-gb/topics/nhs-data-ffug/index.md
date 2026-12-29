@@ -25,13 +25,15 @@ Mae'r un hedyn bob amser yn rhoi'r un data, ac mae'r rhannau'n cyd-fynd â'i gil
 
 Mae angen fersiwn 0.1.1 neu ddiweddarach ar `write_dmd`, a fersiwn 0.2.0 neu ddiweddarach ar `write_network_memberships` a `write_trud_releases`. Mae `write_trud_releases` yn ysgrifennu rhestr o ryddhadau fel y mae API TRUD yn ei rhoi, i brofi cod sy'n defnyddio `nhs-trud` gyda'ch gweinydd eich hun.
 
+O fersiwn 0.3.1 o `nhs-fake` ymlaen, mae `Fake::write_ods` yn derbyn `OrganisationKind::NhsTrustSite` ac `OrganisationKind::LocalHealthBoardSite`. Cynhyrchwch `etr.csv` ac `ets.csv` gyda’r un hedyn a’r un nifer o resi i gysylltu pob safle â’r ymddiriedolaeth sy’n ei redeg drwy’r cod yng ngholofn 15. Mae’r golofn hon yn wag ar gyfer safleoedd Cymru yn `wlhbsite.csv`.
+
 O fersiwn 0.2.1 ymlaen, defnyddiwch `Fake::validate_epd` i wirio’r dadleuon cyn creu ffeiliau. Y terfyn ar gyfer pob allforyn ODS a phob grŵp o bractisau rhagnodi yw 99,999,999 o sefydliadau.
 
 ## Beth sy'n dangos bod y data'n ffug
 
 | Maes | Gwerth |
 |---|---|
-| Cod sefydliad | Yn dechrau â `ZZ`, `ZT`, `ZW`, `ZS`, `ZR` neu `ZP` |
+| Cod sefydliad | Yn dechrau â `ZZ`, `ZT`, `ZW`, `ZH`, `ZB`, `ZS`, `ZR` neu `ZP` |
 | Enw sefydliad | Yn dechrau ag `EXAMPLE` |
 | Cod post | Yn dechrau â `ZZ99` |
 | Ffôn | `01632 960000` i `960999`, a gedwir gan Ofcom ar gyfer dramâu |

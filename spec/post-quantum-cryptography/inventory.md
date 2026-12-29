@@ -66,4 +66,9 @@ ssh -v -o BatchMode=yes git@github.com exit 2>&1 | grep 'kex: algorithm'
 
 ## Review
 
+On 2026-12-29, after updating `ureq` to 3.6.1, the local ClientHello test
+still observed the preferred hybrid group. `bin/check-crypto` matched all
+85 packages and confirmed that `ring` was absent from the build. The
+server observations above are from 2026-12-24.
+
 By 2027-12-24, and when `ureq`, `rustls`, `pgp` or TRUD's server changes.

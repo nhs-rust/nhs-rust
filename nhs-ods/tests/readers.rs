@@ -233,6 +233,9 @@ fn filters_by_kind_and_date_and_iterates_directory() {
     ods.extend(read_nhs_england_regions(fixture("eauth.csv")).unwrap());
     ods.extend(read_primary_care_networks(fixture("epcn.csv")).unwrap());
 
+    ods.extend(read_nhs_trust_sites(fixture("ets.csv")).unwrap());
+    ods.extend(read_local_health_board_sites(fixture("wlhbsite.csv")).unwrap());
+
     for &kind in OrganisationKind::ALL {
         let count = ods.by_kind(kind).count();
         assert!(count > 0, "expected entries for {kind:?}");
@@ -251,7 +254,8 @@ fn filters_by_kind_and_date_and_iterates_directory() {
     assert!(!open_2025.contains(&"Y99002"));
 
     let mut via_ref = 0usize;
-    for _org in &ods {
+    for org in &ods {
+        crate::assert_json_round_trip(org);
         via_ref += 1;
     }
     assert_eq!(via_ref, ods.len());

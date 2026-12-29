@@ -28,7 +28,7 @@ sudo apt install nhs
 
 बाद में अपडेट करने के लिए `sudo apt update` और फिर `sudo apt upgrade nhs` चलाएँ।
 
-0.2.4 के बाद अगली `nhs-cli` रिलीज़ से, प्रत्येक GitHub रिलीज़ के साथ `cargo-dist` के shell (`nhs-cli-installer.sh`) और PowerShell (`nhs-cli-installer.ps1`) इंस्टॉलर भी संलग्न होंगे।
+`nhs-cli` 0.2.5 से, प्रत्येक GitHub रिलीज़ के साथ `cargo-dist` के shell (`nhs-cli-installer.sh`) और PowerShell (`nhs-cli-installer.ps1`) इंस्टॉलर भी संलग्न होंगे।
 
 GHCR इमेज निजी है। लॉग इन करने के लिए ऐसे खाते की ज़रूरत है जिसे पैकेज पढ़ने की अनुमति हो। रिपॉज़िटरी की स्थानीय कॉपी में `bin/container build` चलाकर `nhs:latest` इस्तेमाल कर सकते हैं।
 
@@ -36,7 +36,9 @@ Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-r
 
 ## ODS कोड खोजना: `nhs ods`
 
-ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
+`nhs-cli` 0.2.5 से `nhs ods` दो और फ़ाइलें पढ़ता है। `ets.csv` में NHS ट्रस्ट के केंद्र और `wlhbsite.csv` में वेल्स के स्थानीय स्वास्थ्य बोर्ड के केंद्र हैं। इन्हें बनाने के लिए `nhs fake ets`, `nhs fake wlhbsite` या `nhs fake all` का इस्तेमाल करें।
+
+ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -53,7 +55,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## काल्पनिक डेटा बनाना: `nhs fake`
 
-यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार हैं: `epraccur` (डिफ़ॉल्ट), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` और `all`:
+यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार हैं: `epraccur` (डिफ़ॉल्ट), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` और `all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -61,6 +63,7 @@ nhs fake epd -n 1000 -o epd.csv
 nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
+nhs ods --dir fake-data ZH001 ZB001
 ```
 
 `nhs fake dmd` के लिए कम से कम एक दवा ज़रूरी है।

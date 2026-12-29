@@ -24,7 +24,7 @@
 	{@html jsonLdScript(topicSchema(data.locale!, data.home.title, data.topic.slug, data.topic.title))}
 </svelte:head>
 
-<main id="content">
+<main id="content" tabindex="-1">
 	<section>
 		<div class="container prose">
 			<BreadcrumbNav label={t.breadcrumb}>

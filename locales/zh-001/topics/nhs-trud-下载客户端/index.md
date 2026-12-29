@@ -35,6 +35,13 @@ let dir = client.download_and_unzip(&latest, "downloads")?;
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 ```
 
+在开发版中，`--parse` 使用 `nhs-dmd` 检查下载的版本并输出记录数。程序会保留压缩包并删除临时解压目录。运行第一条命令前，请设置环境变量 `TRUD_API_KEY`。第二条命令离线读取已解压的目录，无需密钥，也不会验证压缩包。
+
+```sh
+cargo run --release -p nhs-trud --features pgp --example download_dmd -- --parse downloads
+cargo run --release -p nhs-trud --example download_dmd -- --parse-only path/to/extracted
+```
+
 ## 条目编号
 
 | 常量 | 条目 | 名称 |

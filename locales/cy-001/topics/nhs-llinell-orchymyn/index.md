@@ -28,7 +28,7 @@ sudo apt install nhs
 
 I'w ddiweddaru wedyn, rhedwch `sudo apt update` ac yna `sudo apt upgrade nhs`.
 
-Gan ddechrau gyda'r rhyddhad `nhs-cli` nesaf ar ôl 0.2.4, bydd gosodwyr shell (`nhs-cli-installer.sh`) a PowerShell (`nhs-cli-installer.ps1`) wedi'u hadeiladu â `cargo-dist` hefyd ynghlwm wrth bob rhyddhad GitHub.
+Gan ddechrau gyda `nhs-cli` 0.2.5, bydd gosodwyr shell (`nhs-cli-installer.sh`) a PowerShell (`nhs-cli-installer.ps1`) wedi'u hadeiladu â `cargo-dist` hefyd ynghlwm wrth bob rhyddhad GitHub.
 
 Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 
@@ -36,7 +36,9 @@ Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diw
 
 ## Chwilio am godau ODS: `nhs ods`
 
-Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` ac `epcn.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
+O fersiwn 0.2.5 o `nhs-cli` ymlaen, mae `nhs ods` yn darllen `ets.csv` (safleoedd ymddiriedolaethau’r GIG) a `wlhbsite.csv` (safleoedd byrddau iechyd lleol Cymru). Defnyddiwch `nhs fake ets`, `nhs fake wlhbsite` neu `nhs fake all` i’w cynhyrchu.
+
+Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` ac `epcn.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -53,7 +55,7 @@ Y statws yw `open` (agored), `closed` (ar gau) neu `unknown` (anhysbys). Mae `cl
 
 ## Creu data ffug: `nhs fake`
 
-Daw'r data o [nhs-fake](../nhs-data-ffug/). Y mathau yw `epraccur` (y rhagosodiad), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` ac `all`:
+Daw'r data o [nhs-fake](../nhs-data-ffug/). Y mathau yw `epraccur` (y rhagosodiad), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` ac `all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -61,6 +63,7 @@ nhs fake epd -n 1000 -o epd.csv
 nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
+nhs ods --dir fake-data ZH001 ZB001
 ```
 
 Mae angen o leiaf un feddyginiaeth ar `nhs fake dmd`.

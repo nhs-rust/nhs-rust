@@ -14,7 +14,7 @@
 //! | 12 | Close date (`YYYYMMDD`) |
 //! | 13 | Status (`epraccur`: `ACTIVE`, `INACTIVE`, `DORMANT`, `PROPOSED`; legacy A, C, D, P) |
 //! | 14 | Organisation sub-type code (`epraccur`) |
-//! | 15 | Commissioner (`epraccur`) |
+//! | 15 | Commissioner (`epraccur`) or operator (`ets`) |
 //! | 16 | Join provider/purchaser date (`epraccur`) |
 //! | 17 | Left provider/purchaser date (`epraccur`) |
 //! | 18 | Contact telephone number |
@@ -46,7 +46,7 @@
 //! | 7–11 | Address lines 1–5 |
 //! | 12 | Postcode |
 
-use crate::{Error, NetworkMembership, OdsCode, Organisation, OrganisationKind, Status};
+use crate::{Error, NetworkMembership, OdsCode, Organisation, OrganisationKind, Status, TrustSite};
 use jiff::civil::Date;
 use std::io::Read;
 use std::ops::RangeInclusive;
@@ -89,6 +89,38 @@ pub fn read_gp_practices<R: Read>(reader: R) -> Result<Vec<Organisation>, Error>
 /// Read an NHS trust export (`etr.csv`).
 pub fn read_nhs_trusts<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::NhsTrust)
+}
+
+/// Read NHS trust sites (`ets.csv`) for a [`Directory`](crate::Directory).
+/// Use [`read_nhs_trust_sites_with_operators`] to keep the operating trust too.
+pub fn read_nhs_trust_sites<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::NhsTrustSite)
+}
+
+/// Read NHS trust sites (`ets.csv`) with their optional operating trust codes.
+///
+/// ```
+/// use nhs_ods::{Directory, read_nhs_trust_sites_with_operators, read_nhs_trusts};
+///
+/// let mut trusts = Directory::new();
+/// trusts.extend(read_nhs_trusts(&b"RZZ,EXAMPLE TRUST,,,,,,,,,20010401,"[..])?);
+/// let csv = "Z9Z01,EXAMPLE CLINIC,,,,,,,,,20100401,,,,RZZ";
+/// for entry in read_nhs_trust_sites_with_operators(csv.as_bytes())? {
+///     let trust = entry.operator.as_ref().and_then(|code| trusts.get(code));
+///     assert_eq!(trust.unwrap().name, "EXAMPLE TRUST");
+/// }
+/// # Ok::<(), nhs_ods::Error>(())
+/// ```
+pub fn read_nhs_trust_sites_with_operators<R: Read>(reader: R) -> Result<Vec<TrustSite>, Error> {
+    read_organisations(reader, OrganisationKind::NhsTrustSite, |site, operator| {
+        TrustSite { site, operator }
+    })
+}
+
+/// Read Welsh local health board sites (`wlhbsite.csv`).
+/// This report omits the operating board's code.
+pub fn read_local_health_board_sites<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::LocalHealthBoardSite)
 }
 
 /// Read a Welsh local health board export (`wlhb.csv`).
@@ -150,10 +182,19 @@ pub fn read_network_memberships<R: Read>(reader: R) -> Result<Vec<NetworkMembers
 /// Read an export of any kind, labelling each row with `kind`.
 ///
 /// All kinds use the ODS standard layout, except for primary care networks.
+/// To retain trust site operators, use [`read_nhs_trust_sites_with_operators`].
 pub fn read_standard<R: Read>(
     reader: R,
     kind: OrganisationKind,
 ) -> Result<Vec<Organisation>, Error> {
+    read_organisations(reader, kind, |organisation, _| organisation)
+}
+
+fn read_organisations<R: Read, T>(
+    reader: R,
+    kind: OrganisationKind,
+    project: impl Fn(Organisation, Option<OdsCode>) -> T,
+) -> Result<Vec<T>, Error> {
     let is_gp = kind == OrganisationKind::GpPractice;
     let is_network = kind == OrganisationKind::PrimaryCareNetwork;
     let layout = if is_network { NETWORK } else { STANDARD };
@@ -171,7 +212,7 @@ pub fn read_standard<R: Read>(
         row.need(MIN_COLUMNS)?;
         // Empty for networks, which have other fields in these columns.
         let standard = |n: usize| if is_network { "" } else { row.col(n) };
-        out.push(Organisation {
+        let organisation = Organisation {
             code: row.code(1)?,
             name: row.col(2).to_owned(),
             kind,
@@ -192,8 +233,8 @@ pub fn read_standard<R: Read>(
             } else {
                 None
             },
-            commissioner: if (is_gp || is_network) && !row.col(layout.commissioner).is_empty() {
-                Some(row.code(layout.commissioner)?)
+            commissioner: if is_gp || is_network {
+                row.optional_code(layout.commissioner)?
             } else {
                 None
             },
@@ -203,7 +244,13 @@ pub fn read_standard<R: Read>(
             } else {
                 None
             },
-        });
+        };
+        let operator = if kind == OrganisationKind::NhsTrustSite {
+            row.optional_code(15)?
+        } else {
+            None
+        };
+        out.push(project(organisation, operator));
     }
     if skipped && out.is_empty() {
         return Err(Error::NoRegions);
@@ -266,6 +313,14 @@ impl Row {
             line: self.line,
             value: self.col(n).to_owned(),
         })
+    }
+
+    fn optional_code(&self, n: usize) -> Result<Option<OdsCode>, Error> {
+        if self.col(n).is_empty() {
+            Ok(None)
+        } else {
+            self.code(n).map(Some)
+        }
     }
 
     fn date(&self, n: usize, column: &'static str) -> Result<Option<Date>, Error> {

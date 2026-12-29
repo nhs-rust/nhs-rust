@@ -22,6 +22,10 @@ pub enum OrganisationKind {
     NhsEnglandRegion,
     /// A primary care network of GP practices (`epcn`).
     PrimaryCareNetwork,
+    /// An NHS trust site (`ets`).
+    NhsTrustSite,
+    /// A Welsh local health board site (`wlhbsite`).
+    LocalHealthBoardSite,
 }
 
 impl OrganisationKind {
@@ -33,6 +37,8 @@ impl OrganisationKind {
         Self::SubIcbLocation,
         Self::NhsEnglandRegion,
         Self::PrimaryCareNetwork,
+        Self::NhsTrustSite,
+        Self::LocalHealthBoardSite,
     ];
 
     /// A display name, such as `"GP practice"`.
@@ -44,6 +50,8 @@ impl OrganisationKind {
             Self::SubIcbLocation => "Sub-ICB location",
             Self::NhsEnglandRegion => "NHS England region",
             Self::PrimaryCareNetwork => "primary care network",
+            Self::NhsTrustSite => "NHS trust site",
+            Self::LocalHealthBoardSite => "local health board site",
         }
     }
 }
@@ -52,6 +60,16 @@ impl std::fmt::Display for OrganisationKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.name())
     }
+}
+
+/// A site and its operator from [`read_nhs_trust_sites_with_operators`](crate::read_nhs_trust_sites_with_operators).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrustSite {
+    /// The site itself, suitable for lookup in a [`Directory`](crate::Directory).
+    pub site: Organisation,
+    /// The trust running the site (`ets` column 15, relationship RE6), if supplied.
+    /// The site code prefix does not reliably identify this trust.
+    pub operator: Option<OdsCode>,
 }
 
 /// A GP practice's status (`epraccur` column 13).

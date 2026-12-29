@@ -4,7 +4,8 @@
 	import { SkipLink, Header, Footer, NavigationMenu } from '@lilydesignsystem/svelte-headless';
 	import PickerBar from '@lilydesignsystem/svelte-picker-bar';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { onDestroy } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { shareTargets } from '#lib/share-targets.js';
 	import { ui } from '#lib/i18n.js';
 	import { LOCALE_LABELS } from '#lib/locales.js';
@@ -19,6 +20,24 @@
 	const t = $derived(ui(page.data.locale));
 	const homeHref = $derived(page.data.locale ? homePath(page.data.locale) : '/');
 	const canonical = $derived(page.data.locale ? peerPath(page.data.locale, page.data.peer) : '/');
+
+	// Only add tab stops where the arrow keys are needed to read hidden content.
+	// Recheck rendered Markdown after navigation and when the text size changes.
+	let scrollers: ResizeObserver | undefined;
+	afterNavigate(() => {
+		scrollers?.disconnect();
+		const observer = new ResizeObserver((entries) => {
+			for (const { target } of entries) {
+				if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0');
+				else target.removeAttribute('tabindex');
+			}
+		});
+		scrollers = observer;
+		for (const element of document.querySelectorAll('main pre, .prose table, .table-scroll')) {
+			observer.observe(element);
+		}
+	});
+	onDestroy(() => scrollers?.disconnect());
 
 	// Choosing a locale goes to "this page, in that locale" via the peer id.
 	// The picker also reports its initial value on mount; ignore that, or the

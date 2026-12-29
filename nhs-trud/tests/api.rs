@@ -410,9 +410,56 @@ fn transport_errors_hide_keys_and_leave_no_partial_downloads() {
     }
 }
 
-#[cfg(feature = "unzip")]
+#[path = "../examples/download_dmd/check.rs"]
+pub(crate) mod dmd_check;
+
+pub(crate) const DMD_COUNTS: &str =
+    "VTMs 2\nVMPs 1\nAMPs 1\nVMPPs 1\nAMPPs 1\ningredients 1\nGTIN packs 1";
+
 #[test]
-fn downloads_unzips_nested_gtin_and_parses_dmd_release() {
+fn parses_extracted_dm_d_without_a_client() {
+    let release =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../nhs-dmd/tests/fixtures/release");
+    assert_eq!(dmd_check::directory(&release).unwrap(), DMD_COUNTS);
+    let dir = tempfile::tempdir().unwrap();
+    assert!(matches!(
+        dmd_check::directory(dir.path()),
+        Err(nhs_dmd::Error::MissingFile(nhs_dmd::FileKind::Vtm))
+    ));
+    for entry in std::fs::read_dir(release).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_file()
+            && nhs_dmd::FileKind::detect(&path).unwrap() != Some(nhs_dmd::FileKind::Gtin)
+        {
+            std::fs::copy(&path, dir.path().join(path.file_name().unwrap())).unwrap();
+        }
+    }
+    assert_eq!(
+        dmd_check::directory(dir.path()).unwrap(),
+        DMD_COUNTS.replace("GTIN packs 1", "GTIN packs file absent")
+    );
+}
+
+#[test]
+fn example_rejects_invalid_archive_before_parsing() {
+    let (base, _) = serve(vec![(
+        "/download/api/v1/keys/k3y/content/items/24/a.zip".into(),
+        200,
+        b"bad".to_vec(),
+    )]);
+    let client = Client::with_base_url("k3y", &base);
+    let release = release_for(&base, "a.zip", b"abc");
+    let dir = tempfile::tempdir().unwrap();
+    let error = dmd_check::download(&client, &release, dir.path()).unwrap_err();
+    assert!(matches!(
+        error.downcast_ref::<Error>(),
+        Some(Error::ChecksumMismatch { .. })
+    ));
+    assert!(!dir.path().join("a.zip").exists());
+}
+
+#[cfg(feature = "unzip")]
+pub(crate) fn dmd_archive() -> Vec<u8> {
     use std::io::{Cursor, Write};
     use zip::write::SimpleFileOptions;
 
@@ -453,7 +500,13 @@ fn downloads_unzips_nested_gtin_and_parses_dmd_release() {
         zw.write_all(&gtin_buf.into_inner()).unwrap();
         zw.finish().unwrap();
     }
-    let archive_bytes = outer_buf.into_inner();
+    outer_buf.into_inner()
+}
+
+#[cfg(feature = "unzip")]
+#[test]
+fn downloads_unzips_nested_gtin_and_parses_dmd_release() {
+    let archive_bytes = dmd_archive();
 
     let (base, _) = serve(vec![(
         "/download/api/v1/keys/k3y/content/items/24/nhsbsa_dmd_test.zip".into(),
@@ -465,6 +518,25 @@ fn downloads_unzips_nested_gtin_and_parses_dmd_release() {
     let dir = tempfile::tempdir().unwrap();
     let extracted = client.download_and_unzip(&release, dir.path()).unwrap();
     assert_eq!(extracted, dir.path().join("nhsbsa_dmd_test"));
+
+    let archive = dir.path().join("nhsbsa_dmd_test.zip");
+    assert_eq!(
+        dmd_check::archive(&archive, dir.path()).unwrap(),
+        DMD_COUNTS
+    );
+
+    // A subsequent incomplete archive must fail even beside a complete
+    // extraction. The temporary directory is removed on both paths.
+    let empty = dir.path().join("empty.zip");
+    zip::ZipWriter::new(std::fs::File::create(&empty).unwrap())
+        .finish()
+        .unwrap();
+    let error = dmd_check::archive(&empty, dir.path()).unwrap_err();
+    assert!(matches!(
+        error.downcast_ref::<nhs_dmd::Error>(),
+        Some(nhs_dmd::Error::MissingFile(nhs_dmd::FileKind::Vtm))
+    ));
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 3);
 
     let dmd = nhs_dmd::Release::from_dir(&extracted).unwrap();
     assert!(!dmd.vtm.items.is_empty());

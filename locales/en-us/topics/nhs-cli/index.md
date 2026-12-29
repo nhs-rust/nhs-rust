@@ -28,7 +28,7 @@ sudo apt install nhs
 
 To update it later, run `sudo apt update` and then `sudo apt upgrade nhs`.
 
-Starting with the next `nhs-cli` release after 0.2.4, `cargo-dist` shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers will also be attached to each GitHub release.
+Starting with `nhs-cli` 0.2.5, `cargo-dist` shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers will also be attached to each GitHub release.
 
 The GHCR image is private and requires a login with package read access. From a checkout you can run `bin/container build` and use `nhs:latest` locally.
 
@@ -36,7 +36,9 @@ On Windows, download the ZIP file for your computer from the [latest release](ht
 
 ## Look up ODS codes: `nhs ods`
 
-Put any of the ODS exports `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv`, and `epcn.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
+Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake ets`, `nhs fake wlhbsite` or `nhs fake all`.
+
+Put any of the ODS exports `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv`, and `epcn.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -53,7 +55,7 @@ The state is `open`, `closed`, or `unknown`. `closed` includes organizations tha
 
 ## Generate fake data: `nhs fake`
 
-The data comes from [nhs-fake](../nhs-fake/). The kinds are `epraccur` (the default), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`:
+The data comes from [nhs-fake](../nhs-fake/). The kinds are `epraccur` (the default), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -61,6 +63,7 @@ nhs fake epd -n 1000 -o epd.csv
 nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
+nhs ods --dir fake-data ZH001 ZB001
 ```
 
 `nhs fake dmd` requires at least one medicine.

@@ -28,7 +28,7 @@ sudo apt install nhs
 
 ولتحديثه لاحقًا، شغّل `sudo apt update` ثم `sudo apt upgrade nhs`.
 
-بدءًا من الإصدار التالي من `nhs-cli` بعد 0.2.4، سيُرفق بكل إصدار على GitHub أيضًا مثبِّتات `cargo-dist` للطرفية (`nhs-cli-installer.sh`) وPowerShell ‏(`nhs-cli-installer.ps1`).
+بدءًا من الإصدار 0.2.5 من `nhs-cli`، سيُرفق بكل إصدار على GitHub أيضًا مثبِّتات `cargo-dist` للطرفية (`nhs-cli-installer.sh`) وPowerShell ‏(`nhs-cli-installer.ps1`).
 
 صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
 
@@ -36,7 +36,9 @@ sudo apt install nhs
 
 ## البحث عن رموز ODS: ‏`nhs ods`
 
-ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`eccg.csv` و`eauth.csv` و`epcn.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
+بدءًا من الإصدار 0.2.5 من `nhs-cli`، يقرأ `nhs ods` ملف `ets.csv` لمواقع صناديق NHS وملف `wlhbsite.csv` لمواقع مجالس الصحة المحلية في ويلز. لإنشاء الملفين استخدم `nhs fake ets` أو `nhs fake wlhbsite` أو `nhs fake all`.
+
+ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`ets.csv` و`wlhbsite.csv` و`eccg.csv` و`eauth.csv` و`epcn.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -53,7 +55,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## إنشاء بيانات وهمية: ‏`nhs fake`
 
-تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`eccg` و`eauth` و`epcn` و`epcncorepartnerdetails` و`epd` و`dmd` و`nhs-number` و`all`:
+تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`ets` و`wlhbsite` و`eccg` و`eauth` و`epcn` و`epcncorepartnerdetails` و`epd` و`dmd` و`nhs-number` و`all`:
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -61,6 +63,7 @@ nhs fake epd -n 1000 -o epd.csv
 nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
+nhs ods --dir fake-data ZH001 ZB001
 ```
 
 يتطلب `nhs fake dmd` دواءً واحدًا على الأقل.

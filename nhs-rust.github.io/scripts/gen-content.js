@@ -97,7 +97,11 @@ function home(dir) {
 		title: body[h1]?.text ?? '',
 		subheadline: inline(paras[0].text),
 		intro: inline(paras[1].text),
-		translations: inline(paras[2].text),
+		// Each language name should be pronounced in its own language.
+		translations: inline(paras[2].text).replace(
+			/<a href="\.\.\/([a-z]{2}-001)\/">/g,
+			'<a href="../$1/" lang="$1" dir="auto">'
+		),
 		bodyHtml: html(rest)
 	};
 }

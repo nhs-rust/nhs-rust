@@ -10,11 +10,60 @@ fn ods(seed: u64, kind: OrganisationKind, count: usize) -> Vec<u8> {
 
 #[test]
 fn every_kind_reads_back() {
+    let mut codes = HashSet::new();
     for &kind in OrganisationKind::ALL {
         let rows = read_standard(ods(1, kind, 16).as_slice(), kind).unwrap();
         assert_eq!(rows.len(), 16, "{kind}");
+        assert!(
+            rows.iter().all(|row| codes.insert(row.code.clone())),
+            "{kind}"
+        );
         assert_eq!(rows.iter().filter(|o| o.is_closed()).count(), 2, "{kind}");
         assert!(rows.iter().all(|o| o.name.starts_with("EXAMPLE ")));
+    }
+}
+
+#[test]
+fn sites_join_to_trusts_and_match_the_published_layouts() {
+    use OrganisationKind::*;
+    for seed in [0, 42, u64::MAX] {
+        let count = 100;
+        let trusts: Directory = read_standard(&ods(seed, NhsTrust, count)[..], NhsTrust)
+            .unwrap()
+            .into_iter()
+            .collect();
+        let csv = ods(seed, NhsTrustSite, count);
+        let sites = nhs_ods::read_nhs_trust_sites_with_operators(&csv[..]).unwrap();
+        assert_eq!(sites.len(), count);
+        assert_eq!(sites[0].site.code.as_str(), "ZH001");
+        let mut operators = HashSet::new();
+        for entry in &sites {
+            let operator = entry.operator.as_ref().unwrap();
+            operators.insert(operator);
+            let trust = trusts.get(operator).unwrap();
+            assert!(trust.is_open());
+            assert!(trust.is_open_on(entry.site.open_date.unwrap()));
+            if let Some(close) = entry.site.close_date {
+                assert!(entry.site.open_date.unwrap() <= close);
+                assert!(trust.is_open_on(close));
+            }
+            assert_eq!(entry.site.commissioner, None);
+        }
+        assert!(operators.len() > 1 && operators.len() < count);
+        let welsh = ods(seed, LocalHealthBoardSite, count);
+        let boards = nhs_ods::read_local_health_board_sites(&welsh[..]).unwrap();
+        assert_eq!(boards[0].code.as_str(), "ZB001");
+        assert!(boards.iter().all(|site| site.telephone.is_empty()));
+        for (data, kind) in [(&csv, NhsTrustSite), (&welsh, LocalHealthBoardSite)] {
+            assert!(data.starts_with(&ods(seed, kind, 9)));
+            for row in std::str::from_utf8(data).unwrap().lines() {
+                let columns: Vec<_> = row.split(',').collect();
+                assert_eq!(columns.len(), 27);
+                if kind == LocalHealthBoardSite {
+                    assert_eq!(columns[14], r#""""#);
+                }
+            }
+        }
     }
 }
 

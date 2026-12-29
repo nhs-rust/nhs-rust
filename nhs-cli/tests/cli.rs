@@ -30,6 +30,8 @@ fn each_run_is_random_and_its_seed_repeats_it() {
         "epraccur",
         "etr",
         "wlhb",
+        "ets",
+        "wlhbsite",
         "eccg",
         "eauth",
         "epcn",
@@ -292,7 +294,9 @@ fn ods_reads_what_fake_writes() {
     let path = dir.path().to_str().unwrap();
     assert!(nhs(&["fake", "all", "-o", path]).status.success());
     let mut codes = Vec::new();
-    for name in ["epraccur", "etr", "wlhb", "eccg", "eauth", "epcn"] {
+    for name in [
+        "epraccur", "etr", "wlhb", "ets", "wlhbsite", "eccg", "eauth", "epcn",
+    ] {
         let text = std::fs::read_to_string(dir.path().join(format!("{name}.csv"))).unwrap();
         let code = text.split(',').next().unwrap().trim_matches('"');
         codes.push(code.to_owned());
@@ -312,11 +316,46 @@ fn ods_reads_what_fake_writes() {
             "GP practice",
             "NHS trust",
             "local health board",
+            "NHS trust site",
+            "local health board site",
             "Sub-ICB location",
             "NHS England region",
             "primary care network"
         ]
     );
+}
+
+#[test]
+fn standalone_site_exports_match_the_bundle_and_work_without_parents() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    let bundle = dir.path().join("bundle");
+    assert!(
+        nhs(&["fake", "all", "--seed", "1", "-o", bundle.to_str().unwrap()])
+            .status
+            .success()
+    );
+    for (kind, code) in [("ets", "ZH008"), ("wlhbsite", "ZB008")] {
+        let file = format!("{kind}.csv");
+        let out = nhs(&["fake", kind, "--seed", "1"]);
+        assert!(out.status.success(), "{out:?}");
+        assert_eq!(out.stdout, std::fs::read(bundle.join(&file)).unwrap());
+        std::fs::write(dir.path().join(&file), &out.stdout).unwrap();
+        for (date, state) in [("2015-01-01", "open"), ("2026-01-01", "closed")] {
+            let out = nhs(&["ods", "--dir", path, "--on", date, code]);
+            assert!(out.status.success(), "{out:?}");
+            assert!(
+                String::from_utf8(out.stdout)
+                    .unwrap()
+                    .starts_with(&format!("{code}\t{state}\t"))
+            );
+        }
+        let refused = nhs(&["fake", "all", "--seed", "2", "-o", path]);
+        assert_eq!(refused.status.code(), Some(1));
+        assert!(!dir.path().join("epraccur.csv").exists());
+        assert_eq!(std::fs::read(dir.path().join(&file)).unwrap(), out.stdout);
+        std::fs::remove_file(dir.path().join(&file)).unwrap();
+    }
 }
 
 #[test]
@@ -433,10 +472,19 @@ fn all_includes_the_practices_and_medicines_used() {
         let mut ods = nhs_ods::Directory::new();
         for (kind, file) in [
             (GpPractice, "epraccur.csv"),
+            (NhsTrust, "etr.csv"),
             (PrimaryCareNetwork, "epcn.csv"),
             (SubIcbLocation, "eccg.csv"),
         ] {
             ods.extend(nhs_ods::read_standard(open(file), kind).unwrap());
+        }
+        let sites = nhs_ods::read_nhs_trust_sites_with_operators(open("ets.csv")).unwrap();
+        assert_eq!(sites.len(), count);
+        for entry in sites {
+            assert_eq!(
+                ods.get(entry.operator.as_ref().unwrap()).unwrap().kind,
+                NhsTrust
+            );
         }
         for m in nhs_ods::read_network_memberships(open("epcncorepartnerdetails.csv")).unwrap() {
             assert_eq!(ods.get(&m.practice).unwrap().kind, GpPractice);

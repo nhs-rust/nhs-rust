@@ -41,7 +41,7 @@ let epd = nhs_epd::Reader::from_path("epd_snomed_202609.csv")?;`;
 	{@html jsonLdScript(homeSchema())}
 </svelte:head>
 
-<main id="content">
+<main id="content" tabindex="-1">
 	<Hero>
 		<div class="container">
 			<HeroHeadline label="nhs-rust">

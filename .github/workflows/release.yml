@@ -84,6 +84,11 @@ jobs:
       TARGET: ${{ matrix.target }}
       RUSTFLAGS: ${{ matrix.rustflags }}
     steps:
+      # Keep the shell installer and the TOML it reads in LF format.
+      - name: Preserve line endings on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
@@ -143,7 +148,10 @@ jobs:
             *)
               dist_archive="target/distrib/nhs-cli-$TARGET.tar.gz" ;;
           esac
-          [ -f "$dist_archive" ] && [ -f "$dist_archive.sha256" ]
+          [ -s "$dist_archive" ]
+          [ -s "$dist_archive.sha256" ]
+          # Keep all upload paths under target/distrib so the merged download is flat.
+          cp "$ARCHIVE" target/distrib/
           echo "DIST_ARCHIVE=$dist_archive" >> "$GITHUB_ENV"
 
       - name: Attest where the cargo-dist archive was built
@@ -157,6 +165,7 @@ jobs:
           name: dist-manifest-${{ matrix.target }}
           path: |
             target/distrib/${{ matrix.target }}-dist-manifest.json
+            target/distrib/${{ env.ARCHIVE }}
             ${{ env.DIST_ARCHIVE }}
             ${{ env.DIST_ARCHIVE }}.sha256
 
@@ -196,7 +205,7 @@ jobs:
           cp dist-manifest.json target/distrib/plan-dist-manifest.json
           dist build --tag="$TAG" --artifacts=global --output-format=json > dist-manifest.json
           cp dist-manifest.json target/distrib/global-dist-manifest.json
-          dist host --tag="$TAG" --steps=upload --steps=release --output-format=json > dist-manifest.json
+          dist manifest --tag="$TAG" --artifacts=all --no-local-paths --output-format=json > dist-manifest.json
           grep -q '_checksum_style="sha256"' target/distrib/nhs-cli-installer.sh
           [ -s target/distrib/sha256.sum ]
 
@@ -208,8 +217,9 @@ jobs:
           # A rerun of this job alone must leave a published release untouched.
           draft=$(gh release view "$TAG" --json isDraft --jq .isDraft)
           [ "$draft" = true ] || { echo "$TAG is already published"; exit 1; }
-          gh release download "$TAG" --pattern "*.tar.gz" --pattern "*.zip"
-          cp target/distrib/nhs-cli-installer.sh target/distrib/nhs-cli-installer.ps1 target/distrib/sha256.sum dist-manifest.json .
+          gh release download "$TAG" --pattern "*.tar.gz" --pattern "*.zip" --pattern "*.sha256"
+          cp target/distrib/nhs-cli-installer.sh target/distrib/nhs-cli-installer.ps1 target/distrib/sha256.sum .
+          bin/check-release-assets "$TAG"
           sha256sum -- *.tar.gz *.zip nhs-cli-installer.sh nhs-cli-installer.ps1 dist-manifest.json > SHA256SUMS
           gh release upload "$TAG" nhs-cli-installer.sh nhs-cli-installer.ps1 sha256.sum dist-manifest.json SHA256SUMS --clobber
           gh release edit "$TAG" --draft=false

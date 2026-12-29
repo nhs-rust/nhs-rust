@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Organisation orgRecordClass="RC1">
+  <Name>EXAMPLE NORTH &amp; SOUTH</Name>
+  <Date><Type value="Operational"/><Start value="2017-04-01"/></Date>
+  <Date><Type value="Legal"/><Start value="2022-07-01"/><End value="2026-03-31"/></Date>
+  <OrgId extension="ZZ9"/>
+  <Status value="Active"/>
+  <LastChangeDate value="2026-04-01"/>
+  <GeoLoc>
+    <Location>
+      <AddrLn1>EXAMPLE HOUSE</AddrLn1>
+      <AddrLn2/>
+      <AddrLn3>EXAMPLE ROAD</AddrLn3>
+      <Town>EXAMPLETOWN</Town>
+      <PostCode>ZZ1 1ZZ</PostCode>
+    </Location>
+  </GeoLoc>
+  <Roles>
+    <Role id="RO261" primaryRole="true">
+      <Date><Type value="Operational"/><Start value="2017-04-01"/></Date>
+      <Status value="Active"/>
+    </Role>
+    <Role id="RO262">
+      <Date><Type value="Operational"/><Start value="2017-04-01"/><End value="2022-06-30"/></Date>
+      <Status value="Inactive"/>
+    </Role>
+    <Role id="RO318">
+      <Date><Type value="Legal"/><Start value="2022-07-01"/><End value="2026-03-31"/></Date>
+      <Date><Type value="Operational"/><Start value="2022-07-01"/></Date>
+      <Status value="Active"/>
+    </Role>
+  </Roles>
+  <Rels><Rel id="RE3"><Status value="Active"/></Rel></Rels>
+</Organisation>

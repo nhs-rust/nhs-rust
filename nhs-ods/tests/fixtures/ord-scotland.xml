@@ -1,0 +1,12 @@
+<Organisation orgRecordClass="RC1">
+  <Name>EXAMPLE BOARD</Name>
+  <Date><Type value="Operational"/><Start value="2004-04-01"/></Date>
+  <OrgId extension="ZZ8"/>
+  <Status value="Active"/>
+  <Roles>
+    <Role id="RO190" primaryRole="true">
+      <Date><Type value="Operational"/><Start value="2004-04-01"/></Date>
+      <Status value="Active"/>
+    </Role>
+  </Roles>
+</Organisation>

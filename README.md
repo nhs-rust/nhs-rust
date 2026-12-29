@@ -7,7 +7,7 @@ Rust crates for the National Health Service (NHS) in England: its organisation c
 
 ## The NHS in England
 
-The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards.
+The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. The development version also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.
 
 The organisations behind the data:
 
@@ -30,7 +30,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 |---|---|
 | [`nhs`](https://crates.io/crates/nhs) | Thin wrapper: every crate below, behind feature flags. |
 | [`nhs-core`](nhs-core/) | Shared types and rules: ODS codes, NHS numbers, dates. |
-| [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts, Sub-ICB locations, NHS England regions, and Welsh local health boards by ODS code. |
+| [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, Welsh local health boards and sites by ODS code. |
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
@@ -70,6 +70,8 @@ Every NHS organisation has an **ODS code**: for example, a GP practice has a cod
 
 `nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind` / `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
 
+The development version also reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`). The optional `ord` feature in `nhs-ods` reads saved XML for Scottish boards, Scottish GP practices and integrated care boards (ICBs). Site generation and lookup require `nhs-cli` 0.2.5 or later.
+
 ### nhs-dmd: what is this medicine?
 
 The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of medicines and medical devices, with a code for each. It is UK-wide, and NHSBSA maintains it with NHS England. It describes each product at five levels, from the substance (for example, "paracetamol") down to a specific brand in a specific pack, and every code is a SNOMED CT identifier.
@@ -105,7 +107,7 @@ The GHCR image is private. Without package access, run `bin/container build` fro
 
 The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 
-On Debian or Ubuntu, add the [signed apt repository](nhs-cli/README.md#debian-and-ubuntu) (`https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`) and run `sudo apt install nhs`. Shell and PowerShell installers built with `cargo-dist` ship from the next `nhs-cli` release after 0.2.4.
+On Debian or Ubuntu, add the [signed apt repository](nhs-cli/README.md#debian-and-ubuntu) (`https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`) and run `sudo apt install nhs`. Shell and PowerShell installers built with `cargo-dist` ship from nhs-cli 0.2.5.
 
 ## Data
 

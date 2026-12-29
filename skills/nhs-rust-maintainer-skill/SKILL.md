@@ -41,7 +41,7 @@ make container-test
 ## Docs and site
 
 - Crate doc changes must reach all 11 locales (`spec/locale/index.md`).
-- Publish the site with `make publish`, after pushing `origin`; then `gh workflow run deploy.yml -R nhs-rust/nhs-rust.github.io`.
+- After pushing `origin`, run `make publish`. For an unchanged site subtree this dispatches the Pages workflow with `gh` so locale and crate updates are rebuilt.
 - `pnpm --dir nhs-rust.github.io run gen:content` syncs `static/llms.{txt,json}` from the root and writes split per-locale content and search indexes (`static/search/index.json` and `static/search/<code>.json`).
 - Keep `llms.txt`, `llms.json`, `skills/`, and `spec/index.md` in step with the crates.
 - Pending work lives in `tasks.md`, in priority order.

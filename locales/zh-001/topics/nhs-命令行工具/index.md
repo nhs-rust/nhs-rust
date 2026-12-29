@@ -28,7 +28,7 @@ sudo apt install nhs
 
 之后可通过 `sudo apt update` 和 `sudo apt upgrade nhs` 更新。
 
-自 0.2.4 之后的下一个 `nhs-cli` 版本起，每个 GitHub 发布还将附带 `cargo-dist` 的 shell（`nhs-cli-installer.sh`）和 PowerShell（`nhs-cli-installer.ps1`）安装脚本。
+自 `nhs-cli` 0.2.5 起，每个 GitHub 发布还将附带 `cargo-dist` 的 shell（`nhs-cli-installer.sh`）和 PowerShell（`nhs-cli-installer.ps1`）安装脚本。
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 
@@ -36,7 +36,9 @@ GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可
 
 ## 查询 ODS 代码：`nhs ods`
 
-把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
+从 `nhs-cli` 0.2.5 开始，`nhs ods` 可读取 `ets.csv`（NHS 信托下属站点）和 `wlhbsite.csv`（威尔士地方卫生委员会下属站点）。使用 `nhs fake ets`、`nhs fake wlhbsite` 或 `nhs fake all` 生成文件。
+
+把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`ets.csv`、`wlhbsite.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -53,7 +55,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## 生成虚构数据：`nhs fake`
 
-数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`eccg`、`eauth`、`epcn`、`epcncorepartnerdetails`、`epd`、`dmd`、`nhs-number` 和 `all`：
+数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`ets`、`wlhbsite`、`eccg`、`eauth`、`epcn`、`epcncorepartnerdetails`、`epd`、`dmd`、`nhs-number` 和 `all`：
 
 ```sh
 nhs fake epraccur -n 100 -o epraccur.csv
@@ -61,6 +63,7 @@ nhs fake epd -n 1000 -o epd.csv
 nhs fake dmd -n 50 -o fake-dmd
 nhs fake nhs-number -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
+nhs ods --dir fake-data ZH001 ZB001
 ```
 
 `nhs fake dmd` 要求药品数量至少为 1。

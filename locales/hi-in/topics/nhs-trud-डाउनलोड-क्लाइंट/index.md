@@ -35,6 +35,13 @@ let dir = client.download_and_unzip(&latest, "downloads")?;
 TRUD_API_KEY=... cargo run -p nhs-trud --example download_dmd -- downloads
 ```
 
+विकास संस्करण में `--parse` डाउनलोड की गई रिलीज़ को `nhs-dmd` से जाँचता है और रिकॉर्ड की संख्या दिखाता है। आर्काइव सहेजा रहता है और अस्थायी फ़ाइलें हटा दी जाती हैं। पहले कमांड के लिए `TRUD_API_KEY` एनवायरनमेंट वेरिएबल सेट करें। दूसरा कमांड पहले से निकाली गई फ़ाइलों की डायरेक्टरी ऑफ़लाइन पढ़ता है। इसमें कुंजी की ज़रूरत नहीं होती और आर्काइव की जाँच नहीं होती।
+
+```sh
+cargo run --release -p nhs-trud --features pgp --example download_dmd -- --parse downloads
+cargo run --release -p nhs-trud --example download_dmd -- --parse-only path/to/extracted
+```
+
 ## आइटम संख्याएँ
 
 | स्थिरांक | आइटम | नाम |

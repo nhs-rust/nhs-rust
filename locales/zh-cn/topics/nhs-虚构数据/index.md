@@ -25,13 +25,15 @@ let numbers: Vec<String> = fake.nhs_numbers().take(10).collect();
 
 `write_dmd` 需要 0.1.1 或更高版本，`write_network_memberships` 和 `write_trud_releases` 需要 0.2.0 或更高版本。`write_trud_releases` 按 TRUD API 的格式写出发布列表，便于用您自己的服务器测试使用 `nhs-trud` 的代码。
 
+从 `nhs-fake` 0.3.1 开始，`Fake::write_ods` 支持 `OrganisationKind::NhsTrustSite` 和 `OrganisationKind::LocalHealthBoardSite`。使用相同的种子和行数生成 `etr.csv` 和 `ets.csv`，即可通过站点文件第 15 列中的代码关联运营该站点的信托。威尔士站点文件 `wlhbsite.csv` 的这一列留空。
+
 从 0.2.1 版起，可使用 `Fake::validate_epd` 在创建文件前检查参数。每份 ODS 导出文件最多包含 99,999,999 家机构，生成处方数据时可选的诊所数量上限也相同。
 
 ## 如何识别虚构数据
 
 | 字段 | 值 |
 |---|---|
-| 机构代码 | 以 `ZZ`、`ZT`、`ZW`、`ZS`、`ZR` 或 `ZP` 开头 |
+| 机构代码 | 以 `ZZ`、`ZT`、`ZW`、`ZH`、`ZB`、`ZS`、`ZR` 或 `ZP` 开头 |
 | 机构名称 | 以 `EXAMPLE` 开头 |
 | 邮政编码 | 以 `ZZ99` 开头 |
 | 电话 | `01632 960000` 至 `960999`，由 Ofcom 保留供影视剧使用 |

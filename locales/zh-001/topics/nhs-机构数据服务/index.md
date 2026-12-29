@@ -19,10 +19,26 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | Sub-ICB 机构（Sub-ICB locations） | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England 区域 | `eauth.csv` | `read_nhs_england_regions` |
 | 初级保健网络（PCN） | `epcn.csv` | `read_primary_care_networks` |
+| NHS 信托下属站点 | `ets.csv` | `read_nhs_trust_sites` |
+| 威尔士地方卫生委员会下属站点 | `wlhbsite.csv` | `read_local_health_board_sites` |
+
+开发版提供站点读取函数。使用 `read_nhs_trust_sites_with_operators` 可保留 `ets.csv` 第 15 列中负责运营该站点的信托的 ODS 代码。威尔士的报表不含卫生委员会代码。仅凭站点代码的前缀无法可靠地确定运营机构。
 
 如果输入为空或只有空行，`read_nhs_england_regions` 返回空列表。如果有非空行但没有区域，则返回 `Error::NoRegions`。
 
 `read_network_memberships` 从 `epcncorepartnerdetails.csv` 读取各全科诊所所属的网络。初级保健网络需要 0.2.0 或更高版本。
+
+## ORD XML 与角色日期
+
+在开发版中，为 `nhs-ods` 启用 `ord` 功能。先用 `_format=xml` 保存 XML，再用 `ord::read_search_codes` 读取一页搜索结果，或用 `ord::read_organisation` 读取单个机构的详细信息。两个函数均可离线使用。
+
+使用 `has_operational_role_on` 可查询机构在指定日期是否承担苏格兰卫生委员会（`RO190`）、苏格兰全科诊所（`RO227`）或综合护理委员会（`RO318`）的角色。该方法同时检查机构和角色的实际运营期，包含起止两日。法定日期另行提供。
+
+## FHIR R4 JSON
+
+在开发版中，为 `nhs-ods` 启用 `fhir` 功能即可离线读取已保存的 JSON。使用 `fhir::read_search` 读取一页搜索结果及下一页链接，或使用 `fhir::read_organisation` 读取单个机构及其角色。
+
+查询历史记录时，将机构及其所有角色分配（包括已失效的角色）的 CodeSystem `$lookup` 响应传给 `fhir::read_history`。每次查询都要指定 `property=*` 和相同的 `version`。使用 `History::check_against` 与完整的 Organization 资源进行比对，可发现遗漏的非主要角色。
 
 ## 用法
 

@@ -69,6 +69,13 @@ pnpm run build   # static output in build/
 pnpm run preview
 ```
 
+## Keyboard tests
+
+After building, run `python3 scripts/test-accessibility.py` with Python Playwright
+and its Chromium browser installed. The test serves files from `build/` locally.
+It checks the skip link, scrollable examples, translation labels and all four
+pickers in English and Arabic. Also check the spoken output with a screen reader.
+
 ## Deploy
 
 Pushing to `main` of the pages repo runs

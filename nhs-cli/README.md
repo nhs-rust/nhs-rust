@@ -14,7 +14,7 @@ brew install nhs-rust/tap/nhs
 
 To update it later, run `brew update` and then `brew upgrade nhs`.
 
-Starting with the next `nhs-cli` release after 0.2.4, you can also use the `cargo-dist` shell installer:
+Starting with `nhs-cli` 0.2.5, you can also use the `cargo-dist` shell installer:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh
@@ -30,7 +30,7 @@ winget install nhs
 
 Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with the next `nhs-cli` release after 0.2.4, you can also use the `cargo-dist` PowerShell installer:
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.5, you can also use the `cargo-dist` PowerShell installer:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex"
@@ -92,7 +92,7 @@ nhs fake all -n 100 -o fake-data          # every kind, into a directory
 
 From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
 
-Kinds: `epraccur` (default), `etr`, `wlhb`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.2.0 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+Kinds: `epraccur` (default), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.2.0 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
 
 Each run gives different data. The command prints the seed that it picked to standard error, so the data on standard output stays clean:
 
@@ -106,10 +106,13 @@ To repeat that run exactly, use the same options and add that `--seed`. In tests
 
 Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). This needs nhs-cli 0.1.1 or later.
 
-Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
+Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake ets`, `nhs fake wlhbsite` or `nhs fake all`.
+
+Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-csv-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
 
 ```sh
 nhs ods --dir fake-data ZZ0001 ZT001         # open today?
+nhs ods --dir fake-data ZH001 ZB001          # trust site and Welsh board site (0.2.5)
 nhs ods --dir fake-data --on 2019-04-01 ZZ0008   # open on that date?
 ```
 

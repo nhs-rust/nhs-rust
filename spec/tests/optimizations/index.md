@@ -28,6 +28,10 @@ Every local optimization preserves the repository's correctness and safety guara
 | Full | `bin/ci-local --full` | Adds `nhs-rust.github.io` `gen:content` + `build`, MSRV check (`1.99` and `1.100`), and `cargo bench --no-run` | Keep-going (`--fail-fast` overrides) |
 | Hosted CI | [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) | Clean `ubuntu-latest` run: fmt, `bin/check-crypto`, clippy (`--all-targets --all-features`), tests (`--all-features`), `nhs-trud --no-default-features`, rustdoc, and MSRV (`1.99`, `1.100`) | Independent CI jobs |
 
+The docs check reads each Markdown file once for link and dependency
+version checks. It skips generated directories inside the checkout even
+when a parent directory of the checkout is itself named `build` or `target`.
+
 ### Controls and Overrides
 
 - `--list`: prints selected mode, fail-fast setting, nextest status, package scope, and gate names without executing them.
@@ -51,6 +55,10 @@ Some crates have only integration tests and doctests. `bin/ci-local --smoke` pas
 
 ## 4. Change Classification and Crate Dependency Fan-Out
 
+Classify both paths of a rename. A move from a crate to a documentation
+directory still needs Rust checks for the deleted source file. This applies
+to the working tree, staged files, commit ranges and pre-push checks.
+
 [`bin/ci-changes`](../../../bin/ci-changes) classifies changed paths (`--stdin`, `--base REF`, or working tree + untracked; `--format=env|human`) into `rust`, `crates`, `docs`, `site`, `scripts`, and `ci` using the workspace dependency graph in [`Cargo.toml`](../../../Cargo.toml) and `nhs-*/Cargo.toml`:
 
 | Changed path pattern | `rust` | `crates` | Other flags | Reason |
@@ -58,7 +66,7 @@ Some crates have only integration tests and doctests. `bin/ci-local --smoke` pas
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.config/*` | `true` | `all` | — | Workspace-wide build/test configuration |
 | `locales/*` | `false` | — | `docs=true`, `site=true` | Translated markdown checked by docs and rendered into site |
 | `nhs-rust.github.io/*` | `false` | — | `site=true` | Static SvelteKit site subtree |
-| `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore` | `false` | — | `scripts=true` | Local CI/container scripts, hooks, and Make targets |
+| `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore`, `.dockerignore`, `dist-workspace.toml` | `false` | — | `scripts=true` | Local CI/container scripts, hooks, and Make targets |
 | `.github/*` | `true` | `all` | `ci=true`, `scripts=true` | CI workflow changes require full verification |
 | `README.md`, `AGENTS.md`, `tasks.md`, `llms.txt`, `llms.json`, `spec/*`, `skills/*`, `nhs-*/README.md`, `*.md` | `false` | — | `docs=true` | Documentation-only changes skip Cargo completely |
 | `src/*`, `tests/*` (`nhs`) | `true` | `-p nhs` | — | `nhs` has no workspace dependents |

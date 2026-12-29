@@ -279,6 +279,10 @@ fn fciv(name: &str, hashes: &str) -> String {
 
 /// A release of `a.zip` whose checksum file is `checksum`, correctly signed.
 fn signed_release(checksum: &str) -> (Client, Release, Vec<u8>) {
+    signed_archive(checksum, ARCHIVE)
+}
+
+fn signed_archive(checksum: &str, archive: &[u8]) -> (Client, Release, Vec<u8>) {
     let sec = secret_key();
     let public_key = sec.to_public_key().to_bytes().unwrap();
     let signature = config(&sec.primary_key, SignatureType::Binary, 1, vec![])
@@ -288,11 +292,16 @@ fn signed_release(checksum: &str) -> (Client, Release, Vec<u8>) {
         .to_bytes()
         .unwrap();
     let (base, _) = serve(vec![
+        (
+            "/download/api/v1/keys/k3y/content/items/24/a.zip".into(),
+            200,
+            archive.to_vec(),
+        ),
         ("/checksum".into(), 200, checksum.as_bytes().to_vec()),
         ("/signature".into(), 200, signature),
         ("/key".into(), 200, public_key.clone()),
     ]);
-    let mut release = release_for(&base, "a.zip", ARCHIVE);
+    let mut release = release_for(&base, "a.zip", archive);
     release.checksum_file_url = Some(format!("{base}/checksum"));
     release.checksum_file_size_bytes = None;
     release.signature_file_url = Some(format!("{base}/signature"));
@@ -300,6 +309,30 @@ fn signed_release(checksum: &str) -> (Client, Release, Vec<u8>) {
     release.public_key_file_url = Some(format!("{base}/key"));
     release.public_key_file_size_bytes = None;
     (Client::with_base_url("k3y", base), release, public_key)
+}
+
+#[cfg(feature = "unzip")]
+#[test]
+fn example_checks_signed_archive_then_parses_the_weekly_files() {
+    use crate::api::{DMD_COUNTS, dmd_archive, dmd_check};
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use sha1::{Digest, Sha1};
+
+    let dir = tempfile::tempdir().unwrap();
+    let archive = dmd_archive();
+    let hash = STANDARD.encode(Sha1::digest(&archive));
+    let checksum = fciv("a.zip", &format!("<SHA1>{hash}</SHA1>"));
+    let (client, release, _) = signed_archive(&checksum, &archive);
+    let file = dmd_check::download(&client, &release, dir.path()).unwrap();
+    assert_eq!(dmd_check::archive(&file, dir.path()).unwrap(), DMD_COUNTS);
+
+    // A cached archive still needs to match the signed checksum.
+    let (client, wrong, _) = signed_archive(&fciv("a.zip", SHA1), &archive);
+    let error = dmd_check::download(&client, &wrong, dir.path()).unwrap_err();
+    assert!(matches!(
+        error.downcast_ref::<Error>(),
+        Some(Error::SignedChecksumMismatch { .. })
+    ));
 }
 
 #[test]

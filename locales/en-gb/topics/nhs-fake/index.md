@@ -25,13 +25,15 @@ The same seed always gives the same data, and the parts fit together. Prescribin
 
 `write_dmd` needs version 0.1.1 or later. `write_network_memberships` and `write_trud_releases` need 0.2.0 or later. `write_trud_releases` writes a list of releases as the TRUD API gives it, to test code that uses `nhs-trud` against your own server.
 
+Starting with `nhs-fake` 0.3.1, `Fake::write_ods` accepts `OrganisationKind::NhsTrustSite` and `OrganisationKind::LocalHealthBoardSite`. Generate `etr.csv` and `ets.csv` with the same seed and row count to match each site to its operating trust in column 15. Welsh sites in `wlhbsite.csv` leave that column blank.
+
 From version 0.2.1, use `Fake::validate_epd` to check the arguments before creating files. ODS exports and prescribing practice pools are limited to 99,999,999 organisations each.
 
 ## What marks the data as fake
 
 | Field | Value |
 |---|---|
-| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZS`, `ZR`, or `ZP` |
+| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZH`, `ZB`, `ZS`, `ZR`, or `ZP` |
 | Organisation name | Starts `EXAMPLE` |
 | Postcode | Starts `ZZ99` |
 | Telephone | `01632 960000` to `960999`, reserved by Ofcom for drama |

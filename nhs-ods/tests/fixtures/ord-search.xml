@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Organisations>
+  <Organisation>
+    <Name>EXAMPLE PARTNERSHIP</Name>
+    <OrgId>ZZ9</OrgId>
+    <Status>Active</Status>
+    <PrimaryRoleId>RO261</PrimaryRoleId>
+  </Organisation>
+  <Organisation>
+    <Name>EXAMPLE BOARD</Name>
+    <OrgId> zz8 </OrgId>
+    <Status>Active</Status>
+    <PrimaryRoleId>RO190</PrimaryRoleId>
+  </Organisation>
+</Organisations>

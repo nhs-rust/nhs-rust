@@ -1,6 +1,6 @@
 # Locale status
 
-Updated 2026-12-23. Content lives in `locales/<code>/`: a home page (`index.md`) and seven topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
+Updated 2026-12-29. Content lives in `locales/<code>/`: a home page (`index.md`) and seven topics, each with `index.md`, a `README.md` symlink, and a `.locale-peer-id` file.
 
 | Locale | Language | Home | Topic: nhs-dmd | Topic: dm+d research notes | Topic: nhs-trud | Topic: nhs-ods | Topic: nhs-epd | Topic: nhs-cli | Topic: nhs-fake | Source |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -16,7 +16,9 @@ Updated 2026-12-23. Content lives in `locales/<code>/`: a home page (`index.md`)
 | ar-eg | العربية (مصر) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | `nhs-سطر-الأوامر` | `nhs-بيانات-وهمية` | translation (Modern Standard Arabic) |
 | ar-001 | العربية (العالم) | done | `nhs-قاموس-الأدوية-والأجهزة` | `ملاحظات-بحث-dmd` | `nhs-عميل-trud` | `nhs-خدمة-بيانات-المؤسسات` | `nhs-مجموعة-بيانات-الوصفات-في-إنجلترا` | `nhs-سطر-الأوامر` | `nhs-بيانات-وهمية` | copy of ar-eg |
 
-Each home page has three paragraphs between its title and first section. They supply the subheadline, introduction and translation links, in that order. The ODS topic and home page cover GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks and Welsh local health boards.
+Each home page has three paragraphs between its title and first section. They supply the subheadline, introduction and translation links, in that order. The ODS topic and home page cover GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, Welsh local health boards, trust and board sites, and the optional ORD XML and FHIR R4 JSON readers for Scottish organisations and ICB roles.
+
+The TRUD topics cover both download verification and offline dm+d parsing with the `download_dmd` example.
 
 Peer ids:
 

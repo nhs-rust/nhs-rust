@@ -6,9 +6,19 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `make publish` now catches untracked site files before publishing, even when Git normally hides them.
+- The `nhs-trud` example `download_dmd` accepts `--parse` to parse the verified download in a fresh temporary directory and `--parse-only DIR` to check extracted XML offline. Both report record counts.
+- The optional `fhir` feature in `nhs-ods` reads saved FHIR R4 JSON search pages, organisations and CodeSystem lookups. Historical queries check the operational dates of both the organisation and its role.
+- `nhs-cli` 0.2.5 adds `ets` and `wlhbsite` to `nhs fake`, includes both in `nhs fake all`, and reads both CSV files in `nhs ods`. In `nhs-fake` 0.3.1 the two kinds use distinct codes, and each trust site links to its operating trust.
+- The optional `ord` feature in `nhs-ods` reads saved ORD search and organisation XML. It supports date-specific role lookups for Scottish health boards, Scottish GP practices and integrated care boards.
+- `nhs-ods` reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`). Use `read_nhs_trust_sites_with_operators` to keep the operating trust code when supplied.
+- `make publish` now requests a Pages rebuild through the GitHub CLI when only the monorepo content changed.
+- The container includes the workspace `Cargo.lock` for package scanners. It lists some packages the CLI does not use.
+- Docker builds now exclude the same local files as Podman, including `downloads/` and `target/`.
+- Keyboard users can focus scrollable examples and tables. Picker menus stay on screen at narrow widths.
 - `cargo install` of the command builds with integer overflow checks again: the published crate now repeats the release profile, which crates.io drops from the workspace root.
 - Published the signed Debian and Ubuntu `apt` repository (`amd64` and `arm64`) at `https://nhs-rust.github.io/apt`, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD` (`sudo apt install nhs`). `bin/apt-repo` now verifies a non-empty public key export and writes `.nojekyll` for static hosting.
-- Added `cargo-dist` (`dist-workspace.toml`, `[profile.dist]`, `bin/install-cargo-dist`, and `.github/workflows/release.yml` integration) to build SHA-256-verified shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers starting with the next `nhs-cli` release after 0.2.4.
+- The `nhs-cli` 0.2.5 release will include shell and PowerShell installers from `cargo-dist`. The workflow now extracts `dist.exe` from the root of the Windows ZIP. Before publishing, it checks each installer archive against the release manifest, its individual checksum and `sha256.sum`, and compares the Homebrew and winget archives with the build outputs. `SHA256SUMS` includes both installers.
 
 ## nhs 0.3.0, nhs-core 0.1.3, nhs-ods 0.3.0, nhs-dmd 0.4.0, nhs-epd 0.1.3, nhs-trud 0.4.0, nhs-fake 0.3.0 and nhs-cli 0.2.4 (2026-12-27)
 

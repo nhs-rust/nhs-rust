@@ -1,9 +1,14 @@
 #!/bin/sh
 # Check published manifests without using saved Podman or GitHub credentials.
+# Usage: bin/check-container-access [VERSION]  (default: current CLI manifest)
 set -eu
+if [ "$#" -gt 1 ]; then
+    echo "usage: bin/check-container-access [VERSION]" >&2
+    exit 2
+fi
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' nhs-cli/Cargo.toml | head -n 1)
-exec python3 - "$version" <<'PYTHON'
+exec python3 - "${1:-$version}" <<'PYTHON'
 import json
 import sys
 from urllib.error import URLError

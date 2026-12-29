@@ -4,7 +4,7 @@ An offline lookup for the NHS **Organisation Data Service** (ODS). Load the publ
 
 Also available as `nhs::ods`, the default feature of the `nhs` crate. `OdsCode` comes from [`nhs-core`](https://crates.io/crates/nhs-core).
 
-## Supported exports
+## Supported CSV exports
 
 All use the ODS standard 27-column CSV layout, except for primary care networks, which have 12 columns. There is no header row, and dates are `YYYYMMDD`.
 
@@ -16,6 +16,12 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
 | NHS England regions | `eauth.csv` | `read_nhs_england_regions` |
 | Primary care networks | `epcn.csv` | `read_primary_care_networks` |
+| NHS trust sites | `ets.csv` | `read_nhs_trust_sites` |
+| Local health board sites (Wales) | `wlhbsite.csv` | `read_local_health_board_sites` |
+
+The site readers are available in the development version. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator.
+
+The two site readers in the table return organisations for `Directory::extend`. The additional trust reader returns `TrustSite` values. Use `entry.site` for the site and `entry.operator.as_ref().and_then(|code| trusts.get(code))` to find its operator in a `Directory` loaded from `etr.csv`. A missing operator is `None`.
 
 Download each report as CSV from ODS Data Search and Export, for example `https://www.odsdatasearchandexport.nhs.uk/api/getReport?report=epraccur`. `eauth.csv` also lists government office regions and other bodies, which `read_nhs_england_regions` skips. Empty or blank input returns an empty list. If there are nonblank rows but no regions, the reader returns `Error::NoRegions`. Files must be UTF-8, as these reports are.
 
@@ -61,6 +67,42 @@ A practice that is changing network can be in two for a time, and some are in no
 
 `Organisation::commissioner` is the ODS code of the Sub-ICB location that commissions a GP practice or primary care network, or of the local health board for a practice in Wales. It is `None` for other kinds.
 
+## ORD XML and role dates
+
+In the development version, enable the `ord` feature on `nhs-ods`. Use `ord::read_search_codes` for one page of search results and `ord::read_organisation` for one detail response. Save the XML first using `_format=xml`. Both readers work offline.
+
+Use `has_operational_role_on` to check Scottish health board (`RO190`), Scottish GP practice (`RO227`) or integrated care board (`RO318`) roles on a date. It checks the operational dates of the organisation and the role, including both endpoints. Legal dates are available separately.
+
+The [ORD search endpoint](https://digital.nhs.uk/services/organisation-data-service/organisation-data-service-apis/technical-guidance-ord/search-endpoint) reports only the primary role in its summaries. An ICB can have primary role `RO261` and a separate `RO318` role. To check the dates, save a search page as `search.xml` and the [detail response](https://digital.nhs.uk/services/organisation-data-service/organisation-data-service-apis/technical-guidance-ord/organisation-endpoint) for each code as `details/CODE.xml`.
+
+```sh
+cargo run -p nhs-ods --features ord --example ord_roles -- RO318 2024-04-01 search.xml details
+```
+
+For example, start with `https://directory.spineservices.nhs.uk/ORD/2-0-0/organisations?Roles=RO318&Limit=100&_format=xml`. Follow the pagination headers for further pages. The detail URL ends in `/organisations/CODE?_format=xml`. These readers expect individual ORD API responses. Bulk TRUD releases and FHIR resources use other layouts.
+
+## FHIR R4 JSON
+
+In the development version, enable the `fhir` feature on `nhs-ods` to read saved JSON offline. Use `fhir::read_search` for a results page and its next link, or `fhir::read_organisation` for one organisation and its roles.
+
+For historical queries, use `fhir::read_history` with the CodeSystem `$lookup` responses for the organisation and every role assignment, including retired ones. Request `property=*` and the same `version` for each lookup. Use `History::check_against` with a complete Organization resource to detect missing secondary roles.
+
+The [Organisation Data Terminology API](https://digital.nhs.uk/developer/api-catalogue/organisation-data-terminology) publishes organisation dates in `ods-organization-code` and role histories in `organization-role-instance`. Use each role’s `instanceID` as its lookup code. The two CodeSystems can have different default versions. The reader checks the organisation code, version and primary role count.
+
+```rust,no_run
+use nhs_ods::{Date, fhir};
+use std::fs::File;
+
+let organisation = File::open("organisation-lookup.json")?;
+let roles = [File::open("primary.json")?, File::open("icb.json")?];
+let history = fhir::read_history(organisation, roles)?;
+let detail = fhir::read_organisation(File::open("organisation.json")?)?;
+history.check_against(&detail)?;
+let day = Date::constant(2024, 4, 1);
+println!("{}", history.has_operational_role_on("RO318", day));
+# Ok::<(), nhs_ods::Error>(())
+```
+
 ## Example
 
 ```sh
@@ -73,7 +115,9 @@ This crate contains no ODS data. NHS England Digital publishes the ODS CSV expor
 
 ## Column layout
 
-See the `reader` module docs. Every export was read successfully from the [ODS Data Search and Export](https://www.odsdatasearchandexport.nhs.uk/) reports downloaded on 2026-12-21, or on 2026-12-24 for the two about primary care networks, and the GP-only columns follow its [reference data catalogue](https://www.odsdatasearchandexport.nhs.uk/referenceDataCatalogue/565791179.html). Those reports give the status as `ACTIVE`, `INACTIVE`, `DORMANT`, or `PROPOSED`, and the prescribing setting as role ids such as `RO76` (GP practice); the legacy single characters are still accepted.
+We checked the readers against [ODS Data Search and Export](https://www.odsdatasearchandexport.nhs.uk/) reports on 21 December 2026, the two primary care network reports on 24 December and the two site reports on 28 December. The [NHS trust site](https://www.odsdatasearchandexport.nhs.uk/referenceDataCatalogue/NHS-Trusts-and-NHS-Trust-Sites_565791609.html) and [Welsh board site](https://www.odsdatasearchandexport.nhs.uk/referenceDataCatalogue/Welsh-Local-Health-Boards-and-Sites_571326072.html) layouts differ in column 15.
+
+The GP-only columns follow the [reference data catalogue](https://www.odsdatasearchandexport.nhs.uk/referenceDataCatalogue/565791179.html). Current GP reports give the status as `ACTIVE`, `INACTIVE`, `DORMANT`, or `PROPOSED`, and the prescribing setting as role ids such as `RO76` (GP practice); the legacy single characters are still accepted.
 
 ## Tests
 

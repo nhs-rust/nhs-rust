@@ -27,6 +27,7 @@ const STREETS: [&str; 6] = [
 const NETWORK_START: &str = "20190701";
 const PRACTICES_PER_NETWORK: usize = 5;
 const NETWORKS_PER_SUB_ICB: usize = 10;
+const SITES_PER_TRUST: usize = 4;
 
 /// One invented organisation.
 pub(crate) struct Organisation {
@@ -71,6 +72,8 @@ impl Fake {
             SubIcbLocation => (13, "ZS", 3, "SUB ICB LOCATION"),
             NhsEnglandRegion => (14, "ZR", 3, "COMMISSIONING REGION"),
             PrimaryCareNetwork => (15, "ZP", 4, "PCN"),
+            NhsTrustSite => (17, "ZH", 3, "NHS TRUST SITE"),
+            LocalHealthBoardSite => (18, "ZB", 3, "LOCAL HEALTH BOARD SITE"),
             // `OrganisationKind` can gain kinds before this crate knows them.
             _ => (16, "ZX", 3, "ORGANISATION"),
         };
@@ -116,6 +119,9 @@ impl Fake {
     ///
     /// Each network is commissioned by one of the first Sub-ICB locations of the
     /// same seed, so an export of as many Sub-ICB locations has them all.
+    /// Trust sites (`ets.csv`) refer to an operating trust in `etr.csv` made
+    /// with the same seed and count. Welsh board sites (`wlhbsite.csv`)
+    /// omit the operator code, as in the published report.
     pub fn write_ods<W: Write>(
         &self,
         kind: OrganisationKind,
@@ -152,8 +158,19 @@ impl Fake {
             columns[9] = &org.postcode;
             columns[10] = &org.open;
             columns[11] = &org.close;
-            columns[17] = &org.telephone;
+            if kind != OrganisationKind::LocalHealthBoardSite {
+                columns[17] = &org.telephone;
+            }
             columns[21] = "1";
+            let trust;
+            if kind == OrganisationKind::NhsTrustSite {
+                // Pick from the same trust export even for a partial batch.
+                let operator = still_open(index / SITES_PER_TRUST);
+                trust = self.organisation(OrganisationKind::NhsTrust, operator);
+                // YYYYMMDD sorts chronologically. A site cannot predate its operator.
+                columns[10] = org.open.as_str().max(trust.open.as_str());
+                columns[14] = &trust.code;
+            }
             if kind == OrganisationKind::GpPractice {
                 columns[12] = if org.close.is_empty() {
                     "ACTIVE"
