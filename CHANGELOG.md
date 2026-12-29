@@ -6,6 +6,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `bin/apt-repo` now stages and checks the replacement indexes, signatures and public key before replacing an existing repository. It ignores unrelated Debian packages in `target/deb` and restores the previous files if installation fails.
 - `nhs-epd` rejects ambiguous chemical columns in mixed CSV layouts and invalid decimal exponents such as `2e-+1`, which previously read as `0.2`.
 - `nhs-ods` now excludes related organisations marked `include` from FHIR search matches. It still accepts pages that omit the search mode.
 - `make publish` now catches untracked site files before publishing, even when Git normally hides them.

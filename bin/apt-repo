@@ -3,8 +3,8 @@
 #
 # Usage: bin/apt-repo KEY_ID [OUTPUT_DIR]
 #
-# KEY_ID is a GPG signing key in your keyring. OUTPUT_DIR (default target/apt)
-# is replaced; publish its contents on any static web server. Needs Podman (or Docker).
+# KEY_ID is a GPG signing key in your keyring. Publish the contents of
+# OUTPUT_DIR (default target/apt) after a successful build. Needs Podman or Docker.
 set -eu
 
 if [ $# -lt 1 ] || [ $# -gt 2 ]; then
@@ -15,25 +15,35 @@ key=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${2:-$root/target/apt}
 
-ls "$root"/target/deb/*.deb >/dev/null 2>&1 || { echo "apt-repo: run bin/build-deb first" >&2; exit 1; }
+# Only sign packages produced by bin/build-deb. A local build can target
+# just one architecture, and target/deb can contain unrelated packages.
+set -- "$root"/target/deb/nhs_*_*.deb
+[ -f "$1" ] || { echo "apt-repo: run bin/build-deb first" >&2; exit 1; }
 # Only replace a directory that this script made, or an empty or new one.
 if [ -n "$(ls -A "$out" 2>/dev/null)" ] && [ ! -f "$out/nhs.asc" ]; then
   echo "apt-repo: refusing to replace $out: it is not an apt repository" >&2
   exit 1
 fi
-rm -rf "$out/pool" "$out/dists"
-mkdir -p "$out/pool/main"
-cp "$root"/target/deb/*.deb "$out/pool/main/"
+engine=$("$root/bin/container-engine")
+mkdir -p "$out"
 out=$(cd "$out" && pwd)
 
-engine=$("$root/bin/container-engine")
+# Build on the destination filesystem so installation only needs renames.
+# Give the container access to the staged repository alone. Create directories
+# on the host so a rootful Docker run leaves them writable by the caller.
+work=$(mktemp -d "$out/.apt-repo.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+stage=$work/new
+stable=$stage/dists/stable
+mkdir -p "$stage/pool/main" "$stable/main/binary-amd64" "$stable/main/binary-arm64"
+cp "$@" "$stage/pool/main/"
 
-"$engine" run --rm --volume "$out:/repo" --workdir /repo docker.io/library/debian:stable-slim sh -euc '
+"$engine" run --rm --volume "$stage:/repo" --workdir /repo docker.io/library/debian:stable-slim sh -euc '
   apt-get update -qq
-  apt-get install -qq -y apt-utils >/dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -qq -y apt-utils >/dev/null
   for arch in amd64 arm64; do
     dir=dists/stable/main/binary-$arch
-    mkdir -p "$dir"
     apt-ftparchive --arch "$arch" packages pool > "$dir/Packages"
     gzip -9nk "$dir/Packages"
   done
@@ -47,9 +57,52 @@ engine=$("$root/bin/container-engine")
   cp /tmp/Release dists/stable/Release
 '
 
-gpg --batch --yes --local-user "$key" --clearsign --output "$out/dists/stable/InRelease" "$out/dists/stable/Release"
-gpg --batch --yes --local-user "$key" --armor --detach-sign --output "$out/dists/stable/Release.gpg" "$out/dists/stable/Release"
-gpg --batch --yes --armor --export "$key" > "$out/nhs.asc"
-[ -s "$out/nhs.asc" ] || { echo "apt-repo: empty public key export for $key" >&2; exit 1; }
-: > "$out/.nojekyll"
+[ -s "$stable/Release" ] || { echo "apt-repo: missing or empty Release" >&2; exit 1; }
+for arch in amd64 arm64; do
+  index="$stable/main/binary-$arch/Packages"
+  gzip -dc "$index.gz" > "$work/Packages"
+  cmp "$index" "$work/Packages"
+done
+for package in "$stage"/pool/main/*.deb; do
+  arch=${package##*_}
+  index="$stable/main/binary-${arch%.deb}/Packages"
+  if ! grep -Fxq "Filename: pool/main/${package##*/}" "$index"; then
+    echo "apt-repo: ${package##*/} missing from its architecture index" >&2
+    exit 1
+  fi
+done
+gpg --batch --yes --local-user "$key" --clearsign --output "$stable/InRelease" "$stable/Release"
+gpg --batch --yes --local-user "$key" --armor --detach-sign --output "$stable/Release.gpg" "$stable/Release"
+for file in InRelease Release.gpg; do
+  [ -s "$stable/$file" ] || { echo "apt-repo: missing or empty $file" >&2; exit 1; }
+done
+gpg --batch --yes --armor --export "$key" > "$stage/nhs.asc"
+[ -s "$stage/nhs.asc" ] || { echo "apt-repo: empty public key export for $key" >&2; exit 1; }
+: > "$stage/.nojekyll"
+
+# Only replace generated paths. If a rename fails, move installed entries
+# back to staging and restore the originals. Keep backups if recovery fails.
+entries="pool dists nhs.asc .nojekyll"
+mkdir "$work/old"
+rollback() {
+  trap - EXIT
+  echo "apt-repo: restoring previous files from $work/old" >&2
+  for name in $entries; do
+    if [ ! -e "$stage/$name" ]; then
+      mv "$out/$name" "$stage/" || return 1
+    fi
+    if [ -e "$work/old/$name" ] || [ -L "$work/old/$name" ]; then
+      mv "$work/old/$name" "$out/" || return 1
+    fi
+  done
+  rm -rf "$work"
+}
+trap rollback EXIT
+for name in $entries; do
+  if [ -e "$out/$name" ] || [ -L "$out/$name" ]; then
+    mv "$out/$name" "$work/old/"
+  fi
+  mv "$stage/$name" "$out/"
+done
+trap 'rm -rf "$work"' EXIT
 echo "apt repository written to $out"

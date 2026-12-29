@@ -65,6 +65,21 @@ The root [`Containerfile`](../../Containerfile), [`.containerignore`](../../.con
 | `bin/build-deb [ARCH...]` | Build static `.deb` packages using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/rust:slim-bookworm`, installing `$RUSTUP_TOOLCHAIN` with `--profile minimal`. |
 | `bin/apt-repo KEY_ID [OUTPUT_DIR]` | Build a signed apt repository using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/debian:stable-slim`. |
 
+### Rebuilding the apt repository
+
+`bin/apt-repo` stages the `nhs_VERSION_ARCH.deb` files from `target/deb` in
+a temporary directory under the destination. Only this staged repository
+is mounted in the container. The script checks that each package appears
+in its architecture index and that decompressing each `Packages.gz` gives
+the corresponding `Packages` file. It requires a nonempty `Release`, both
+signature outputs and the exported public key.
+
+The script then replaces `pool`, `dists`, `nhs.asc` and `.nojekyll`, preserving
+the Git checkout and other files. If a rename fails, the script attempts
+to restore the previous entries. If restoration fails, it leaves the
+backups in the directory printed on stderr. The renames are separate, so
+publish the checkout only after the script finishes successfully.
+
 ---
 
 ## 5. Multi-Architecture GHCR Publishing
@@ -89,4 +104,5 @@ Anonymous access was denied on 2026-12-28. After a visibility change, run `bin/c
   - `Containerfile` `ARG RUST_TOOLCHAIN` matches `rust-toolchain.toml`, and `Cargo.toml` excludes `Containerfile`, `.containerignore` and `.dockerignore`.
   - `bin/container-engine` precedence (`CONTAINER_ENGINE`, then `podman`, then `docker`, else exit `1`).
   - `bin/container build` and `bin/build-deb amd64` invocations against a fake `podman` shim.
+  - A failed apt rebuild leaves the previous checkout intact after indexing, signing, key export or installation errors. The tests use temporary packages and stand-ins for Podman and GPG.
   - Both `build` and `manifest` jobs in `.github/workflows/container.yml` refuse an already-published version tag without building or pushing.

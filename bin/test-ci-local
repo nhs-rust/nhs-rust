@@ -706,6 +706,8 @@ mkdir -p "$apt_work/bin" "$apt_work/target/deb" "$apt_bin" "$apt_bad"
 cp "$root/bin/apt-repo" "$root/bin/container-engine" "$apt_work/bin/"
 chmod +x "$apt_work/bin/apt-repo" "$apt_work/bin/container-engine"
 printf 'deb\n' >"$apt_work/target/deb/nhs_0.0.0-1_amd64.deb"
+printf 'deb\n' >"$apt_work/target/deb/nhs_0.0.0-1_arm64.deb"
+printf 'other\n' >"$apt_work/target/deb/other_1.2.3_amd64.deb"
 printf 'other\n' >"$apt_bad/file.txt"
 
 cat >"$apt_bin/podman" <<EOF
@@ -722,7 +724,21 @@ while [ \$# -gt 0 ]; do
   shift
 done
 mkdir -p "\$repo_dir/dists/stable"
+[ "\${APT_FAILURE:-}" != index ] || exit 12
+[ "\${APT_FAILURE:-}" != no-release ] || exit 0
 printf 'Origin: nhs-rust\n' >"\$repo_dir/dists/stable/Release"
+for arch in amd64 arm64; do
+  index="\$repo_dir/dists/stable/main/binary-\$arch/Packages"
+  mkdir -p "\$(dirname "\$index")"
+  printf 'Filename: pool/main/nhs_0.0.0-1_%s.deb\n' "\$arch" >"\$index"
+  if [ "\${APT_FAILURE:-}:\$arch" = missing-package:arm64 ]; then
+    : >"\$index"
+  fi
+  gzip -nc "\$index" >"\$index.gz"
+done
+if [ "\${APT_FAILURE:-}" = stale-compressed ]; then
+  printf 'stale' | gzip -nc >"\$index.gz"
+fi
 EOF
 cat >"$apt_bin/gpg" <<EOF
 #!/bin/sh
@@ -738,12 +754,24 @@ while [ \$# -gt 0 ]; do
   esac
 done
 if [ "\$is_export" -eq 1 ]; then
+  [ "\${APT_FAILURE:-}" != empty-key ] || exit 0
   printf '%s\n' '-----BEGIN PGP PUBLIC KEY BLOCK-----'
 elif [ -n "\$out_file" ]; then
+  case "\${APT_FAILURE:-}:\$out_file" in
+    sign:*/InRelease) exit 13 ;;
+    empty-signature:*/Release.gpg) : >"\$out_file"; exit 0 ;;
+  esac
   printf 'signed\n' >"\$out_file"
 fi
 EOF
-chmod +x "$apt_bin/podman" "$apt_bin/gpg"
+cat >"$apt_bin/mv" <<'EOF'
+#!/bin/sh
+case "${APT_FAILURE:-}:$1" in
+  install:*/new/dists) exit 14 ;;
+esac
+exec /bin/mv "$@"
+EOF
+chmod +x "$apt_bin/podman" "$apt_bin/gpg" "$apt_bin/mv"
 
 set +e
 PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" >/dev/null 2>&1
@@ -774,8 +802,29 @@ for f in pool/main/nhs_0.0.0-1_amd64.deb dists/stable/InRelease dists/stable/Rel
 done
 
 printf '# apt\n' >"$apt_out/README.md"
+mkdir "$apt_out/.git"
+printf 'old key\n' >"$apt_out/nhs.asc"
+printf 'old index\n' >"$apt_out/dists/stable/Release"
+cp -R "$apt_out" "$tmp/apt-before"
+printf 'new package\n' >"$apt_work/target/deb/nhs_0.0.0-1_amd64.deb"
+for failure in index no-release missing-package stale-compressed sign empty-signature empty-key install; do
+  if APT_FAILURE="$failure" PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" test "$apt_out" >"$tmp/apt.log" 2>&1; then
+    echo "FAIL: apt-repo accepted $failure" >&2
+    exit 1
+  fi
+  if ! diff -r "$tmp/apt-before" "$apt_out"; then
+    echo "FAIL: apt-repo changed the previous repository after $failure" >&2
+    exit 1
+  fi
+  pass_count=$((pass_count + 2))
+done
 PATH="$apt_bin:$PATH" sh "$apt_work/bin/apt-repo" 82BF111F447042D14B08AF68D2724C1A0E3153FD "$apt_out" >/dev/null
 assert_contains "$(cat "$apt_out/README.md")" "# apt" "apt-repo preserves README.md on rebuild"
+assert_eq "$(cat "$apt_out/pool/main/nhs_0.0.0-1_amd64.deb")" "new package" "apt-repo installs rebuilt package"
+assert_eq "$(cat "$apt_out/dists/stable/Release")" "Origin: nhs-rust" "apt-repo installs rebuilt index"
+assert_contains "$(cat "$apt_out/nhs.asc")" "PUBLIC KEY BLOCK" "apt-repo installs exported key"
+assert_eq "$(ls "$apt_out/pool/main")" "nhs_0.0.0-1_amd64.deb
+nhs_0.0.0-1_arm64.deb" "apt-repo only includes nhs packages"
 
 # cargo-dist config, classification, checksum guard, and plan
 eval_changes "dist-workspace.toml"
