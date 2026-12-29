@@ -9,6 +9,10 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 - `nhs-epd` rejects ambiguous chemical columns in mixed CSV layouts and invalid decimal exponents such as `2e-+1`, which previously read as `0.2`.
 - The `nhs-trud` example `download_dmd` accepts `--parse` to parse the verified download in a fresh temporary directory and `--parse-only DIR` to check extracted XML offline. Both report record counts.
 
+## nhs-cli 0.2.6 (2026-12-29)
+
+- Set `precise-builds = true` in `dist-workspace.toml` so `cargo-dist` release builds compile only `nhs-cli` instead of the entire workspace.
+
 ## nhs-ods 0.3.1, nhs-fake 0.3.1 and nhs-cli 0.2.5 (2026-12-29)
 
 - `nhs-ods` reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`). Use `read_nhs_trust_sites_with_operators` to keep the operating trust code when supplied.

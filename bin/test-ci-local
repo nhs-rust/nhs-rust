@@ -941,6 +941,7 @@ nhs_0.0.0-1_arm64.deb" "apt-repo only includes nhs packages"
 eval_changes "dist-workspace.toml"
 assert_eq "$rust:$scripts:$ci" "false:true:false" "dist-workspace.toml is scripts-only"
 assert_contains "$cargo_exclude" '"dist-workspace.toml"' "Cargo.toml excludes dist-workspace.toml"
+assert_contains "$(cat "$root/dist-workspace.toml")" "precise-builds = true" "dist-workspace.toml builds nhs-cli precisely"
 
 mkdir -p "$tmp/dist-bad" "$tmp/dist-dest"
 printf 'tampered\n' >"$tmp/dist-bad/cargo-dist-x86_64-unknown-linux-musl.tar.xz"

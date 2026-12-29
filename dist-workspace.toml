@@ -23,3 +23,5 @@ hosting = "github"
 install-updater = false
 # GitHub supplies source archives separately. Only list files we upload.
 source-tarball = false
+# Build only nhs-cli instead of the whole workspace (nhs-trud pulls in aws-lc-sys).
+precise-builds = true

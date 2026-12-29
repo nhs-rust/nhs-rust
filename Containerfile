@@ -43,7 +43,7 @@ RUN set -eu; \
 
 FROM scratch
 
-ARG VERSION=0.2.5
+ARG VERSION=0.2.6
 ARG REVISION=unknown
 
 LABEL org.opencontainers.image.title="nhs" \
