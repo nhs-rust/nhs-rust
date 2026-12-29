@@ -55,6 +55,7 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 
 ## Quality
 
+- [x] Reviewed the EPD and FHIR readers on 2026-12-29. Added regression tests for duplicate chemical columns in mixed layouts, invalid exponent signs and related organisations marked `include` in search pages.
 - [x] Fixed `bin/ci-local` skipping Markdown checks for checkouts under `build` or `target`. It now prunes generated directories inside the checkout and reads each Markdown file once.
 - [x] Count both paths of a rename in `bin/ci-changes`, matching the pre-push hook. Moving a Rust file to a documentation path still triggers checks for its original crate.
 - [x] Checked all 89 pages with axe-core in Chromium at 320 pixels in light mode and 1,280 pixels in dark mode on 2026-12-28. Added keyboard regression tests for the skip link, scrolling and pickers in English and Arabic (`nhs-rust.github.io/scripts/test-accessibility.py`).

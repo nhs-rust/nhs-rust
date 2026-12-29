@@ -38,6 +38,8 @@ Defnyddiwch `has_operational_role_on` i wirio rôl bwrdd iechyd yn yr Alban (`RO
 
 Yn y fersiwn ddatblygu, galluogwch y nodwedd `fhir` yn `nhs-ods` i ddarllen ffeiliau JSON sydd wedi’u cadw all-lein. Defnyddiwch `fhir::read_search` i ddarllen tudalen o ganlyniadau a’r ddolen i’r dudalen nesaf, neu `fhir::read_organisation` i ddarllen un sefydliad a’i rolau.
 
+Mae’r darllenydd yn cadw sefydliadau pan fo `search.mode` yn `match` neu pan nad oes modd wedi’i nodi. Mae’n hepgor sefydliadau cysylltiedig sydd wedi’u marcio’n `include`.
+
 I holi am yr hanes, rhowch ymatebion `$lookup` y CodeSystem ar gyfer y sefydliad a phob rôl a neilltuwyd iddo, gan gynnwys rhai sydd wedi dod i ben, i `fhir::read_history`. Defnyddiwch `property=*` a’r un `version` ym mhob cais. Defnyddiwch `History::check_against` gydag adnodd Organization cyflawn i ganfod rolau eilaidd sydd ar goll.
 
 ## Defnydd

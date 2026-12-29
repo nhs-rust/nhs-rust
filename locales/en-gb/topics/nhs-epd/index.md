@@ -43,6 +43,8 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 From version 0.1.1, the reader rejects duplicate recognised columns and underscores in decimals. `nic_by_practice` accepts only one month per file.
 
+In files with `BNF_CODE`, `BNF_CHEMICAL_SUBSTANCE` holds a code. In files with `BNF_PRESENTATION_CODE`, it holds a description. The development version rejects duplicate columns for either field and malformed exponents such as `2e-+1`.
+
 Both reports stop before writing CSV if a cost total exceeds 96 bits at the finer input scale (0–28 decimal places) or a count exceeds `u64`. The streaming benchmark checks totals for 16,384 synthetic rows.
 
 ## Costs by practice status and product

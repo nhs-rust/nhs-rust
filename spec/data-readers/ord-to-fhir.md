@@ -12,7 +12,7 @@ The [OpenAPI examples](https://digital.nhs.uk/restapi/oas/581286) for `GET /Orga
 
 | Question | FHIR R4 representation |
 |---|---|
-| Which records match? | Search returns a `Bundle`. Read each `entry.resource` with `resourceType` equal to `Organization`. Report the `next` link when present. |
+| Which records match? | Read `Organization` entries with [search mode](https://hl7.org/fhir/R4/bundle-definitions.html#Bundle.entry.search.mode) `match` or no mode. Skip related records marked `include`. Report the `next` link when present. |
 | Which organisation? | Select the identifier with system `https://fhir.nhs.uk/Id/ods-organization-code` and validate its value with `OdsCode`. The detail endpoint uses this code as its path parameter. |
 | Which roles? | Each `Extension-England-OrganisationRole` has an instance ID and a `roleCode` coding. Match by system and code. The examples use `Organization.type` for record use and class. |
 | When did a role apply? | Within that role, pair each `Extension-England-TypedPeriod` value with its `dateType`. Keep legal and operational periods distinct. Preserve separate instances of the same role. |
@@ -35,6 +35,10 @@ Enable `nhs-ods` feature `fhir`. Use `read_search` for a searchset Bundle,
 CodeSystem `$lookup` Parameters responses. A search page exposes its next
 link without following it. Neither an absent role period nor a missing
 active flag is inferred from another field.
+
+Reject `OperationOutcome` resources regardless of [search mode](https://hl7.org/fhir/R4/valueset-search-entry-mode.html).
+An `outcome` entry, an unrecognised mode or malformed search metadata also
+makes the page invalid. Keep the remaining matches in response order.
 
 For history, request `property=*` on every lookup. The default response can
 omit operational dates. Supply the same explicit `version` on both systems.

@@ -42,22 +42,26 @@ impl Columns {
             Ok(first)
         };
         let need = |names: &[&'static str]| find(names)?.ok_or(Error::MissingColumn(names[0]));
-        // Only the retired layout uses BNF_CHEMICAL_SUBSTANCE as a code.
-        // Validate both headers even when the user omitted the description.
-        let code = find(&["BNF_CHEMICAL_SUBSTANCE_CODE"])?;
-        let substance = find(&["BNF_CHEMICAL_SUBSTANCE"])?;
-        find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"])?;
         let year_month = need(&["YEAR_MONTH"])?;
         let practice_code = need(&["PRACTICE_CODE"])?;
         let presentation_code = need(&["BNF_PRESENTATION_CODE", "BNF_CODE"])?;
         let retired = header[presentation_code]
             .trim()
             .eq_ignore_ascii_case("BNF_CODE");
+        // BNF_CHEMICAL_SUBSTANCE changed from a code to a description.
+        // Check for duplicate aliases even for the description we discard.
+        let chemical_substance_code = if retired {
+            find(&["CHEMICAL_SUBSTANCE_BNF_DESCR"])?;
+            find(&["BNF_CHEMICAL_SUBSTANCE_CODE", "BNF_CHEMICAL_SUBSTANCE"])?
+        } else {
+            find(&["BNF_CHEMICAL_SUBSTANCE", "CHEMICAL_SUBSTANCE_BNF_DESCR"])?;
+            find(&["BNF_CHEMICAL_SUBSTANCE_CODE"])?
+        };
         Ok(Self {
             year_month,
             practice_code,
             practice_name: find(&["PRACTICE_NAME"])?,
-            chemical_substance_code: code.or(substance.filter(|_| retired)),
+            chemical_substance_code,
             presentation_code,
             presentation_name: find(&["BNF_PRESENTATION_NAME", "BNF_DESCRIPTION"])?,
             snomed_code: find(&["SNOMED_CODE"])?,
@@ -200,7 +204,13 @@ fn parse_decimal(value: &str) -> Option<Decimal> {
         return None;
     }
     Decimal::from_str_exact(value).ok().or_else(|| {
-        let (base, _) = value.split_once(['e', 'E'])?;
+        let (base, exponent) = value.split_once(['e', 'E'])?;
+        // from_scientific strips '-' before parsing an unsigned exponent,
+        // whose parser also accepts a leading '+'. Allow only one sign.
+        let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
         Decimal::from_str_exact(base).ok()?;
         Decimal::from_scientific(value).ok()
     })

@@ -45,6 +45,38 @@ fn pages_distinguish_absent_fields_empty_results_and_service_errors() {
 }
 
 #[test]
+fn search_excludes_related_organisations_and_rejects_invalid_modes() {
+    let board = json!({"resourceType":"Organization","name":"EXAMPLE BOARD",
+        "identifier":[{"system":ODS,"value":"ZZ8"}]});
+    let icb: Value = serde_json::from_str(ICB).unwrap();
+    let mut bundle = json!({"resourceType":"Bundle","type":"searchset","entry":[
+        {"resource":board,"search":{"mode":"include"}},
+        {"resource":icb,"search":{"mode":"match"}},
+        {"resource":board,"search":{"score":1}}
+    ]});
+    let page = read_search(bundle.to_string().as_bytes()).unwrap();
+    let codes: Vec<_> = page
+        .organisations
+        .iter()
+        .map(|org| org.code.as_str())
+        .collect();
+    assert_eq!(codes, ["ZZ9", "ZZ8"]);
+    for search in [
+        json!({"mode":"outcome"}),
+        json!({"mode":"unknown"}),
+        json!({"mode":null}),
+        json!({"mode":false}),
+        json!("match"),
+    ] {
+        bundle["entry"][0]["search"] = search;
+        assert!(read_search(bundle.to_string().as_bytes()).is_err());
+    }
+    bundle["entry"][0] = json!({"resource":{"resourceType":"OperationOutcome"},
+                                "search":{"mode":"include"}});
+    assert!(read_search(bundle.to_string().as_bytes()).is_err());
+}
+
+#[test]
 fn roles_keep_independent_dates_and_repeated_codes() {
     let org = read_organisation(ICB.as_bytes()).unwrap();
     assert_eq!(org.code.as_str(), "ZZ9");

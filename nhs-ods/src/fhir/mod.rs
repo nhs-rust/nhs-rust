@@ -37,7 +37,7 @@ const PERIOD_TYPE: &str = "https://fhir.nhs.uk/England/CodeSystem/England-Period
 /// One search result page in response order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchPage {
-    /// Organisation resources in this bundle.
+    /// Matching organisations, excluding entries marked as includes.
     pub organisations: Vec<Organisation>,
     /// The server's next link, if supplied. The reader never follows it.
     pub next: Option<String>,
@@ -71,8 +71,9 @@ pub struct Role {
     pub legal: Option<Period>,
 }
 
-/// Read one searchset Bundle. Reject OperationOutcome responses, including
-/// those embedded in the bundle, so errors cannot look like an empty page.
+/// Read one searchset Bundle. Keep organisations with search mode `match`
+/// or no mode. Reject OperationOutcome responses even inside the bundle,
+/// so errors cannot look like an empty page.
 pub fn read_search(reader: impl Read) -> Result<SearchPage, Error> {
     let bundle = document(reader, "Bundle")?;
     if bundle["type"] != "searchset" {
@@ -84,10 +85,24 @@ pub fn read_search(reader: impl Read) -> Result<SearchPage, Error> {
     let mut organisations = Vec::new();
     for entry in list(&bundle, "entry")? {
         let resource = &entry["resource"];
-        match text(resource, "resourceType")? {
-            "Organization" => organisations.push(organisation(resource)?),
-            "OperationOutcome" => return Err(invalid("OperationOutcome in search results")),
-            _ => (), // Included resources of other types.
+        let kind = text(resource, "resourceType")?;
+        if kind == "OperationOutcome" {
+            return Err(invalid("OperationOutcome in search results"));
+        }
+        if let Some(search) = entry.get("search") {
+            if !search.is_object() {
+                return Err(invalid("expected a FHIR search object"));
+            }
+            match search.get("mode") {
+                Some(mode) if mode == "include" => continue,
+                Some(mode) if mode != "match" => {
+                    return Err(invalid("unexpected FHIR search mode"));
+                }
+                _ => (),
+            }
+        }
+        if kind == "Organization" {
+            organisations.push(organisation(resource)?);
         }
     }
     Ok(SearchPage {

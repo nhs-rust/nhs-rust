@@ -51,5 +51,6 @@ of threads for small releases. Record the decision for each reader in
 
 ## Status
 
-Both comparisons passed the correctness checks on 2026-12-28. Timings and
-decisions are pending an idle machine.
+Both comparisons passed the correctness checks again on 2026-12-29 after
+the EPD header and decimal changes. Timings and decisions are pending an
+idle machine.

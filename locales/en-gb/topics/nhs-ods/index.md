@@ -38,6 +38,8 @@ Use `has_operational_role_on` to check Scottish health board (`RO190`), Scottish
 
 In the development version, enable the `fhir` feature on `nhs-ods` to read saved JSON offline. Use `fhir::read_search` for a results page and its next link, or `fhir::read_organisation` for one organisation and its roles.
 
+The reader keeps organisations with `search.mode` set to `match` or with no mode. It skips related organisations marked `include`.
+
 For historical queries, use `fhir::read_history` with the CodeSystem `$lookup` responses for the organisation and every role assignment, including retired ones. Request `property=*` and the same `version` for each lookup. Use `History::check_against` with a complete Organization resource to detect missing secondary roles.
 
 ## Usage

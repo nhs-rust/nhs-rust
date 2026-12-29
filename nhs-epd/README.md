@@ -64,6 +64,8 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 From version 0.1.1, the reader rejects duplicate recognised columns and underscores in decimals. `nic_by_practice` accepts only one month per file.
 
+In files with `BNF_CODE`, `BNF_CHEMICAL_SUBSTANCE` holds a code. In files with `BNF_PRESENTATION_CODE`, it holds a description. The development version rejects duplicate columns for either field and malformed exponents such as `2e-+1`.
+
 It prints `YEAR_MONTH,PRACTICE_CODE,PRACTICE_NAME,ITEMS,NIC` per practice, plus a summary on stderr. Its memory grows with the number of practices, not rows. Pass `-` to read standard input, for example piped from `curl`.
 
 Both reports reject overflow and loss of precision before writing CSV. Every intermediate cost total must fit a 96-bit unsigned magnitude at the finer input scale (0–28 decimal places), with either sign. Item and row counts must fit `u64`.

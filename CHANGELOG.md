@@ -6,6 +6,8 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `nhs-epd` rejects ambiguous chemical columns in mixed CSV layouts and invalid decimal exponents such as `2e-+1`, which previously read as `0.2`.
+- `nhs-ods` now excludes related organisations marked `include` from FHIR search matches. It still accepts pages that omit the search mode.
 - `make publish` now catches untracked site files before publishing, even when Git normally hides them.
 - The `nhs-trud` example `download_dmd` accepts `--parse` to parse the verified download in a fresh temporary directory and `--parse-only DIR` to check extracted XML offline. Both report record counts.
 - The optional `fhir` feature in `nhs-ods` reads saved FHIR R4 JSON search pages, organisations and CodeSystem lookups. Historical queries check the operational dates of both the organisation and its role.

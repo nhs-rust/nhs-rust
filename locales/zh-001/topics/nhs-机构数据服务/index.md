@@ -38,6 +38,8 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 
 在开发版中，为 `nhs-ods` 启用 `fhir` 功能即可离线读取已保存的 JSON。使用 `fhir::read_search` 读取一页搜索结果及下一页链接，或使用 `fhir::read_organisation` 读取单个机构及其角色。
 
+读取器保留 `search.mode` 为 `match` 或未指定模式的机构，跳过标记为 `include` 的关联机构。
+
 查询历史记录时，将机构及其所有角色分配（包括已失效的角色）的 CodeSystem `$lookup` 响应传给 `fhir::read_history`。每次查询都要指定 `property=*` 和相同的 `version`。使用 `History::check_against` 与完整的 Organization 资源进行比对，可发现遗漏的非主要角色。
 
 ## 用法

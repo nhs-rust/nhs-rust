@@ -43,6 +43,8 @@ cargo run --release -p nhs-epd --example nic_by_practice -- epd_snomed_202609.cs
 
 O fersiwn 0.1.1 ymlaen, mae’r darllenydd yn gwrthod colofnau cydnabyddedig sy’n ymddangos fwy nag unwaith a thanlinellau mewn rhifau degol. Dim ond un mis fesul ffeil y mae `nic_by_practice` yn ei dderbyn.
 
+Mewn ffeiliau â `BNF_CODE`, mae `BNF_CHEMICAL_SUBSTANCE` yn cynnwys cod. Mewn ffeiliau â `BNF_PRESENTATION_CODE`, mae’n cynnwys disgrifiad. Mae’r fersiwn ddatblygu yn gwrthod colofnau dyblyg ar gyfer y naill faes neu’r llall ac esbonyddion annilys fel `2e-+1`.
+
 Mae'r ddau adroddiad yn stopio cyn ysgrifennu CSV os yw cyfanswm cost yn fwy na 96 did ar raddfa fwyaf manwl y mewnbynnau (0–28 lle degol) neu os yw cyfrif yn fwy na therfyn `u64`. Mae'r meincnod ffrydio'n gwirio cyfansymiau 16,384 o resi synthetig.
 
 ## Costau yn ôl statws y practis a’r cynnyrch

@@ -131,6 +131,11 @@ fn malformed_fields_report_the_column_and_allow_the_next_row() {
         ("NIC", "0.00000000000000000000000000001"),
         ("NIC", "1_2"),
         ("ADQ_USAGE", "1_2e-1"),
+        ("NIC", "2e-+1"),
+        ("QUANTITY", "1.2E--1"),
+        ("TOTAL_QUANTITY", "1e++2"),
+        ("ACTUAL_COST", "2e+-1"),
+        ("ADQ_USAGE", "3e+"),
     ] {
         let header = "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST,SNOMED_CODE,ADQ_USAGE";
         let good = "202609,Y99001,X,2,1,2,0.20,0.18,123,0.";
@@ -168,9 +173,11 @@ fn file_reader_preserves_headers() {
 fn scientific_notation_is_exact_or_rejected() {
     let input = "YEAR_MONTH,PRACTICE_CODE,BNF_CODE,QUANTITY,ITEMS,TOTAL_QUANTITY,NIC,ACTUAL_COST
 202609,Y99001,X,1,1,1,2.5E-1,0.2
+202609,Y99001,X,1,1,1,2.5e+1,0.2
 202609,Y99001,X,1,1,1,1e-29,0.2";
     let mut rows = Reader::new(input.as_bytes()).unwrap();
     assert_eq!(rows.next().unwrap().unwrap().nic, d("0.25"));
+    assert_eq!(rows.next().unwrap().unwrap().nic, d("25"));
     assert!(matches!(
         rows.next(),
         Some(Err(Error::InvalidValue { column: "NIC", .. }))
@@ -348,6 +355,30 @@ fn physical_lines_across_reads_and_at_eof() {
         rows.next(),
         Some(Err(Error::ColumnCount { line: 3, .. }))
     ));
+}
+
+#[test]
+fn chemical_aliases_depend_on_the_presentation_header() {
+    for (layout, alias) in [
+        ("BNF_CODE", "BNF_CHEMICAL_SUBSTANCE_CODE"),
+        ("BNF_PRESENTATION_CODE", "CHEMICAL_SUBSTANCE_BNF_DESCR"),
+    ] {
+        let header = HEADER.replace("BNF_CODE", layout);
+        for columns in [
+            format!("{alias}, bnf_chemical_substance "),
+            format!("bnf_chemical_substance,{alias}"),
+        ] {
+            let input = format!("\r\n{header},{columns}\n");
+            assert!(
+                matches!(
+                    Reader::new(input.as_bytes()),
+                    Err(Error::InvalidValue { line: 2, column: "header", value })
+                        if value.contains("columns 10 and 11")
+                ),
+                "{input}"
+            );
+        }
+    }
 }
 
 #[test]
