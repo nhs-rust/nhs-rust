@@ -84,7 +84,23 @@ publish the checkout only after the script finishes successfully.
 
 ## 5. Multi-Architecture GHCR Publishing
 
-Anonymous access was denied on 2026-12-28. After a visibility change, run `bin/check-container-access 0.2.4` to check that release and `latest` anonymously for Linux on amd64 and arm64. Omitting the version checks the tag from `nhs-cli/Cargo.toml` and `latest`.
+Anonymous access was denied on 2026-12-29. After a visibility change, run
+`bin/check-container-access 0.2.4` to check that release and `latest`.
+Omitting the version checks the tag from `nhs-cli/Cargo.toml` and `latest`.
+
+The script requests an anonymous pull token and reads the two tags independently.
+For each index it requires one Linux image for amd64 and one for arm64. It
+downloads each manifest, configuration and layer by digest using the
+[OCI Distribution API](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pulling-blobs).
+It checks each download against the size and SHA-256 in its parent descriptor
+and compares the configuration's OS and architecture with the index. Metadata
+is limited to 1 MiB per response and layers to 64 MiB each. Redirected blob
+requests omit the registry token.
+
+The script prints the image and index digests without installing or running
+the images. An older release can legitimately differ from `latest`. Check
+the GitHub attestations for the reported digests separately to verify build
+provenance.
 
 [`.github/workflows/container.yml`](../../.github/workflows/container.yml) publishes `ghcr.io/nhs-rust/nhs` on `nhs-cli-v*` tags and manual `workflow_dispatch`:
 
@@ -103,6 +119,7 @@ Anonymous access was denied on 2026-12-28. After a visibility change, run `bin/c
 - `bin/test-ci-local` verifies:
   - `Containerfile` `ARG RUST_TOOLCHAIN` matches `rust-toolchain.toml`, and `Cargo.toml` excludes `Containerfile`, `.containerignore` and `.dockerignore`.
   - `bin/container-engine` precedence (`CONTAINER_ENGINE`, then `podman`, then `docker`, else exit `1`).
+  - Anonymous access to both image architectures using a simulated registry, including missing manifests, inconsistent platforms and damaged layers.
   - `bin/container build` and `bin/build-deb amd64` invocations against a fake `podman` shim.
   - A failed apt rebuild leaves the previous checkout intact after indexing, signing, key export or installation errors. The tests use temporary packages and stand-ins for Podman and GPG.
   - Both `build` and `manifest` jobs in `.github/workflows/container.yml` refuse an already-published version tag without building or pushing.

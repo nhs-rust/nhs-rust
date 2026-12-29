@@ -6,6 +6,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `bin/check-container-access` now downloads and verifies both Linux images for the requested tag and `latest`. It reports missing layers, corrupt downloads and architectures that disagree with the image index.
 - The Homebrew and winget generators now check downloaded CLI archives against the release’s `SHA256SUMS` and check for the expected executable. Homebrew keeps the previous bottles until all four replacements are ready.
 - `bin/apt-repo` now stages and checks the replacement indexes, signatures and public key before replacing an existing repository. It ignores unrelated Debian packages in `target/deb` and restores the previous files if installation fails.
 - `nhs-epd` rejects ambiguous chemical columns in mixed CSV layouts and invalid decimal exponents such as `2e-+1`, which previously read as `0.2`.

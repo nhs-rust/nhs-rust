@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check published manifests without using saved Podman or GitHub credentials.
+# Check both published Linux images without using saved Podman or GitHub credentials.
 # Usage: bin/check-container-access [VERSION]  (default: current CLI manifest)
 set -eu
 if [ "$#" -gt 1 ]; then
@@ -8,29 +8,4 @@ if [ "$#" -gt 1 ]; then
 fi
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' nhs-cli/Cargo.toml | head -n 1)
-exec python3 - "${1:-$version}" <<'PYTHON'
-import json
-import sys
-from urllib.error import URLError
-from urllib.request import Request, urlopen
-
-def fetch(url, **headers):
-    try:
-        with urlopen(Request(url, headers=headers), timeout=30) as response:
-            return json.load(response)
-    except URLError as error:
-        sys.exit(f"Anonymous request to {url} failed ({error})")
-
-token = fetch("https://ghcr.io/token?service=ghcr.io&scope=repository:nhs-rust/nhs:pull")["token"]
-for tag in (sys.argv[1], "latest"):
-    manifest = fetch(
-        f"https://ghcr.io/v2/nhs-rust/nhs/manifests/{tag}",
-        Authorization=f"Bearer {token}",
-        Accept="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json",
-    )
-    platforms = [entry.get("platform", {}) for entry in manifest["manifests"]]
-    for arch in ("amd64", "arm64"):
-        if not any(p.get("os") == "linux" and p.get("architecture") == arch for p in platforms):
-            sys.exit(f"Missing linux/{arch} in {tag}")
-        print(f"{tag} linux/{arch} present")
-PYTHON
+exec python3 bin/lib/container_access.py "${1:-$version}"

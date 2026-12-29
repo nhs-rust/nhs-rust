@@ -14,7 +14,7 @@ R1–R16 refer to the [audit of 2026-12-26](https://github.com/nhs-rust/nhs-rust
 
 - [x] R2. `bin/ci-local` and the pre-push hook propagate change-classification failures, including an invalid base in `--list` mode.
 - [x] R3. Check each pushed commit in a clean checkout. Reuse results only for that commit and runner options. Tests cover a dirty checkout, multiple tips and lagging mirrors.
-- [ ] R4. The installation docs now explain private GHCR access and a local build. GitHub reported `private` on 2026-12-27. On 2026-12-29 `bin/check-container-access` still received HTTP 401. After the [visibility change](#release-process), verify both tags and architectures anonymously.
+- [ ] R4. The installation docs explain private GHCR access and a local build. On 2026-12-29 `bin/check-container-access 0.2.4` still received HTTP 401. The checker now verifies the manifests, configurations and layers for both architectures. Tested offline with a simulated registry and a local arm64 Podman export. Repeat against GHCR after the [visibility change](#release-process).
 - [x] R5. Both container jobs require a confirmed missing manifest. The self-tests simulate a missing version, an existing tag and an unavailable registry.
 - [x] R6. Hosted and local CI run `bin/test-trud-minimal`, which checks that the named integration test passed and builds all targets without default features.
 - [x] R7. Replace the three obsolete fixed `.part` assertions from `3df271c` with directory checks that also preserve an unrelated partial download.

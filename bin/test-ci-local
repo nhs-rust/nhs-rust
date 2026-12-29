@@ -765,6 +765,7 @@ printf '%s\n' '#!/bin/sh' 'echo "$2"' > "$tmp/access/python3"
 chmod +x "$tmp/access/python3"
 assert_eq "$(PATH="$tmp/access:$PATH" "$root/bin/check-container-access")" "$cli_ver" "default container tag"
 assert_eq "$(PATH="$tmp/access:$PATH" "$root/bin/check-container-access" 0.2.4)" "0.2.4" "published container tag"
+python3 -B "$root/bin/lib/test_container_access.py"
 
 : >"$tmp/podman.calls"
 PATH="$eng_podman:$PATH" sh "$root/bin/container" build >/dev/null
