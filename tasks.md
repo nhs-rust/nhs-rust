@@ -85,6 +85,7 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 
 ## Release process
 
+- [x] On 2026-12-29, regenerated the 0.2.4 packages from the six public CLI archives. The Homebrew formula, four bottle hashes and three winget manifests matched the saved release. Added offline regression tests for failed downloads, checksums and packaging.
 - [x] On 2026-12-29, tested apt rebuild recovery across eight simulated failures. Rebuilt an isolated repository from the 0.2.4 packages with a disposable key, verified both signatures and package hashes, and installed and ran the CLI offline in Debian containers on amd64 and arm64.
 - [x] On 2026-12-29, verified the checksums and extraction of all five pinned cargo-dist 0.33.1 host archives. Fixed Windows ZIP extraction and checked the draft workflow with simulated 0.2.5 assets for six targets. No release was published.
 - [ ] GHCR. The [0.2.4 release](https://github.com/nhs-rust/nhs-rust/actions/runs/52036398621) is private. Authenticated reads confirmed that `0.2.4` and `latest` reference the same Linux image index. The index and both images (amd64 and arm64) passed provenance verification. A package administrator needs to enable public access in [package settings](https://github.com/orgs/nhs-rust/packages/container/package/nhs/settings). Then run `bin/check-container-access 0.2.4` and verify a pull and the provenance of `ghcr.io/nhs-rust/nhs:0.2.4` without registry credentials. Update the installation docs and translations when public pulls work.

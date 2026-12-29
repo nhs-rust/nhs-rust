@@ -24,6 +24,23 @@ Treat every server response, archive, CSV file and XML file as untrusted, includ
 - TRUD's checksum file normally holds MD5 or SHA-1 hashes, so the signature check adds to the SHA-256 check and does not replace it.
 - The docs recommend a pinned public key over the one TRUD serves.
 
+### CLI packages
+
+The Homebrew and winget generators use [bin/release-sha256](../../bin/release-sha256)
+to check each downloaded archive against exactly one entry in the release’s
+`SHA256SUMS`. Both files come from the same release. This checks consistency
+with that release. Verify the GitHub attestation separately for build provenance.
+
+Downloads use HTTPS with a 30-second connection timeout and a 60-second
+stall timeout. The curl size limits are 1 MiB for the checksum list and
+64 MiB per CLI archive. An explicit local archive directory can omit
+`SHA256SUMS` so maintainers can test unpublished builds. If the file is
+present the same checks apply.
+
+The generators check for a nonempty executable before emitting the formula
+or manifests. The Homebrew generator stages all four bottles under `target`
+before replacing `target/bottles`.
+
 ## Secrets and personal data
 
 - TRUD API keys never appear in `Debug` output or errors.

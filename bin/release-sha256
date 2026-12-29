@@ -1,0 +1,52 @@
+#!/bin/sh
+# Print one archive's SHA-256 for the Homebrew and winget generators.
+# With a release URL, download the archive and require the release's
+# SHA256SUMS. Local test builds may supply just the archives.
+set -eu
+file=$1
+base=${2:-}
+name=${file##*/}
+sums=$(dirname "$file")/SHA256SUMS
+
+download() {
+  curl --fail --silent --show-error --location --proto '=https' \
+    --connect-timeout 30 --speed-limit 1 --speed-time 60 --max-filesize "$1" \
+    --output "$2" "$base/${2##*/}"
+}
+
+if [ -n "$base" ]; then
+  # Both generators use a fresh temporary directory for each release.
+  # Allow 1 MiB for checksums and 64 MiB for a compressed CLI archive.
+  if [ ! -f "$sums" ]; then
+    download 1048576 "$sums"
+  fi
+  download 67108864 "$file"
+fi
+[ -s "$file" ] || { echo "missing or empty archive: $name" >&2; exit 1; }
+
+# Don't pipe the checksum command through cut: its failure would be lost.
+if command -v sha256sum >/dev/null 2>&1; then
+  result=$(sha256sum -b < "$file")
+else
+  result=$(shasum -a 256 -b < "$file")
+fi
+digest=${result%% *}
+if ! printf '%s\n' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
+  echo "invalid SHA-256 for $name" >&2
+  exit 1
+fi
+
+if [ -n "$base" ] || [ -e "$sums" ]; then
+  if ! awk -v file="$name" -v hash="$digest" '
+    { sub(/\r$/, "") }
+    $2 == file || $2 == "*" file {
+      count++
+      if (NF != 2 || tolower($1) != hash) bad = 1
+    }
+    END { exit (count != 1 || bad) }
+  ' "$sums"; then
+    echo "expected one matching SHA256SUMS entry for $name" >&2
+    exit 1
+  fi
+fi
+printf '%s\n' "$digest"

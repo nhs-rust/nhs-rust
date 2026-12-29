@@ -252,6 +252,95 @@ for asset in nhs-cli-aarch64-apple-darwin.tar.gz nhs-0.0.0-aarch64-apple-darwin.
     assert_contains "$(cat "$tmp/release/SHA256SUMS")" "  $asset" "release checksum for $asset"
 done
 
+# Exercise both package generators on a synthetic release. Keep the simulated
+# downloads and generated bottles and manifests outside the real checkout.
+packages="$tmp/packages"
+mkdir -p "$packages/bin" "$packages/assets" "$packages/stubs"
+cp "$root/bin/brew-formula" "$root/bin/winget-manifests" "$root/bin/release-sha256" "$packages/bin/"
+cat >"$packages/stubs/curl" <<'EOF'
+#!/bin/sh
+set -eu
+while [ "$1" != --output ]; do shift; done
+cp "$ASSETS/${3##*/}" "$2"
+EOF
+chmod +x "$packages/stubs/curl"
+(
+    cd "$packages"
+    export ASSETS="$packages/assets" PATH="$packages/stubs:$PATH"
+    python3 - <<'PY'
+import hashlib
+import io
+from pathlib import Path
+import tarfile
+import zipfile
+
+assets = Path("assets")
+with (assets / "SHA256SUMS").open("w") as sums:
+    for arch in ("aarch64", "x86_64"):
+        for os in ("apple-darwin", "unknown-linux-musl", "pc-windows-msvc"):
+            name = f"nhs-0.0.3-{arch}-{os}"
+            data = name.encode()
+            if os == "pc-windows-msvc":
+                path = assets / (name + ".zip")
+                with zipfile.ZipFile(path, "w") as archive:
+                    archive.writestr(name + "/nhs.exe", data)
+            else:
+                path = assets / (name + ".tar.gz")
+                with tarfile.open(path, "w:gz") as archive:
+                    binary = tarfile.TarInfo(name + "/nhs")
+                    binary.mode, binary.size = 0o755, len(data)
+                    archive.addfile(binary, io.BytesIO(data))
+            print(hashlib.sha256(path.read_bytes()).hexdigest(), path.name, sep="  ", file=sums)
+PY
+    bin/brew-formula 0.0.3 >nhs.rb
+    bin/winget-manifests 0.0.3 >out
+    cp -R target/bottles previous
+    cp -R target/winget manifests
+    reject_package() {
+        if "$@" >output 2>diagnostic; then
+            echo "FAIL: unexpectedly accepted $*" >&2
+            exit 1
+        fi
+        if [ -s output ]; then
+            echo "FAIL: emitted partial output for $*" >&2
+            exit 1
+        fi
+        diff -r previous target/bottles
+        diff -r manifests target/winget
+    }
+    # A missing manifest is allowed only with an explicit local archive directory.
+    mv assets/SHA256SUMS sums
+    reject_package bin/brew-formula 0.0.3
+    reject_package bin/winget-manifests 0.0.3
+    bin/winget-manifests 0.0.3 assets >/dev/null
+    cat sums sums >assets/SHA256SUMS
+    reject_package bin/winget-manifests 0.0.3 assets
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    cp sums assets/SHA256SUMS
+    printf 'changed' >>assets/nhs-0.0.3-aarch64-pc-windows-msvc.zip
+    reject_package bin/winget-manifests 0.0.3
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    printf 'changed' >>assets/nhs-0.0.3-x86_64-unknown-linux-musl.tar.gz
+    reject_package bin/brew-formula 0.0.3 assets
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    # A failure on the fourth bottle must leave the complete set intact.
+    mv assets/SHA256SUMS saved
+    printf 'bad archive' >assets/nhs-0.0.3-x86_64-unknown-linux-musl.tar.gz
+    reject_package bin/brew-formula 0.0.3 assets
+    cp assets/nhs-0.0.3-x86_64-pc-windows-msvc.zip assets/nhs-0.0.3-aarch64-pc-windows-msvc.zip
+    reject_package bin/winget-manifests 0.0.3 assets
+    # Even a valid-looking checksum must be ignored if the command failed.
+    printf '%s\n' '#!/bin/sh' 'printf "%064d  -\n" 1' 'exit 1' >stubs/sha256sum
+    chmod +x stubs/sha256sum
+    if bin/release-sha256 assets/nhs-0.0.3-x86_64-pc-windows-msvc.zip >output || [ -s output ]; then
+        echo "FAIL: accepted output from failed checksum command" >&2
+        exit 1
+    fi
+)
+assert_eq "$(grep -c 'sha256 .*"[0-9a-f]\{64\}"' "$packages/nhs.rb")" 8 "formula includes all source and bottle hashes"
+assert_eq "$(find "$packages/target/bottles" -name '*.bottle.tar.gz' | wc -l | tr -d ' ')" 4 "all bottles built"
+assert_eq "$(grep -c 'InstallerSha256: [0-9A-F]\{64\}' "$(cat "$packages/out")/nhs-rust.nhs.installer.yaml")" 2 "both Windows hashes"
+
 echo "2. Testing bin/ci-local --list..."
 
 list_smoke="$(sh "$root/bin/ci-local" --list)"

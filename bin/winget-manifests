@@ -7,6 +7,7 @@
 # VERSION is the nhs-cli version, 0.0.3 or later. Its release, tagged
 # nhs-cli-vVERSION, must have been built by .github/workflows/release.yml. Give a
 # DIR that holds the release archives to try this without downloading them.
+# If DIR includes SHA256SUMS, it must match.
 #
 # Writes target/winget/manifests/n/nhs-rust/nhs/VERSION/. To publish, copy that into
 # a fork of https://github.com/microsoft/winget-pkgs and open a pull request. On
@@ -26,19 +27,25 @@ schema=1.28.0
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+download=
 if [ $# -eq 2 ]; then
   dir=$(cd "$2" && pwd)
 else
   dir=$tmp
+  download=$release
 fi
 
 # Print the installer entry for one architecture and target.
 installer() {
   name="nhs-$version-$2"
-  [ "$dir" != "$tmp" ] ||
-    curl --fail --silent --show-error --location --output "$dir/$name.zip" "$release/$name.zip"
-  sha256=$({ sha256sum "$dir/$name.zip" 2>/dev/null || shasum -a 256 "$dir/$name.zip"; } | cut -d ' ' -f 1 | tr '[:lower:]' '[:upper:]')
-  [ -n "$sha256" ] || exit 1
+  digest=$("$root/bin/release-sha256" "$dir/$name.zip" "$download")
+  sha256=$(printf '%s' "$digest" | tr '[:lower:]' '[:upper:]')
+  if [ -x /c/Windows/System32/tar.exe ]; then
+    /c/Windows/System32/tar.exe -xOf "$dir/$name.zip" "$name/nhs.exe" > "$tmp/nhs.exe"
+  else
+    unzip -p "$dir/$name.zip" "$name/nhs.exe" > "$tmp/nhs.exe"
+  fi
+  [ -s "$tmp/nhs.exe" ] || { echo "empty nhs.exe for $2" >&2; exit 1; }
   cat <<EOF
 - Architecture: $1
   NestedInstallerFiles:

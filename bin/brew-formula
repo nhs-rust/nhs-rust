@@ -12,7 +12,7 @@
 # VERSION is the nhs-cli version. Its release, tagged nhs-cli-vVERSION, must
 # have been built by .github/workflows/release.yml. Give a DIR that holds the
 # release archives to test the formula without publishing or downloading: it then
-# names local files.
+# names local files. If DIR includes SHA256SUMS, it must match.
 #
 # In the tap repository nhs-rust/homebrew-tap, attach the bottles to a
 # release named nhs-VERSION, and then commit the formula, which names them, as
@@ -25,18 +25,27 @@ if [ $# -lt 1 ] || [ $# -gt 2 ]; then
 fi
 version=$1
 release="https://github.com/nhs-rust/nhs-rust/releases/download/nhs-cli-v$version"
-bottles="$(cd "$(dirname "$0")/.." && pwd)/target/bottles"
-rm -rf "$bottles"
-mkdir -p "$bottles"
-
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+root=$(cd "$(dirname "$0")/.." && pwd)
+bottles="$root/target/bottles"
+mkdir -p "$root/target"
+tmp=$(mktemp -d "$root/target/brew.XXXXXX")
+cleanup() {
+  if [ -d "$tmp/previous" ] && [ ! -e "$bottles" ]; then
+    mv "$tmp/previous" "$bottles" || return 1
+  fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+mkdir "$tmp/bottles"
+download=
 if [ $# -eq 2 ]; then
   dir=$(cd "$2" && pwd)
   base="file://$dir"
   bottle_base="file://$bottles"
 else
   dir=$tmp
+  download=$release
   base=$release
   bottle_base="https://github.com/nhs-rust/homebrew-tap/releases/download/nhs-$version"
 fi
@@ -44,9 +53,7 @@ fi
 # Print the url and sha256 lines for one target.
 source_lines() {
   file="nhs-$version-$1.tar.gz"
-  [ "$dir" != "$tmp" ] ||
-    curl --fail --silent --show-error --location --output "$dir/$file" "$base/$file"
-  sha256=$(shasum -a 256 "$dir/$file" | cut -d ' ' -f 1)
+  sha256=$("$root/bin/release-sha256" "$dir/$file" "$download")
   printf '      url "%s/%s"\n      sha256 "%s"' "$base" "$file" "$sha256"
 }
 
@@ -120,9 +127,13 @@ bottle() {
   keg="$tmp/$1/nhs/$version"
   mkdir -p "$keg/bin" "$keg/.brew"
   tar -xzf "$dir/nhs-$version-$2.tar.gz" -C "$keg" --strip-components 1
+  if [ -L "$keg/nhs" ] || [ ! -f "$keg/nhs" ] || [ ! -s "$keg/nhs" ] || [ ! -x "$keg/nhs" ]; then
+    echo "missing or invalid nhs executable for $2" >&2
+    exit 1
+  fi
   mv "$keg/nhs" "$keg/bin/nhs"
   cp "$tmp/nhs.rb" "$keg/.brew/nhs.rb"
-  file="$bottles/nhs-$version.$1.bottle.tar.gz"
+  file="$tmp/bottles/nhs-$version.$1.bottle.tar.gz"
   chmod -R u=rwX,go=rX "$tmp/$1/nhs"
   find "$tmp/$1/nhs" -exec env TZ=UTC touch -t 202001010000 {} +
   (cd "$tmp/$1" && find nhs | LC_ALL=C sort) > "$tmp/files"
@@ -130,7 +141,7 @@ bottle() {
   # shellcheck disable=SC2086 # the options are separate words
   COPYFILE_DISABLE=1 tar $anonymous --no-recursion -cf "$tmp/bottle.tar" -C "$tmp/$1" -T "$tmp/files"
   gzip -nc "$tmp/bottle.tar" > "$file"
-  sha256=$(shasum -a 256 "$file" | cut -d ' ' -f 1)
+  sha256=$("$root/bin/release-sha256" "$file")
   printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sha256"
 }
 
@@ -149,4 +160,11 @@ $mac_intel_bottle
 $linux_arm_bottle
 $linux_intel_bottle
   end
-"
+" > "$tmp/formula.rb"
+
+# Keep the last complete set until all four new bottles have been hashed.
+if [ -d "$bottles" ]; then
+  mv "$bottles" "$tmp/previous"
+fi
+mv "$tmp/bottles" "$bottles"
+cat "$tmp/formula.rb"

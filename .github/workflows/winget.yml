@@ -9,7 +9,7 @@ on:
   push:
     # Without this, every tag starts it: GitHub ignores `paths` for tags.
     branches: ["**"]
-    paths: [bin/winget-manifests, .github/workflows/winget.yml]
+    paths: [bin/winget-manifests, bin/release-sha256, .github/workflows/winget.yml]
   workflow_dispatch:
     inputs:
       tag:
