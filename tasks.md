@@ -1,6 +1,6 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-29. The order of the larger steps is in `plan.md`.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-30. The order of the larger steps is in `plan.md`.
 
 ## December 26 audit and follow-up review
 
@@ -132,6 +132,6 @@ After the reader fixes, 224 workspace tests and 18 doctests passed, along with C
 
 ### Carried over from Claude (2026-12-28)
 
-- [ ] Release `nhs-ods` 0.3.1, `nhs-fake` 0.3.1 and `nhs-cli` 0.2.5 together for the site readers, ORD and FHIR support, generators and release-profile fix (`ecdf16a`). On 2026-12-29 after 01:11 UTC, `cargo publish --locked --allow-dirty --dry-run -p nhs-ods -p nhs-fake -p nhs-cli` packaged and verified all three. Nothing was uploaded.
-- [ ] Resolve [PR #8](https://github.com/nhs-rust/nhs-rust/pull/8). Its lockfile change is incorporated locally with a smoke test that passed on Linux arm64.
+- [x] Release `nhs-ods` 0.3.1, `nhs-fake` 0.3.1 and `nhs-cli` 0.2.5 together for the site readers, ORD and FHIR support, generators and release-profile fix (`ecdf16a`). Published `nhs-ods` 0.3.1, `nhs-fake` 0.3.1 and `nhs-cli` 0.2.5 to crates.io on 2026-12-30, then followed up with `nhs-cli` 0.2.6 (`0da21b5`, adding `precise-builds = true` in `dist-workspace.toml`) across crates.io, GitHub Releases (`nhs-cli-v0.2.6`), GHCR, GitHub Pages, `nhs-rust/apt`, `nhs-rust/homebrew-tap` and Windows winget validation ([run `52648899967`](https://github.com/nhs-rust/nhs-rust/actions/runs/52648899967)).
+- [x] Resolve [PR #8](https://github.com/nhs-rust/nhs-rust/pull/8). Closed on 2026-12-30 and deleted the `container-crate-list` branch; its lockfile change is incorporated on `main` with a passing Linux arm64 smoke test.
 - [x] Updated `cc` to 1.16.0, `curve25519-dalek` to 5.1.1, `proc-macro2` to 1.0.112 and `ureq-proto` to 0.7.3.
