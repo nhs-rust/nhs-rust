@@ -6,6 +6,8 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+## nhs 0.4.0, nhs-core 0.1.4, nhs-ods 0.3.2, nhs-epd 0.1.4, nhs-wpd 0.1.0, nhs-trud 0.4.1, nhs-fake 0.3.2 and nhs-cli 0.3.0 (2026-12-30)
+
 - Added `nhs-wpd` (re-exported as `nhs::wpd` behind the `wpd` feature and included in `full`): streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract (`GPDataFileYYYYMM`, `ChemSubstanceYYYYMM`, and `AddressYYYYMM`) with exact decimal costs, `YearMonth` month bounds, and ODS code helpers.
 - `nhs-ods` adds `OrganisationKind::Dispensary` and `read_dispensaries` for `edispensary.csv` (community pharmacies and dispensing appliance contractors across England and Wales), plus `nhs_ods::roles` with published UK role constants (including Welsh `RO142` / `RO148` and `RO182` / `RO94`) and `roles::health_service`.
 - `nhs-fake` and `nhs-cli` add dispensary (`nhs-england-and-wales-dispensaries`, `edispensary.csv` in `nhs ods` and `nhs fake all`), NHS Wales prescribing (`nhs-wales-prescribing-dataset`, `nhs-wales-prescribing-chemical-substances`, `nhs-wales-prescribing-addresses`), and NHS Wales Data Dictionary (`datadictionary.wales.nhs.uk`) reference code list (`nhs-wales-data-dictionary-organisations`, `nhs-wales-data-dictionary-specialties`, `nhs-wales-data-dictionary-administrative-categories`, `nhs-wales-data-dictionary-ethnic-groups`, `nhs-wales-data-dictionary-health-geographies`) generation.
