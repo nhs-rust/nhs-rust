@@ -13,9 +13,9 @@ Pick the crate by the question:
 |---|---|---|
 | Which organisation is ODS code `A81001`? Is it open? | `nhs-ods` | `read_gp_practices(file)` into a `Directory`, then `lookup(code)` or `lookup_on(code, date)`; or the command `nhs ods --dir DIR CODE` (`nhs-cli` 0.1.1 or later) |
 | How can I test site lookups? | `nhs-cli` 0.2.5 or later | `nhs fake all --seed 1 -o sample` then `nhs ods --dir sample ZH001 ZB001` |
-| Which trust operates a site? | `nhs-ods` (development version) | `read_nhs_trust_sites_with_operators(file)` on `ets.csv`, then look up `operator` in a directory loaded from `etr.csv` |
-| How can I read saved ODS FHIR R4 JSON? | `nhs-ods` with `fhir` (development version) | Use `fhir::read_search`, `fhir::read_organisation` or `fhir::read_history` for version-matched CodeSystem lookups. |
-| Which organisations operated as ICBs or Scottish health boards on a date? | `nhs-ods` with `ord` (development version) | Read saved ORD XML via `ord::read_organisation` and call `has_operational_role_on` with `RO318` for ICBs or `RO190` for Scottish boards. Legal dates are separate. |
+| Which trust operates a site? | `nhs-ods` 0.3.1 or later | `read_nhs_trust_sites_with_operators(file)` on `ets.csv`, then look up `operator` in a directory loaded from `etr.csv` |
+| How can I read saved ODS FHIR R4 JSON? | `nhs-ods` 0.3.1+ with `fhir` | Use `fhir::read_search`, `fhir::read_organisation` or `fhir::read_history` for version-matched CodeSystem lookups. |
+| Which organisations operated as ICBs or Scottish health boards on a date? | `nhs-ods` 0.3.1+ with `ord` | Read saved ORD XML via `ord::read_organisation` and call `has_operational_role_on` with `RO318` for ICBs or `RO190` for Scottish boards. Legal dates are separate. |
 | Which primary care network is practice `A81001` in? | `nhs-ods` 0.2.0 or later | `read_network_memberships(file)`, then keep the rows whose `practice` matches and where `is_current_on(date)` is true |
 | What medicine is this dm+d / SNOMED code? | `nhs-dmd` | `Release::from_dir(unzipped_release)`, then `.index().resolve_concept(id)` |
 | How do I check an extracted dm+d release offline? | `nhs-trud` example (development version) | `cargo run --release -p nhs-trud --example download_dmd -- --parse-only DIR` reports record counts. |
@@ -23,7 +23,7 @@ Pick the crate by the question:
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
 | I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
 
-To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `sudo apt install nhs` (Debian, Ubuntu; via the signed repository at `https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or log in with read access to the private GHCR package and run `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`). Shell and PowerShell installers built with `cargo-dist` ship from nhs-cli 0.2.5.
+To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `sudo apt install nhs` (Debian, Ubuntu; via the signed repository at `https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or log in with read access to the private GHCR package and run `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`). Shell and PowerShell installers built with `cargo-dist` ship from `nhs-cli` 0.2.6.
 
 ## Typical pipeline
 

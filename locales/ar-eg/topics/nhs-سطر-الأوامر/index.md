@@ -28,7 +28,7 @@ sudo apt install nhs
 
 ولتحديثه لاحقًا، شغّل `sudo apt update` ثم `sudo apt upgrade nhs`.
 
-بدءًا من الإصدار 0.2.5 من `nhs-cli`، سيُرفق بكل إصدار على GitHub أيضًا مثبِّتات `cargo-dist` للطرفية (`nhs-cli-installer.sh`) وPowerShell ‏(`nhs-cli-installer.ps1`).
+بدءًا من الإصدار 0.2.6 من `nhs-cli`، تُرفق بكل إصدار على GitHub أيضًا مثبِّتات `cargo-dist` للطرفية (`nhs-cli-installer.sh`) وPowerShell ‏(`nhs-cli-installer.ps1`).
 
 صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
 

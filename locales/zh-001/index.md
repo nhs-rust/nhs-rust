@@ -8,7 +8,7 @@
 
 ## 英格兰的 NHS
 
-英国并没有单一的 NHS。医疗卫生事务已下放，因此英国各组成国分别运营自己的医疗服务体系，各有其机构、规则和数据。这些 crate 主要处理英格兰的数据，也支持全英国通用的 dm+d 字典和威尔士地方卫生委员会的 ODS 导出文件。开发版还可从 ORD XML 或 FHIR R4 JSON 文件中读取苏格兰卫生委员会和全科诊所的记录。
+英国并没有单一的 NHS。医疗卫生事务已下放，因此英国各组成国分别运营自己的医疗服务体系，各有其机构、规则和数据。这些 crate 主要处理英格兰的数据，也支持全英国通用的 dm+d 字典和威尔士地方卫生委员会的 ODS 导出文件。`nhs-ods` 0.3.1 及更高版本还可从 ORD XML 或 FHIR R4 JSON 文件中读取苏格兰卫生委员会和全科诊所的记录。
 
 数据背后的机构：
 
@@ -35,7 +35,7 @@
 
 `nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、初级保健网络的 `epcn.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind` 和 `open_on` 可按类别或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
 
-开发版还可读取 NHS 信托下属站点（`ets.csv`）和威尔士地方卫生委员会下属站点（`wlhbsite.csv`）。`nhs-ods` 的可选功能 `ord` 和 `fhir` 可分别从已保存的 ORD XML 与 FHIR R4 JSON（含 CodeSystem 角色历史）读取苏格兰卫生委员会、苏格兰全科诊所和综合护理委员会（ICB）的数据。生成和查询站点需要 `nhs-cli` 0.2.5 或更高版本。
+`nhs-ods` 0.3.1 及更高版本还可读取 NHS 信托下属站点（`ets.csv`）和威尔士地方卫生委员会下属站点（`wlhbsite.csv`）。`nhs-ods` 的可选功能 `ord` 和 `fhir` 可分别从已保存的 ORD XML 与 FHIR R4 JSON（含 CodeSystem 角色历史）读取苏格兰卫生委员会、苏格兰全科诊所和综合护理委员会（ICB）的数据。生成和查询站点需要 `nhs-cli` 0.2.5 或更高版本。
 
 ### [nhs-dmd](topics/nhs-药品与器械字典/)：这是什么药品？
 

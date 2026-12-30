@@ -29,7 +29,7 @@
       "name": "nhs-ods",
       "path": "nhs-ods",
       "docs": "https://docs.rs/nhs-ods",
-      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. In development, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
+      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. From 0.3.1, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
       "entry_points": [
         "read_gp_practices",
         "read_nhs_trusts",
@@ -143,7 +143,7 @@
           "platforms": ["macOS", "Linux", "Windows"],
           "command": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh",
           "powershell": "powershell -ExecutionPolicy ByPass -c \"irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex\"",
-          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with nhs-cli 0.2.5."
+          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with nhs-cli 0.2.6."
         },
         {
           "method": "winget",

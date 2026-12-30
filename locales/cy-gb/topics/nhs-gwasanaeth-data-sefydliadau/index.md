@@ -22,7 +22,7 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweith
 | Safleoedd ymddiriedolaethau’r GIG | `ets.csv` | `read_nhs_trust_sites` |
 | Safleoedd byrddau iechyd lleol Cymru | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-Mae’r darllenwyr ar gyfer safleoedd ar gael yn y fersiwn ddatblygu. Defnyddiwch `read_nhs_trust_sites_with_operators` i gadw cod ODS yr ymddiriedolaeth sy’n rhedeg y safle o golofn 15 yn `ets.csv`. Nid yw adroddiad Cymru yn cynnwys cod y bwrdd. Nid yw rhagddodiad cod y safle yn ffordd ddibynadwy o adnabod y corff sy’n ei redeg.
+Mae angen fersiwn 0.3.1 neu ddiweddarach ar gyfer y darllenwyr safleoedd. Defnyddiwch `read_nhs_trust_sites_with_operators` i gadw cod ODS yr ymddiriedolaeth sy’n rhedeg y safle o golofn 15 yn `ets.csv`. Nid yw adroddiad Cymru yn cynnwys cod y bwrdd. Nid yw rhagddodiad cod y safle yn ffordd ddibynadwy o adnabod y corff sy’n ei redeg.
 
 Mae `read_nhs_england_regions` yn dychwelyd rhestr wag ar gyfer mewnbwn gwag neu resi gwag yn unig. Os oes rhesi nad ydynt yn wag ond dim rhanbarthau, mae'n dychwelyd `Error::NoRegions`.
 
@@ -30,13 +30,13 @@ Mae `read_network_memberships` yn darllen pa bractisau meddygon teulu sydd ym mh
 
 ## XML ORD a dyddiadau rolau
 
-Yn y fersiwn ddatblygu, galluogwch y nodwedd `ord` yn `nhs-ods`. Defnyddiwch `ord::read_search_codes` i ddarllen un dudalen o ganlyniadau chwilio ac `ord::read_organisation` i ddarllen manylion un sefydliad. Cadwch yr XML yn gyntaf gan ddefnyddio `_format=xml`. Mae’r ddau ddarllenydd yn gweithio all-lein.
+O fersiwn 0.3.1 ymlaen, galluogwch y nodwedd `ord` yn `nhs-ods`. Defnyddiwch `ord::read_search_codes` i ddarllen un dudalen o ganlyniadau chwilio ac `ord::read_organisation` i ddarllen manylion un sefydliad. Cadwch yr XML yn gyntaf gan ddefnyddio `_format=xml`. Mae’r ddau ddarllenydd yn gweithio all-lein.
 
 Defnyddiwch `has_operational_role_on` i wirio rôl bwrdd iechyd yn yr Alban (`RO190`), practis meddygon teulu yn yr Alban (`RO227`) neu fwrdd gofal integredig (`RO318`) ar ddyddiad penodol. Mae’n gwirio dyddiadau gweithredu’r sefydliad a’r rôl, gan gynnwys y diwrnod cyntaf a’r olaf. Mae’r dyddiadau cyfreithiol ar gael ar wahân.
 
 ## JSON FHIR R4
 
-Yn y fersiwn ddatblygu, galluogwch y nodwedd `fhir` yn `nhs-ods` i ddarllen ffeiliau JSON sydd wedi’u cadw all-lein. Defnyddiwch `fhir::read_search` i ddarllen tudalen o ganlyniadau a’r ddolen i’r dudalen nesaf, neu `fhir::read_organisation` i ddarllen un sefydliad a’i rolau.
+O fersiwn 0.3.1 ymlaen, galluogwch y nodwedd `fhir` yn `nhs-ods` i ddarllen ffeiliau JSON sydd wedi’u cadw all-lein. Defnyddiwch `fhir::read_search` i ddarllen tudalen o ganlyniadau a’r ddolen i’r dudalen nesaf, neu `fhir::read_organisation` i ddarllen un sefydliad a’i rolau.
 
 Mae’r darllenydd yn cadw sefydliadau pan fo `search.mode` yn `match` neu pan nad oes modd wedi’i nodi. Mae’n hepgor sefydliadau cysylltiedig sydd wedi’u marcio’n `include`.
 

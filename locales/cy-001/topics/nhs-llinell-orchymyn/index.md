@@ -28,7 +28,7 @@ sudo apt install nhs
 
 I'w ddiweddaru wedyn, rhedwch `sudo apt update` ac yna `sudo apt upgrade nhs`.
 
-Gan ddechrau gyda `nhs-cli` 0.2.5, bydd gosodwyr shell (`nhs-cli-installer.sh`) a PowerShell (`nhs-cli-installer.ps1`) wedi'u hadeiladu â `cargo-dist` hefyd ynghlwm wrth bob rhyddhad GitHub.
+Gan ddechrau gyda `nhs-cli` 0.2.6, mae gosodwyr shell (`nhs-cli-installer.sh`) a PowerShell (`nhs-cli-installer.ps1`) wedi'u hadeiladu â `cargo-dist` hefyd ynghlwm wrth bob rhyddhad GitHub.
 
 Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 

@@ -28,7 +28,7 @@ sudo apt install nhs
 
 To update it later, run `sudo apt update` and then `sudo apt upgrade nhs`.
 
-Starting with `nhs-cli` 0.2.5, `cargo-dist` shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers will also be attached to each GitHub release.
+Starting with `nhs-cli` 0.2.6, `cargo-dist` shell (`nhs-cli-installer.sh`) and PowerShell (`nhs-cli-installer.ps1`) installers are attached to each GitHub release.
 
 The GHCR image is private and requires a login with package read access. From a checkout you can run `bin/container build` and use `nhs:latest` locally.
 

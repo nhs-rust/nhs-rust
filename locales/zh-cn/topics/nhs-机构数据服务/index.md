@@ -22,7 +22,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | NHS 信托下属站点 | `ets.csv` | `read_nhs_trust_sites` |
 | 威尔士地方卫生委员会下属站点 | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-开发版提供站点读取函数。使用 `read_nhs_trust_sites_with_operators` 可保留 `ets.csv` 第 15 列中负责运营该站点的信托的 ODS 代码。威尔士的报表不含卫生委员会代码。仅凭站点代码的前缀无法可靠地确定运营机构。
+站点读取函数需要 0.3.1 或更高版本。使用 `read_nhs_trust_sites_with_operators` 可保留 `ets.csv` 第 15 列中负责运营该站点的信托的 ODS 代码。威尔士的报表不含卫生委员会代码。仅凭站点代码的前缀无法可靠地确定运营机构。
 
 如果输入为空或只有空行，`read_nhs_england_regions` 返回空列表。如果有非空行但没有区域，则返回 `Error::NoRegions`。
 
@@ -30,13 +30,13 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 
 ## ORD XML 与角色日期
 
-在开发版中，为 `nhs-ods` 启用 `ord` 功能。先用 `_format=xml` 保存 XML，再用 `ord::read_search_codes` 读取一页搜索结果，或用 `ord::read_organisation` 读取单个机构的详细信息。两个函数均可离线使用。
+自 0.3.1 版起，可为 `nhs-ods` 启用 `ord` 功能。先用 `_format=xml` 保存 XML，再用 `ord::read_search_codes` 读取一页搜索结果，或用 `ord::read_organisation` 读取单个机构的详细信息。两个函数均可离线使用。
 
 使用 `has_operational_role_on` 可查询机构在指定日期是否承担苏格兰卫生委员会（`RO190`）、苏格兰全科诊所（`RO227`）或综合护理委员会（`RO318`）的角色。该方法同时检查机构和角色的实际运营期，包含起止两日。法定日期另行提供。
 
 ## FHIR R4 JSON
 
-在开发版中，为 `nhs-ods` 启用 `fhir` 功能即可离线读取已保存的 JSON。使用 `fhir::read_search` 读取一页搜索结果及下一页链接，或使用 `fhir::read_organisation` 读取单个机构及其角色。
+自 0.3.1 版起，为 `nhs-ods` 启用 `fhir` 功能即可离线读取已保存的 JSON。使用 `fhir::read_search` 读取一页搜索结果及下一页链接，或使用 `fhir::read_organisation` 读取单个机构及其角色。
 
 读取器保留 `search.mode` 为 `match` 或未指定模式的机构，跳过标记为 `include` 的关联机构。
 

@@ -14,7 +14,7 @@ brew install nhs-rust/tap/nhs
 
 To update it later, run `brew update` and then `brew upgrade nhs`.
 
-Starting with `nhs-cli` 0.2.5, you can also use the `cargo-dist` shell installer:
+Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` shell installer:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh
@@ -30,7 +30,7 @@ winget install nhs
 
 Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.5, you can also use the `cargo-dist` PowerShell installer:
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` PowerShell installer:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex"

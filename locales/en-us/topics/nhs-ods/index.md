@@ -22,7 +22,7 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | NHS trust sites | `ets.csv` | `read_nhs_trust_sites` |
 | Local health board sites (Wales) | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-The site readers are available in the development version. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator.
+The site readers need version 0.3.1 or later. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator.
 
 `read_nhs_england_regions` returns an empty list for empty or blank input. Nonblank input with no regions returns `Error::NoRegions`.
 
@@ -30,13 +30,13 @@ The site readers are available in the development version. Use `read_nhs_trust_s
 
 ## ORD XML and role dates
 
-In the development version, enable the `ord` feature on `nhs-ods`. Use `ord::read_search_codes` for one page of search results and `ord::read_organisation` for one detail response. Save the XML first using `_format=xml`. Both readers work offline.
+From version 0.3.1, enable the `ord` feature on `nhs-ods`. Use `ord::read_search_codes` for one page of search results and `ord::read_organisation` for one detail response. Save the XML first using `_format=xml`. Both readers work offline.
 
 Use `has_operational_role_on` to check Scottish health board (`RO190`), Scottish GP practice (`RO227`) or integrated care board (`RO318`) roles on a date. It checks the operational dates of the organization and the role, including both endpoints. Legal dates are available separately.
 
 ## FHIR R4 JSON
 
-In the development version, enable the `fhir` feature on `nhs-ods` to read saved JSON offline. Use `fhir::read_search` for a results page and its next link, or `fhir::read_organisation` for one organization and its roles.
+From version 0.3.1, enable the `fhir` feature on `nhs-ods` to read saved JSON offline. Use `fhir::read_search` for a results page and its next link, or `fhir::read_organisation` for one organization and its roles.
 
 The reader keeps organizations with `search.mode` set to `match` or with no mode. It skips related organizations marked `include`.
 

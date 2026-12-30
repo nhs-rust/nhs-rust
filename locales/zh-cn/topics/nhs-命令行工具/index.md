@@ -28,7 +28,7 @@ sudo apt install nhs
 
 之后可通过 `sudo apt update` 和 `sudo apt upgrade nhs` 更新。
 
-自 `nhs-cli` 0.2.5 起，每个 GitHub 发布还将附带 `cargo-dist` 的 shell（`nhs-cli-installer.sh`）和 PowerShell（`nhs-cli-installer.ps1`）安装脚本。
+自 `nhs-cli` 0.2.6 起，每个 GitHub 发布都会附带 `cargo-dist` 的 shell（`nhs-cli-installer.sh`）和 PowerShell（`nhs-cli-installer.ps1`）安装脚本。
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 

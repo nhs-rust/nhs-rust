@@ -8,7 +8,7 @@ Translations: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../
 
 ## The NHS in England
 
-The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. The development version also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.
+The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. `nhs-ods` 0.3.1 or later also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.
 
 The organisations behind the data:
 
@@ -35,7 +35,7 @@ Every NHS organisation has an **ODS code**: for example, a GP practice has a cod
 
 `nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind` / `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
 
-The development version also reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`). In `nhs-ods`, the optional `ord` feature reads saved ORD XML and the optional `fhir` feature reads saved FHIR R4 JSON (including CodeSystem role histories) for Scottish boards, Scottish GP practices and integrated care boards (ICBs). Site generation and lookup require `nhs-cli` 0.2.5 or later.
+`nhs-ods` 0.3.1 or later also reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`), and adds the optional `ord` feature for saved ORD XML and the optional `fhir` feature for saved FHIR R4 JSON (including CodeSystem role histories) for Scottish boards, Scottish GP practices and integrated care boards (ICBs). Site generation and lookup require `nhs-cli` 0.2.5 or later.
 
 ### [nhs-dmd](topics/nhs-dmd/): what is this medicine?
 
