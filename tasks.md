@@ -14,7 +14,7 @@ R1–R16 refer to the [audit of 2026-12-26](https://github.com/nhs-rust/nhs-rust
 
 - [x] R2. `bin/ci-local` and the pre-push hook propagate change-classification failures, including an invalid base in `--list` mode.
 - [x] R3. Check each pushed commit in a clean checkout. Reuse results only for that commit and runner options. Tests cover a dirty checkout, multiple tips and lagging mirrors.
-- [ ] R4. The installation docs explain private GHCR access and a local build. On 2026-12-29 `bin/check-container-access 0.2.4` still received HTTP 401. The checker now verifies the manifests, configurations and layers for both architectures. Tested offline with a simulated registry and a local arm64 Podman export. Repeat against GHCR after the [visibility change](#release-process).
+- [ ] R4. The installation docs explain private GHCR access and a local build. On 2026-12-30 `bin/check-container-access 0.2.6` still received HTTP 401. The checker now verifies the manifests, configurations and layers for both architectures. Tested offline with a simulated registry and a local arm64 Podman export. Repeat against GHCR after the [visibility change](#release-process).
 - [x] R5. Both container jobs require a confirmed missing manifest. The self-tests simulate a missing version, an existing tag and an unavailable registry.
 - [x] R6. Hosted and local CI run `bin/test-trud-minimal`, which checks that the named integration test passed and builds all targets without default features.
 - [x] R7. Replace the three obsolete fixed `.part` assertions from `3df271c` with directory checks that also preserve an unrelated partial download.
@@ -47,6 +47,7 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 
 - [x] Rechecked both packages on 2026-12-29. Cargo updated `ureq` to 3.6.1. `cargo audit` and `bin/check-crypto` passed.
 - [x] Updated `proc-macro2` to 1.0.113 on 2026-12-29 after it reached the two-day minimum age.
+- [x] Updated `Cargo.lock` dependencies (`flate2` 1.2.0, `syn` 3.0.12, `thiserror` 2.0.27, `tokio` 1.55.1) on 2026-12-30 (`09ad684`). `cargo audit`, `bin/check-crypto` and `bin/ci-local --full` passed.
 - [ ] TRUD's server accepts only TLS 1.2 with a classical key exchange (measured 2026-12-24; see `spec/post-quantum-cryptography/inventory.md`). Consider asking NHS England for TLS 1.3 with `X25519MLKEM768`. Measure again, and review the inventory, by 2027-12-24.
 
 ## Speed
@@ -93,7 +94,7 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 - [x] Push the CLI release tag separately to trigger the binary and container workflows. Both ran for `nhs-cli-v0.2.4`. GitHub skips tag workflows when more than three tags are pushed at once.
 - [x] apt: published the signed Debian and Ubuntu (`amd64`, `arm64`) `apt` repository in `nhs-rust/apt` (`https://nhs-rust.github.io/apt`), signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`, and updated the READMEs and all 11 locales. Keep the key backed up: users must trust a new one if it is lost.
 - [x] After pushing the monorepo, `make publish` now dispatches the Pages workflow when the site subtree is unchanged. Tested offline.
-- [ ] Confirm the first locale-only deployment on GitHub after the publish script changes land.
+- [x] Confirm the first locale-only deployment on GitHub after the publish script changes land. Confirmed on 2026-12-30: after pushing doc and locale-only changes (`7f3a60f`), `make publish` detected the unchanged `nhs-rust.github.io` subtree and dispatched [`deploy.yml` run `52694195883`](https://github.com/nhs-rust/nhs-rust.github.io/actions/runs/52694195883), which rebuilt and deployed the updated site.
 
 ## Translations
 
@@ -128,7 +129,7 @@ After the reader fixes, 224 workspace tests and 18 doctests passed, along with C
 - [x] Retry `cargo update -p proc-macro2` after 2026-12-29 18:43:48 UTC. Updated to `1.0.113`. See [Security and supply chain](#security-and-supply-chain).
 - [ ] Resume [real dm+d validation](#data-validation-needs-the-maintainers-accounts-or-downloads) when a TRUD item 24 key or extracted weekly release is available. Neither was available locally. Keep the medicine lookup command pending until a real release parses.
 - [ ] Run the [reader comparisons](spec/tests/reader-performance/index.md) twice on an idle machine. Correctness passed. The last 25 samples peaked at 79% idle, so no timings were recorded. Record both decisions in `plan.md`.
-- [ ] Follow the [release process](#release-process) for GHCR, winget and Pages. GHCR still returned HTTP 401 anonymously and both PRs were open at the last check. The new Windows packaging scripts still need a Windows runner.
+- [ ] Follow the [release process](#release-process) for GHCR and winget. On 2026-12-30, `bin/check-container-access 0.2.6` still returned HTTP 401 anonymously and `microsoft/winget-pkgs#515209` remained open; Windows winget validation passed for `nhs-cli-v0.2.6` ([run `52648899967`](https://github.com/nhs-rust/nhs-rust/actions/runs/52648899967)), and locale-only Pages deployment passed ([run `52694195883`](https://github.com/nhs-rust/nhs-rust.github.io/actions/runs/52694195883)).
 
 ### Carried over from Claude (2026-12-28)
 
