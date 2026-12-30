@@ -32,11 +32,11 @@ sudo apt install nhs
 
 GHCR इमेज निजी है। लॉग इन करने के लिए ऐसे खाते की ज़रूरत है जिसे पैकेज पढ़ने की अनुमति हो। रिपॉज़िटरी की स्थानीय कॉपी में `bin/container build` चलाकर `nhs:latest` इस्तेमाल कर सकते हैं।
 
-Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-rust/nhs-rust/releases/latest) से अपने कंप्यूटर के लिए ZIP फ़ाइल डाउनलोड करें (ज़्यादातर के लिए `x86_64`, Arm के लिए `aarch64`) और उसके अंदर की `nhs.exe` चलाएँ। winget पैकेज को अभी Microsoft की मंज़ूरी का इंतज़ार है। मंज़ूरी के बाद `winget install nhs` से इंस्टॉल किया जा सकेगा।
+Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-rust/nhs-rust/releases/latest) से अपने कंप्यूटर के लिए ZIP फ़ाइल डाउनलोड करें (ज़्यादातर के लिए `x86_64`, Arm के लिए `aarch64`) और उसके अंदर की `nhs.exe` चलाएँ। winget पैकेज को अभी Microsoft की मंज़ूरी का इंतज़ार है, Chocolatey पैकेज को Chocolatey कम्युनिटी रिपॉज़िटरी पर पहले प्रकाशन का इंतज़ार है, और Scoop बकेट (`nhs-rust/scoop-bucket`) को पहले प्रकाशन का इंतज़ार है। इसके बाद `winget install nhs`, `choco install nhs`, या `scoop install nhs-rust/nhs` (पहले `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket` चलाकर) से इंस्टॉल किया जा सकेगा।
 
 ## ODS कोड खोजना: `nhs ods`
 
-`nhs-cli` 0.2.5 से `nhs ods` दो और फ़ाइलें पढ़ता है। `ets.csv` में NHS ट्रस्ट के केंद्र और `wlhbsite.csv` में वेल्स के स्थानीय स्वास्थ्य बोर्ड के केंद्र हैं। इन्हें बनाने के लिए `nhs fake ets`, `nhs fake wlhbsite` या `nhs fake all` का इस्तेमाल करें।
+`nhs-cli` 0.2.5 से `nhs ods` दो और फ़ाइलें पढ़ता है। `ets.csv` में NHS ट्रस्ट के केंद्र और `wlhbsite.csv` में वेल्स के स्थानीय स्वास्थ्य बोर्ड के केंद्र हैं। इन्हें बनाने के लिए `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites` या `nhs fake all` का इस्तेमाल करें।
 
 ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
 
@@ -55,23 +55,22 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## काल्पनिक डेटा बनाना: `nhs fake`
 
-यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार हैं: `epraccur` (डिफ़ॉल्ट), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number` और `all`:
+यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार लंबे वर्णनात्मक kebab-case नामों का उपयोग करते हैं: `nhs-england-gp-practices` (डिफ़ॉल्ट), `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers` और `all`:
 
 ```sh
-nhs fake epraccur -n 100 -o epraccur.csv
-nhs fake epd -n 1000 -o epd.csv
-nhs fake dmd -n 50 -o fake-dmd
-nhs fake nhs-number -n 20 --seed 7
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
+nhs fake nhs-wales-local-health-boards -n 10 -o wlhb.csv
+nhs fake nhs-england-prescribing-dataset -n 1000 -o epd.csv
+nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd
+nhs fake nhs-numbers -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 nhs ods --dir fake-data ZH001 ZB001
 ```
 
-`nhs fake dmd` के लिए कम से कम एक दवा ज़रूरी है।
+`nhs fake nhs-uk-dictionary-of-medicines-and-devices` के लिए कम से कम एक दवा ज़रूरी है।
 
 संस्करण 0.2.1 से `nhs fake all` कम से कम छह दवाएँ और `--practices` में बताई गई सभी प्रैक्टिस के लिए पर्याप्त ODS रिकॉर्ड बनाता है। कमांड लिखने से पहले प्रिस्क्रिप्शन का महीना जाँचती है। `--force` के साथ हर सामान्य फ़ाइल को उसकी नई प्रति सफलतापूर्वक लिखने के बाद ही बदला जाता है।
 
-हर बार चलाने पर अलग डेटा मिलता है। कमांड अपना चुना हुआ seed standard error पर दिखाता है; उसी रन को हूबहू दोहराने के लिए वही विकल्प दें और उस संख्या के साथ `--seed` जोड़ें। `dmd` और `all` कई फ़ाइलें लिखते हैं, इसलिए उन्हें एक डायरेक्टरी चाहिए। `--force` के बिना मौजूदा फ़ाइलें बदली नहीं जातीं।
-
-`nhs ods` और `nhs fake dmd` के लिए संस्करण 0.1.1 या उसके बाद का चाहिए। `epcn` और `epcncorepartnerdetails` के लिए संस्करण 0.2.0 या उसके बाद का चाहिए। 0.2.0 से पहले, `--seed` के बिना हमेशा seed 1 इस्तेमाल होता था।
+हर बार चलाने पर अलग डेटा मिलता है। कमांड अपना चुना हुआ seed standard error पर दिखाता है; उसी रन को हूबहू दोहराने के लिए वही विकल्प दें और उस संख्या के साथ `--seed` जोड़ें। `nhs-uk-dictionary-of-medicines-and-devices` और `all` कई फ़ाइलें लिखते हैं, इसलिए उन्हें एक डायरेक्टरी चाहिए। `--force` के बिना मौजूदा फ़ाइलें बदली नहीं जातीं।
 
 अनुवाद: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

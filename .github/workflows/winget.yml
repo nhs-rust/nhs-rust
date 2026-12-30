@@ -65,7 +65,7 @@ jobs:
           (Get-Command nhs).Source
           $found = nhs --version
           if ($found -ne "nhs $env:VERSION") { throw "installed: $found" }
-          nhs fake epraccur -n 2
+          nhs fake nhs-england-gp-practices -n 2
           if ($LASTEXITCODE -ne 0) { throw "nhs fake: $LASTEXITCODE" }
           winget uninstall --manifest $env:MANIFESTS --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "winget uninstall: $LASTEXITCODE" }

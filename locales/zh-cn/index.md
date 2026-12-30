@@ -6,11 +6,16 @@
 
 翻译： [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
-## 英格兰的 NHS
+## 英国的四大医疗卫生服务体系
 
-英国并没有单一的 NHS。医疗卫生事务已下放，因此英国各组成国分别运营自己的医疗服务体系，各有其机构、规则和数据。这些 crate 主要处理英格兰的数据，也支持全英国通用的 dm+d 字典和威尔士地方卫生委员会的 ODS 导出文件。`nhs-ods` 0.3.1 及更高版本还可从 ORD XML 或 FHIR R4 JSON 文件中读取苏格兰卫生委员会和全科诊所的记录。
+英国并没有单一的 NHS。医疗卫生事务已下放，因此英国四个组成国各自运营自己的公共医疗服务体系，各有其机构、规则和数据：
 
-数据背后的机构：
+- **NHS England**（英格兰）：这些 crate 的主要对象，涵盖 ODS 导出文件、英格兰处方数据集（EPD）、dm+d 和 TRUD。
+- **NHS Wales**（威尔士，威尔士语 *GIG Cymru*）：支持威尔士地方卫生委员会及下属站点的 ODS 导出文件（`wlhb.csv`、`wlhbsite.csv`）、英格兰与威尔士共用的全科诊所和信托导出文件（`epraccur.csv`、`etr.csv`、`ets.csv`），以及全英国通用的 dm+d 字典。
+- **NHS Scotland**（苏格兰）：`nhs-ods` 0.3.1 及更高版本支持从已保存的 ORD XML（`ord`）或 FHIR R4 JSON（`fhir`）读取苏格兰卫生委员会（`RO190`）和全科诊所（`RO227`）记录，也支持全英国通用的 dm+d 字典。
+- **北爱尔兰卫生与社会保障服务（Health and Social Care in Northern Ireland，简称 HSC / HSCNI）**：北爱尔兰的公共医疗服务体系名称为 *Health and Social Care in Northern Ireland*，而非“NHS Northern Ireland”。`nhs_core::HealthService`（同时重新导出为 `nhs::HealthService`）显式区分这四大体系；北爱尔兰也使用全英国通用的 dm+d 字典。
+
+英格兰 NHS 数据背后的机构：
 
 - **卫生和社会保障部（DHSC）**：负责英格兰 NHS 的政府部门。2025 年 3 月，政府宣布 NHS England 将并入 DHSC，计划于 2027 年完成。
 - **NHS England**：负责英格兰 NHS 的日常运营，并制定其数据标准。
@@ -27,13 +32,13 @@
 
 ## Crate
 
-`nhs` crate 是一个轻量封装，通过 feature 开关重新导出其他 crate：`ods`（默认启用）、`dmd`、`epd`、`trud`、`pgp`、`fake`、`cli`，或用 `full` 全部启用。`nhs-core` 存放它们共用的类型，例如 ODS 代码和 NHS 号码，并且始终包含在内。
+`nhs` crate 是一个轻量封装，通过 feature 开关重新导出其他 crate：`ods`（默认启用）、`dmd`、`epd`、`trud`、`pgp`、`fake`、`cli`，或用 `full` 全部启用。`nhs-core` 存放它们共用的类型，例如 ODS 代码、NHS 号码和 `HealthService`（英国四大公共医疗服务体系），并且始终包含在内。
 
 ### [nhs-ods](topics/nhs-机构数据服务/)：这是哪个机构？
 
 每个 NHS 机构都有一个 **ODS 代码**：例如，全科诊所的代码形如 `A81001`，NHS 信托的代码形如 `RJ1`。其他 NHS 数据集只用这些代码来指代机构，因此要把代码转换为名称、类型以及开业或关闭状态，就需要 ODS。
 
-`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、初级保健网络的 `epcn.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind` 和 `open_on` 可按类别或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
+`nhs-ods` 将 ODS 的 CSV 导出文件（全科诊所的 `epraccur.csv`、NHS 信托的 `etr.csv`、Sub-ICB 机构的 `eccg.csv`、NHS England 区域的 `eauth.csv`、初级保健网络的 `epcn.csv`、威尔士地方卫生委员会的 `wlhb.csv`）加载到 `Directory` 中，然后 `lookup` 会告诉你某个代码是开业、已关闭还是未知（`lookup_on` 按指定日期查询，`by_kind`、`by_health_service` 和 `open_on` 可按类别、医疗服务体系或日期筛选）。它可以离线工作。导出文件可从 NHS England Digital 下载。
 
 `nhs-ods` 0.3.1 及更高版本还可读取 NHS 信托下属站点（`ets.csv`）和威尔士地方卫生委员会下属站点（`wlhbsite.csv`）。`nhs-ods` 的可选功能 `ord` 和 `fhir` 可分别从已保存的 ORD XML 与 FHIR R4 JSON（含 CodeSystem 角色历史）读取苏格兰卫生委员会、苏格兰全科诊所和综合护理委员会（ICB）的数据。生成和查询站点需要 `nhs-cli` 0.2.5 或更高版本。
 
@@ -63,9 +68,11 @@
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
+choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
 

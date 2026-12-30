@@ -5,7 +5,7 @@ description: Use the nhs-rust crates (nhs-ods, nhs-dmd, nhs-trud, nhs-epd) to wo
 
 # Using the nhs-rust crates
 
-Add `nhs` with the features you need (`ods` by default, `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full`), or add the single crates. Shared types (`OdsCode`, `NhsNumber`, `Date`) are in `nhs-core`, at the root of `nhs`.
+Add `nhs` with the features you need (`ods` by default, `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full`), or add the single crates. Shared types (`OdsCode`, `NhsNumber`, `HealthService`, `Date`) are in `nhs-core`, at the root of `nhs`. `HealthService` distinguishes the four UK public health services: **NHS England**, **NHS Wales**, **NHS Scotland**, and **Health and Social Care in Northern Ireland** (not "NHS Northern Ireland").
 
 Pick the crate by the question:
 
@@ -21,9 +21,9 @@ Pick the crate by the question:
 | How do I check an extracted dm+d release offline? | `nhs-trud` example (development version) | `cargo run --release -p nhs-trud --example download_dmd -- --parse-only DIR` reports record counts. |
 | How do I download the latest dm+d? | `nhs-trud` | `Client::new(key).latest_release(24)`, then `download_and_unzip(&release, dir)` |
 | What was prescribed, where, at what cost? | `nhs-epd` | `Reader::from_path(csv)`, iterate `Row`s |
-| I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or the command `nhs fake` (`nhs-cli`) |
+| I need test data, with no real records | `nhs-fake` | `Fake::new(seed)`, or `nhs fake` with descriptive kebab-case kinds such as `nhs-england-gp-practices` and `nhs-wales-local-health-boards` (`nhs-cli`) |
 
-To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `sudo apt install nhs` (Debian, Ubuntu; via the signed repository at `https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`), `winget install nhs` (Windows, once the package is approved), `cargo install nhs-cli`, or log in with read access to the private GHCR package and run `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`). Shell and PowerShell installers built with `cargo-dist` ship from `nhs-cli` 0.2.6.
+To install the `nhs` command: `brew install nhs-rust/tap/nhs` (macOS, Linux), `sudo apt install nhs` (Debian, Ubuntu; via the signed repository at `https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`), `winget install nhs` (Windows, once the package is approved), `choco install nhs` (Chocolatey on Windows, once published to the Chocolatey Community Repository), `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket && scoop install nhs-rust/nhs` (Scoop on Windows, once the bucket is published), `cargo install nhs-cli`, or log in with read access to the private GHCR package and run `podman run --rm ghcr.io/nhs-rust/nhs` (or `docker`). Shell and PowerShell installers built with `cargo-dist` ship from `nhs-cli` 0.2.6.
 
 ## Typical pipeline
 

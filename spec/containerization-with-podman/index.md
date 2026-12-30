@@ -61,7 +61,7 @@ The root [`Containerfile`](../../Containerfile), [`.containerignore`](../../.con
 | Command | Action |
 |---|---|
 | `bin/container build [IMAGE]` / `make container-build` | Build `Containerfile` with `RUST_TOOLCHAIN`, `VERSION`, and `REVISION` build args; tags `IMAGE` when given, otherwise `nhs:<version>` and `nhs:latest`. Respects `CONTAINER_ENGINE` and optional `CONTAINER_PLATFORM`. |
-| `bin/container test [IMAGE]` / `make container-test` | Run five smoke checks against `IMAGE` (default `nhs:<version>`): read-only `--version`, read-only no-arg help, deterministic `fake nhs-number --seed 7`, non-root write inside `/data`, and bind-mounted `fake all` + read-only `ods` lookup for a practice, an NHS trust site and a Welsh local health board site. |
+| `bin/container test [IMAGE]` / `make container-test` | Run five smoke checks against `IMAGE` (default `nhs:<version>`): read-only `--version`, read-only no-arg help, deterministic `fake nhs-numbers --seed 7`, non-root write inside `/data`, and bind-mounted `fake all` + read-only `ods` lookup for a practice, an NHS trust site and a Welsh local health board site. |
 | `bin/build-deb [ARCH...]` | Build static `.deb` packages using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/rust:slim-bookworm`, installing `$RUSTUP_TOOLCHAIN` with `--profile minimal`. |
 | `bin/apt-repo KEY_ID [OUTPUT_DIR]` | Build a signed apt repository using `bin/container-engine` (Podman first, Docker fallback) and `docker.io/library/debian:stable-slim`. |
 

@@ -32,11 +32,11 @@ sudo apt install nhs
 
 صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
 
-على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وبعدها سيثبّتها الأمر `winget install nhs`.
+على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وتنتظر حزمة Chocolatey النشر الأولي في مستودع مجتمع Chocolatey، وينتظر مستودع Scoop ‏(`nhs-rust/scoop-bucket`) النشر الأولي، وبعدها سيثبّتها الأمر `winget install nhs` أو `choco install nhs` أو `scoop install nhs-rust/nhs` (بعد `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`).
 
 ## البحث عن رموز ODS: ‏`nhs ods`
 
-بدءًا من الإصدار 0.2.5 من `nhs-cli`، يقرأ `nhs ods` ملف `ets.csv` لمواقع صناديق NHS وملف `wlhbsite.csv` لمواقع مجالس الصحة المحلية في ويلز. لإنشاء الملفين استخدم `nhs fake ets` أو `nhs fake wlhbsite` أو `nhs fake all`.
+بدءًا من الإصدار 0.2.5 من `nhs-cli`، يقرأ `nhs ods` ملف `ets.csv` لمواقع صناديق NHS وملف `wlhbsite.csv` لمواقع مجالس الصحة المحلية في ويلز. لإنشاء الملفين استخدم `nhs fake nhs-england-trust-sites` أو `nhs fake nhs-wales-local-health-board-sites` أو `nhs fake all`.
 
 ضع أيًّا من ملفات ODS المصدَّرة `epraccur.csv` و`etr.csv` و`wlhb.csv` و`ets.csv` و`wlhbsite.csv` و`eccg.csv` و`eauth.csv` و`epcn.csv` في مجلد واحد مع الإبقاء على أسمائها، ثم أعطِ الأمر رمزًا واحدًا أو أكثر. يتحقق الأمر من الحالة اليوم، أو في التاريخ المحدد بالخيار `--on`:
 
@@ -55,23 +55,22 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## إنشاء بيانات وهمية: ‏`nhs fake`
 
-تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). والأنواع هي `epraccur` (الافتراضي) و`etr` و`wlhb` و`ets` و`wlhbsite` و`eccg` و`eauth` و`epcn` و`epcncorepartnerdetails` و`epd` و`dmd` و`nhs-number` و`all`:
+تأتي البيانات من [nhs-fake](../nhs-بيانات-وهمية/). تستخدم الأنواع أسماءً وصفية طويلة بصيغة kebab-case: `nhs-england-gp-practices` (الافتراضي) و`nhs-england-trusts` و`nhs-wales-local-health-boards` و`nhs-england-trust-sites` و`nhs-wales-local-health-board-sites` و`nhs-england-sub-icb-locations` و`nhs-england-regions` و`nhs-england-primary-care-networks` و`nhs-england-primary-care-network-memberships` و`nhs-england-prescribing-dataset` و`nhs-uk-dictionary-of-medicines-and-devices` و`nhs-numbers` و`all`:
 
 ```sh
-nhs fake epraccur -n 100 -o epraccur.csv
-nhs fake epd -n 1000 -o epd.csv
-nhs fake dmd -n 50 -o fake-dmd
-nhs fake nhs-number -n 20 --seed 7
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
+nhs fake nhs-wales-local-health-boards -n 10 -o wlhb.csv
+nhs fake nhs-england-prescribing-dataset -n 1000 -o epd.csv
+nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd
+nhs fake nhs-numbers -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 nhs ods --dir fake-data ZH001 ZB001
 ```
 
-يتطلب `nhs fake dmd` دواءً واحدًا على الأقل.
+يتطلب `nhs fake nhs-uk-dictionary-of-medicines-and-devices` دواءً واحدًا على الأقل.
 
 بدءًا من الإصدار 0.2.1، يُنشئ `nhs fake all` ستة أدوية على الأقل وسجلات ODS تكفي لجميع العيادات المحددة في `--practices`. يتحقق الأمر من شهر الوصفات قبل الكتابة. عند استخدام `--force`، لا يستبدل الأمر أي ملف عادي إلا بعد نجاح كتابة بديله.
 
-يعطي كل تشغيل بيانات مختلفة. ويطبع الأمر البذرة التي اختارها على الخطأ القياسي (stderr)؛ ولتكرار ذلك التشغيل تمامًا، استخدم الخيارات نفسها وأضف `--seed` مع ذلك الرقم. ويكتب `dmd` و`all` عدة ملفات، لذلك يحتاجان إلى مجلد. ولا تُستبدل الملفات الموجودة دون `--force`.
-
-يتطلب `nhs ods` و`nhs fake dmd` الإصدار 0.1.1 أو أحدث. وتتطلب `epcn` و`epcncorepartnerdetails` الإصدار 0.2.0 أو أحدث. وقبل الإصدار 0.2.0، كان التشغيل بدون `--seed` يستخدم البذرة 1 دائمًا.
+يعطي كل تشغيل بيانات مختلفة. ويطبع الأمر البذرة التي اختارها على الخطأ القياسي (stderr)؛ ولتكرار ذلك التشغيل تمامًا، استخدم الخيارات نفسها وأضف `--seed` مع ذلك الرقم. ويكتب `nhs-uk-dictionary-of-medicines-and-devices` و`all` عدة ملفات، لذلك يحتاجان إلى مجلد. ولا تُستبدل الملفات الموجودة دون `--force`.
 
 الترجمات: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

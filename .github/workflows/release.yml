@@ -3,8 +3,9 @@
 #
 #   gh workflow run release.yml -f tag=nhs-cli-v0.1.0
 #
-# bin/brew-formula and bin/winget-manifests then point Homebrew and winget at these
-# archives.
+# bin/brew-formula, bin/winget-manifests, bin/choco-package, and
+# bin/scoop-manifest then point Homebrew, winget, Chocolatey, and Scoop at
+# these archives.
 name: Release
 
 on:
@@ -105,7 +106,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           exe="target/$TARGET/release/nhs.exe"
-          "$exe" fake nhs-number -n 1
+          "$exe" fake nhs-numbers -n 1
           ! grep -qi "vcruntime140" "$exe" || { echo "$exe needs the Visual C++ runtime"; exit 1; }
 
       - name: Package

@@ -118,6 +118,17 @@ impl Directory {
         self.by_code.values().filter(move |o| o.kind == kind)
     }
 
+    /// Organisations belonging to `service` (see [`Organisation::health_service`]),
+    /// in no particular order.
+    pub fn by_health_service(
+        &self,
+        service: crate::HealthService,
+    ) -> impl Iterator<Item = &Organisation> {
+        self.by_code
+            .values()
+            .filter(move |o| o.health_service() == Some(service))
+    }
+
     /// Organisations open on `date` (see [`Organisation::is_open_on`]), in no particular order.
     pub fn open_on(&self, date: Date) -> impl Iterator<Item = &Organisation> {
         self.by_code.values().filter(move |o| o.is_open_on(date))

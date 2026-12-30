@@ -7,6 +7,17 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 - Crate: https://crates.io/crates/nhs-ods
 - 文档: https://docs.rs/nhs-ods
 
+## 英国四大公共医疗服务体系
+
+英国有四个各自下放运营的公共医疗服务体系，由 `HealthService` 表示：
+
+- **NHS England**（`HealthService::NhsEngland`）
+- **NHS Wales**（`HealthService::NhsWales`）
+- **NHS Scotland**（`HealthService::NhsScotland`）
+- **Health and Social Care in Northern Ireland**（`HealthService::HealthAndSocialCareNorthernIreland`；北爱尔兰的公共医疗服务体系名称为 *Health and Social Care in Northern Ireland*，而非“NHS Northern Ireland”）
+
+单一服务体系的导出类别可使用 `OrganisationKind::health_service`；对于英格兰和威尔士共用的 CSV 导出（`epraccur.csv`、`etr.csv`、`ets.csv`），可使用 `Organisation::health_service` 根据 ODS 国家分组代码（`W00` 表示 NHS Wales，`Y54`–`Y63` 表示 NHS England）判定归属；使用 `Directory::by_health_service` 可按医疗服务体系筛选目录。
+
 ## 支持的导出文件
 
 除初级保健网络（12 列）外，全部采用 ODS 标准的 27 列 CSV 格式。文件没有标题行，日期格式为 `YYYYMMDD`。

@@ -2,7 +2,18 @@
 
 An offline lookup for the NHS **Organisation Data Service** (ODS). Load the published CSV exports, then look an organisation up by its ODS code to get its name, type, and open and close dates.
 
-Also available as `nhs::ods`, the default feature of the `nhs` crate. `OdsCode` comes from [`nhs-core`](https://crates.io/crates/nhs-core).
+Also available as `nhs::ods`, the default feature of the `nhs` crate. `OdsCode` and `HealthService` come from [`nhs-core`](https://crates.io/crates/nhs-core).
+
+## UK health services
+
+The UK has four devolved public health services, represented by `HealthService`:
+
+- **NHS England** (`HealthService::NhsEngland`)
+- **NHS Wales** (`HealthService::NhsWales`)
+- **NHS Scotland** (`HealthService::NhsScotland`)
+- **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; Northern Ireland's public health service is named *Health and Social Care in Northern Ireland*, not "NHS Northern Ireland")
+
+Use `OrganisationKind::health_service` for single-service export kinds, `Organisation::health_service` to resolve shared England-and-Wales CSV records (`epraccur.csv`, `etr.csv`, `ets.csv`) using their ODS national grouping (`W00` for NHS Wales, `Y54`–`Y63` for NHS England), and `Directory::by_health_service` to filter a directory by service.
 
 ## Supported CSV exports
 
@@ -46,7 +57,7 @@ let as_of = ods.lookup_on("A81001", Date::constant(2020, 3, 31));
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) if its status is closed (`C` or `INACTIVE`), dormant, or proposed. `lookup` answers from the export alone and does not know today's date, so it treats a future close date as closed. To ask about a date, including today, use `lookup_on`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind` and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
+`lookup` trims and uppercases the code. An organisation is closed if it has a close date, or (for GP practices) if its status is closed (`C` or `INACTIVE`), dormant, or proposed. `lookup` answers from the export alone and does not know today's date, so it treats a future close date as closed. To ask about a date, including today, use `lookup_on`. `lookup_on(code, date)` and `Organisation::is_open_on(date)` treat open and close dates as inclusive (an organisation closing on `2020-03-31` is open through 31 March 2020 and closed from 1 April 2020). `Directory` also supports iterating (`for org in &ods`) and filtering with `by_kind`, `by_health_service`, and `open_on`. A string that is not a valid ODS code is `Unknown`; use `OdsCode::new` to check for that yourself.
 
 ## Primary care networks and commissioners
 

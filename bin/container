@@ -84,7 +84,7 @@ case $cmd in
     esac
 
     # 3. Deterministic NHS number generation.
-    numbers=$(engine_run --rm --read-only --cap-drop=ALL "$image" fake nhs-number -n 3 --seed 7)
+    numbers=$(engine_run --rm --read-only --cap-drop=ALL "$image" fake nhs-numbers -n 3 --seed 7)
     expected='9996849724
 9992969253
 9999088783'
@@ -100,7 +100,7 @@ case $cmd in
     }
     trap cleanup EXIT
     engine_run --cidfile "$tmp/id" --cap-drop=ALL --security-opt=no-new-privileges \
-      "$image" fake epraccur -n 2 --seed 1 -o epraccur.csv >/dev/null
+      "$image" fake nhs-england-gp-practices -n 2 --seed 1 -o epraccur.csv >/dev/null
     "$engine" cp "$(cat "$tmp/id"):/data/epraccur.csv" "$tmp/actual.csv"
     "$engine" cp "$(cat "$tmp/id"):/usr/share/doc/nhs/Cargo.lock" "$tmp/Cargo.lock"
     cmp "$root/Cargo.lock" "$tmp/Cargo.lock" || {

@@ -6,11 +6,16 @@
 
 الترجمات: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
-## هيئة NHS في إنجلترا
+## الخدمات الصحية العامة الأربع في المملكة المتحدة
 
-لا توجد في المملكة المتحدة هيئة NHS واحدة. فالصحة من الشؤون المفوَّضة إلى الدول المكوِّنة، ولذلك تدير كل دولة من دول المملكة المتحدة خدمتها الصحية الخاصة، بهيئاتها وقواعدها وبياناتها. تركّز هذه الحزم على بيانات إنجلترا. وهي تدعم أيضًا قاموس dm+d للمملكة المتحدة بأكملها وملف ODS الخاص بمجالس الصحة المحلية في ويلز. ويقرأ الإصدار 0.3.1 أو الأحدث من `nhs-ods` أيضًا سجلات مجالس الصحة وعيادات الطب العام في اسكتلندا من ملفات XML لخدمة ORD أو ملفات JSON بمعيار FHIR R4.
+لا توجد في المملكة المتحدة هيئة NHS واحدة. فالصحة من الشؤون المفوَّضة إلى الدول المكوِّنة، ولذلك تدير كل دولة من دول المملكة المتحدة الأربع خدمتها الصحية العامة الخاصة، بهيئاتها وقواعدها وبياناتها:
 
-المؤسسات التي تقف وراء البيانات:
+- **NHS England** (إنجلترا): المحور الرئيسي لهذه الحزم — ملفات ODS المصدَّرة، ومجموعة بيانات الوصفات الطبية في إنجلترا (EPD)، وdm+d، وTRUD.
+- **NHS Wales** ‏(*GIG Cymru*، ويلز): مدعومة عبر ملفات ODS لمجالس الصحة المحلية في ويلز ومواقعها (`wlhb.csv` و`wlhbsite.csv`)، وملفات عيادات الأطباء العامين وصناديق NHS المشتركة بين إنجلترا وويلز (`epraccur.csv` و`etr.csv` و`ets.csv`)، وقاموس dm+d للمملكة المتحدة بأكملها.
+- **NHS Scotland** (اسكتلندا): مدعومة بدءًا من `nhs-ods` 0.3.1 لسجلات مجالس الصحة (`RO190`) وعيادات الطب العام (`RO227`) في اسكتلندا من ملفات XML المحفوظة لخدمة ORD (`ord`) أو ملفات JSON بمعيار FHIR R4 (`fhir`)، إضافة إلى قاموس dm+d للمملكة المتحدة بأكملها.
+- **Health and Social Care in Northern Ireland** ‏(HSC / HSCNI، أيرلندا الشمالية): تُسمّى الخدمة الصحية العامة في أيرلندا الشمالية *Health and Social Care in Northern Ireland* وليس «NHS Northern Ireland». وتُمثَّل صراحة إلى جانب الخدمات الثلاث الأخرى في `nhs_core::HealthService` (`nhs::HealthService`)، كما تستخدم أيرلندا الشمالية قاموس dm+d للمملكة المتحدة بأكملها.
+
+المؤسسات التي تقف وراء بيانات NHS England:
 
 - **وزارة الصحة والرعاية الاجتماعية (DHSC)**: الوزارة الحكومية المسؤولة عن NHS في إنجلترا. في مارس 2025 أعلنت الحكومة أن NHS England ستُدمج في DHSC، ومن المخطط إتمام ذلك في عام 2027.
 - **NHS England**: تدير NHS في إنجلترا يومًا بيوم، وتضع معايير بياناتها.
@@ -27,13 +32,13 @@
 
 ## الحزم
 
-الحزمة `nhs` غلاف رقيق يعيد تصدير الحزم الأخرى، كل منها خلف ميزة (feature): `ods` (مفعّلة افتراضيًا)، و`dmd`، و`epd`، و`trud`، و`pgp`، و`fake`، و`cli`، أو `full` لها جميعًا. تضم الحزمة `nhs-core` الأنواع المشتركة بينها، مثل رموز ODS وأرقام NHS، وهي مضمّنة دائمًا.
+الحزمة `nhs` غلاف رقيق يعيد تصدير الحزم الأخرى، كل منها خلف ميزة (feature): `ods` (مفعّلة افتراضيًا)، و`dmd`، و`epd`، و`trud`، و`pgp`، و`fake`، و`cli`، أو `full` لها جميعًا. تضم الحزمة `nhs-core` الأنواع المشتركة بينها، مثل رموز ODS وأرقام NHS و`HealthService` (الخدمات الصحية العامة الأربع في المملكة المتحدة)، وهي مضمّنة دائمًا.
 
 ### [nhs-ods](topics/nhs-خدمة-بيانات-المؤسسات/): ما هذه المؤسسة؟
 
 لكل مؤسسة في NHS **رمز ODS**: فمثلًا يشبه رمز عيادة الطبيب العام `A81001`، ويشبه رمز صندوق NHS ‏`RJ1`. ولا تذكر مجموعات بيانات NHS الأخرى المؤسسات إلا بهذه الرموز، لذلك تحتاج إلى ODS لتحويل الرمز إلى اسم ونوع وحالة مفتوحة أو مغلقة.
 
-تحمّل `nhs-ods` ملفات CSV المصدَّرة من ODS ‏(`epraccur.csv` لعيادات الأطباء العامين، و`etr.csv` لصناديق NHS، و`eccg.csv` لمواقع Sub-ICB، و`eauth.csv` لمناطق NHS England، و`epcn.csv` لشبكات الرعاية الأولية، و`wlhb.csv` لمجالس الصحة المحلية في ويلز) في `Directory`، ثم تخبرك `lookup` هل الرمز مفتوح أم مغلق أم غير معروف (وتتحقق `lookup_on` من الحالة في تاريخ محدد، كما توفّر `by_kind` و`open_on` تصفية الدليل). تعمل دون اتصال. نزّل الملفات من NHS England Digital.
+تحمّل `nhs-ods` ملفات CSV المصدَّرة من ODS ‏(`epraccur.csv` لعيادات الأطباء العامين، و`etr.csv` لصناديق NHS، و`eccg.csv` لمواقع Sub-ICB، و`eauth.csv` لمناطق NHS England، و`epcn.csv` لشبكات الرعاية الأولية، و`wlhb.csv` لمجالس الصحة المحلية في ويلز) في `Directory`، ثم تخبرك `lookup` هل الرمز مفتوح أم مغلق أم غير معروف (وتتحقق `lookup_on` من الحالة في تاريخ محدد، كما توفّر `by_kind` و`by_health_service` و`open_on` تصفية الدليل). تعمل دون اتصال. نزّل الملفات من NHS England Digital.
 
 يقرأ الإصدار 0.3.1 أو الأحدث من `nhs-ods` أيضًا بيانات مواقع صناديق NHS ‏(`ets.csv`) ومواقع مجالس الصحة المحلية في ويلز (`wlhbsite.csv`). في `nhs-ods`، تقرأ الميزة الاختيارية `ord` ملفات XML المحفوظة لخدمة ORD وتقرأ الميزة الاختيارية `fhir` ملفات JSON المحفوظة بمعيار FHIR R4 (بما في ذلك سجل الأدوار التاريخي عبر CodeSystem) لمجالس الصحة وعيادات الطب العام في اسكتلندا ومجالس الرعاية المتكاملة (ICB). يتطلب إنشاء بيانات المواقع والبحث فيها الإصدار 0.2.5 من `nhs-cli` أو إصدارًا أحدث.
 
@@ -63,9 +68,11 @@
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
+choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
 

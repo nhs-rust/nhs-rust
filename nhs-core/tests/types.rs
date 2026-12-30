@@ -1,4 +1,4 @@
-use nhs_core::{Error, NhsNumber, OdsCode};
+use nhs_core::{Error, HealthService, NhsNumber, OdsCode};
 
 #[test]
 fn ods_codes_are_normalised() {
@@ -97,5 +97,62 @@ fn json_errors_do_not_show_nhs_numbers() {
         let text = format!("{error} {error:?}");
         assert!(text.contains("invalid NHS number"), "{json}: {text}");
         assert!(!text.contains("999000001"), "{json}: {text}");
+    }
+}
+
+#[test]
+fn health_services_cover_all_four_uk_nations() {
+    assert_eq!(
+        HealthService::ALL,
+        &[
+            HealthService::NhsEngland,
+            HealthService::NhsWales,
+            HealthService::NhsScotland,
+            HealthService::HealthAndSocialCareNorthernIreland,
+        ]
+    );
+    let expected = [
+        (
+            HealthService::NhsEngland,
+            "NHS England",
+            "England",
+            "nhs-england",
+        ),
+        (HealthService::NhsWales, "NHS Wales", "Wales", "nhs-wales"),
+        (
+            HealthService::NhsScotland,
+            "NHS Scotland",
+            "Scotland",
+            "nhs-scotland",
+        ),
+        (
+            HealthService::HealthAndSocialCareNorthernIreland,
+            "Health and Social Care in Northern Ireland",
+            "Northern Ireland",
+            "hsc-northern-ireland",
+        ),
+    ];
+    for (service, name, nation, slug) in expected {
+        assert_eq!(service.name(), name);
+        assert_eq!(service.to_string(), name);
+        assert_eq!(service.nation(), nation);
+        assert_eq!(service.slug(), slug);
+        assert_eq!(HealthService::from_slug(slug), Some(service));
+        assert_eq!(
+            HealthService::from_slug(&format!(" {} ", slug.to_ascii_uppercase())),
+            Some(service)
+        );
+        let json = serde_json::to_string(&service).unwrap();
+        let round_trip: HealthService = serde_json::from_str(&json).unwrap();
+        assert_eq!(round_trip, service);
+    }
+    for unknown in [
+        "",
+        "nhs",
+        "nhs-northern-ireland",
+        "health-and-social-care-northern-ireland",
+        "uk",
+    ] {
+        assert_eq!(HealthService::from_slug(unknown), None, "{unknown:?}");
     }
 }

@@ -4,12 +4,14 @@ mod csv_input;
 #[doc(hidden)]
 pub use csv_input::CsvInput;
 
+mod health_service;
 mod nhs_number;
 mod ods_code;
 
 /// A calendar date.
 pub type Date = jiff::civil::Date;
 
+pub use health_service::HealthService;
 pub use nhs_number::NhsNumber;
 pub use ods_code::OdsCode;
 

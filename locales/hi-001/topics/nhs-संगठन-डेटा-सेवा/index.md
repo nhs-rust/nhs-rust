@@ -7,6 +7,17 @@ NHS **संगठन डेटा सेवा** (Organisation Data Service, OD
 - Crate: https://crates.io/crates/nhs-ods
 - दस्तावेज़: https://docs.rs/nhs-ods
 
+## UK की सार्वजनिक स्वास्थ्य सेवाएँ
+
+UK की चार हस्तांतरित सार्वजनिक स्वास्थ्य सेवाएँ `HealthService` द्वारा दर्शाई जाती हैं:
+
+- **NHS England** (`HealthService::NhsEngland`)
+- **NHS Wales** (`HealthService::NhsWales`)
+- **NHS Scotland** (`HealthService::NhsScotland`)
+- **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; उत्तरी आयरलैंड की सार्वजनिक स्वास्थ्य सेवा का नाम *Health and Social Care in Northern Ireland* है, "NHS Northern Ireland" नहीं)
+
+एक ही सेवा से जुड़े निर्यात प्रकारों के लिए `OrganisationKind::health_service`, इंग्लैंड और वेल्स के साझा CSV रिकॉर्ड (`epraccur.csv`, `etr.csv`, `ets.csv`) को राष्ट्रीय समूहन (`W00` NHS Wales के लिए, `Y54`–`Y63` NHS England के लिए) से वर्गीकृत करने के लिए `Organisation::health_service`, और सेवा के अनुसार फ़िल्टर करने के लिए `Directory::by_health_service` का उपयोग करें।
+
 ## समर्थित निर्यात
 
 प्राथमिक देखभाल नेटवर्क (12 कॉलम) को छोड़कर सभी ODS मानक 27-कॉलम CSV प्रारूप का उपयोग करते हैं। इनमें हेडर पंक्ति नहीं होती और तारीखें `YYYYMMDD` रूप में होती हैं।

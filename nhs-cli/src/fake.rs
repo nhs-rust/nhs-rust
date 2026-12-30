@@ -10,10 +10,11 @@ use std::path::{Path, PathBuf};
 #[derive(clap::Args)]
 pub struct Args {
     /// What to generate
-    #[arg(value_enum, default_value_t = Kind::Epraccur)]
+    #[arg(value_enum, default_value_t = Kind::NhsEnglandGpPractices)]
     kind: Kind,
-    /// Number of rows (medicines for dmd, NHS numbers for nhs-number, GP
-    /// practices for epcncorepartnerdetails)
+    /// Number of rows (medicines for nhs-uk-dictionary-of-medicines-and-devices,
+    /// NHS numbers for nhs-numbers, GP practices for
+    /// nhs-england-primary-care-network-memberships)
     #[arg(short = 'n', long, default_value_t = 10)]
     count: usize,
     /// Repeat an earlier run exactly, given its seed and the same options
@@ -26,7 +27,8 @@ pub struct Args {
     /// GP practices that prescribing rows are spread over
     #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u32).range(1..))]
     practices: u32,
-    /// Output file, or a directory for `dmd` and `all` [default: standard output]
+    /// Output file, or a directory for `nhs-uk-dictionary-of-medicines-and-devices`
+    /// and `all` [default: standard output]
     #[arg(short, long)]
     output: Option<PathBuf>,
     /// Overwrite existing files
@@ -34,49 +36,83 @@ pub struct Args {
     force: bool,
 }
 
+pub const ODS_HELP: &str = "\
+About ODS (Organisation Data Service):
+  What it is:
+    The Organisation Data Service (ODS) is the official directory of UK health
+    and social care organisations (NHS England, with NHS Wales, NHS Scotland,
+    and Health and Social Care in Northern Ireland records). It assigns each
+    organisation a unique ODS code (such as A81001 for a GP practice, RJ1 for
+    an NHS trust, or 7A1 for a Welsh local health board) alongside its name,
+    address, kind, status, and open/close dates.
+
+  Where it comes from:
+    Real ODS exports are published by NHS England Digital under the Open
+    Government Licence v3.0 via ODS Data Search and Export
+    (https://www.odsdatasearchandexport.nhs.uk/), as well as the ORD XML and
+    FHIR R4 APIs. This command contains no real NHS or ODS data.
+
+  Why it matters:
+    Other NHS datasets (such as the English Prescribing Dataset) identify
+    organisations only by their ODS code. Without ODS, you cannot turn a code
+    into an organisation's name, type, commissioning relationship, or whether
+    it was open on a given date.
+
+  How we use it:
+    `nhs fake` generates synthetic, deterministic CSV files matching the
+    published ODS export layouts (epraccur.csv, etr.csv, ets.csv, wlhb.csv,
+    wlhbsite.csv, eccg.csv, eauth.csv, epcn.csv, and
+    epcncorepartnerdetails.csv) using invented Z-prefixed codes. With the same
+    --seed, fake prescribing rows join cleanly to fake GP practices, networks,
+    and trusts so you can test `nhs ods` and `nhs-ods` offline without real
+    NHS data.";
+
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Kind {
-    /// GP practices (ODS CSV)
-    Epraccur,
-    /// NHS trusts (ODS CSV)
-    Etr,
-    /// Welsh local health boards (ODS CSV)
-    Wlhb,
-    /// NHS trust sites with operating trust codes (ODS CSV)
-    Ets,
-    /// Welsh local health board sites (ODS CSV)
-    Wlhbsite,
-    /// Sub-ICB locations (ODS CSV)
-    Eccg,
-    /// NHS England regions (ODS CSV)
-    Eauth,
-    /// Primary care networks (ODS CSV)
-    Epcn,
-    /// The network that each GP practice belongs to (ODS CSV)
-    Epcncorepartnerdetails,
-    /// English Prescribing Dataset rows (CSV)
-    Epd,
-    /// A dm+d release, as XML files in the --output directory
-    Dmd,
+    /// NHS England GP practices (epraccur.csv layout)
+    NhsEnglandGpPractices,
+    /// NHS England trusts (etr.csv layout)
+    NhsEnglandTrusts,
+    /// NHS Wales local health boards (wlhb.csv layout)
+    NhsWalesLocalHealthBoards,
+    /// NHS England trust sites with operating trust codes (ets.csv layout)
+    NhsEnglandTrustSites,
+    /// NHS Wales local health board sites (wlhbsite.csv layout)
+    NhsWalesLocalHealthBoardSites,
+    /// NHS England Sub-ICB locations (eccg.csv layout)
+    NhsEnglandSubIcbLocations,
+    /// NHS England regions (eauth.csv layout)
+    NhsEnglandRegions,
+    /// NHS England primary care networks (epcn.csv layout)
+    NhsEnglandPrimaryCareNetworks,
+    /// NHS England primary care network memberships (epcncorepartnerdetails.csv layout)
+    NhsEnglandPrimaryCareNetworkMemberships,
+    /// NHS England prescribing dataset rows (epd.csv layout)
+    NhsEnglandPrescribingDataset,
+    /// UK Dictionary of Medicines and Devices (dm+d) XML release in --output DIR
+    NhsUkDictionaryOfMedicinesAndDevices,
     /// NHS numbers, one per line
-    NhsNumber,
+    NhsNumbers,
     /// Every kind above in --output DIR. Include at least six dm+d medicines
-    /// and enough ODS records for --practices
+    /// and enough organisation records for --practices
     All,
 }
 
 const FILES: [(Kind, &str); 11] = [
-    (Kind::Epraccur, "epraccur.csv"),
-    (Kind::Etr, "etr.csv"),
-    (Kind::Wlhb, "wlhb.csv"),
-    (Kind::Ets, "ets.csv"),
-    (Kind::Wlhbsite, "wlhbsite.csv"),
-    (Kind::Eccg, "eccg.csv"),
-    (Kind::Eauth, "eauth.csv"),
-    (Kind::Epcn, "epcn.csv"),
-    (Kind::Epcncorepartnerdetails, "epcncorepartnerdetails.csv"),
-    (Kind::Epd, "epd.csv"),
-    (Kind::NhsNumber, "nhs-numbers.txt"),
+    (Kind::NhsEnglandGpPractices, "epraccur.csv"),
+    (Kind::NhsEnglandTrusts, "etr.csv"),
+    (Kind::NhsWalesLocalHealthBoards, "wlhb.csv"),
+    (Kind::NhsEnglandTrustSites, "ets.csv"),
+    (Kind::NhsWalesLocalHealthBoardSites, "wlhbsite.csv"),
+    (Kind::NhsEnglandSubIcbLocations, "eccg.csv"),
+    (Kind::NhsEnglandRegions, "eauth.csv"),
+    (Kind::NhsEnglandPrimaryCareNetworks, "epcn.csv"),
+    (
+        Kind::NhsEnglandPrimaryCareNetworkMemberships,
+        "epcncorepartnerdetails.csv",
+    ),
+    (Kind::NhsEnglandPrescribingDataset, "epd.csv"),
+    (Kind::NhsNumbers, "nhs-numbers.txt"),
 ];
 
 fn month(s: &str) -> Result<(u16, u8), String> {
@@ -91,12 +127,12 @@ fn month(s: &str) -> Result<(u16, u8), String> {
 pub fn run(args: Args) -> io::Result<()> {
     // Check first, so that a refusal writes nothing.
     let (most, what) = match args.kind {
-        Kind::NhsNumber | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
-        Kind::Dmd => (Fake::MAX_MEDICINES, "medicines"),
-        Kind::Epd => (usize::MAX, "rows"),
+        Kind::NhsNumbers | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
+        Kind::NhsUkDictionaryOfMedicinesAndDevices => (Fake::MAX_MEDICINES, "medicines"),
+        Kind::NhsEnglandPrescribingDataset => (usize::MAX, "rows"),
         _ => (Fake::MAX_ORGANISATIONS, "organisations"),
     };
-    if matches!(args.kind, Kind::Dmd) && args.count == 0 {
+    if matches!(args.kind, Kind::NhsUkDictionaryOfMedicinesAndDevices) && args.count == 0 {
         return Err(invalid(
             "a dm+d release requires at least one medicine".to_owned(),
         ));
@@ -104,7 +140,10 @@ pub fn run(args: Args) -> io::Result<()> {
     if args.count > most {
         return Err(invalid(format!("there are only {most} fake {what}")));
     }
-    if matches!(args.kind, Kind::Dmd | Kind::All) {
+    if matches!(
+        args.kind,
+        Kind::NhsUkDictionaryOfMedicinesAndDevices | Kind::All
+    ) {
         return directory(&args);
     }
     if let Some(path) = &args.output {
@@ -125,7 +164,7 @@ fn generator(args: &Args) -> io::Result<Fake> {
         .seed
         .unwrap_or_else(|| RandomState::new().hash_one(()) >> 32);
     let fake = Fake::new(seed);
-    if matches!(args.kind, Kind::Epd | Kind::All) {
+    if matches!(args.kind, Kind::NhsEnglandPrescribingDataset | Kind::All) {
         fake.validate_epd(
             args.month.0,
             args.month.1,
@@ -143,7 +182,11 @@ fn generator(args: &Args) -> io::Result<Fake> {
 fn directory(args: &Args) -> io::Result<()> {
     let all = args.kind == Kind::All;
     let dir = args.output.as_deref().ok_or_else(|| {
-        let kind = if all { "all" } else { "dmd" };
+        let kind = if all {
+            "all"
+        } else {
+            "nhs-uk-dictionary-of-medicines-and-devices"
+        };
         invalid(format!("`fake {kind}` needs --output DIR"))
     })?;
     let dmd_dir = if all { dir.join("dmd") } else { dir.to_owned() };
@@ -231,33 +274,40 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
     let count = if args.kind == Kind::All
         && matches!(
             kind,
-            Kind::Epraccur | Kind::Epcncorepartnerdetails | Kind::Epcn | Kind::Eccg
+            Kind::NhsEnglandGpPractices
+                | Kind::NhsEnglandPrimaryCareNetworkMemberships
+                | Kind::NhsEnglandPrimaryCareNetworks
+                | Kind::NhsEnglandSubIcbLocations
         ) {
         args.count.max(args.practices as usize)
     } else {
         args.count
     };
     let kind = match kind {
-        Kind::Epraccur => OrganisationKind::GpPractice,
-        Kind::Etr => OrganisationKind::NhsTrust,
-        Kind::Wlhb => OrganisationKind::LocalHealthBoard,
-        Kind::Ets => OrganisationKind::NhsTrustSite,
-        Kind::Wlhbsite => OrganisationKind::LocalHealthBoardSite,
-        Kind::Eccg => OrganisationKind::SubIcbLocation,
-        Kind::Eauth => OrganisationKind::NhsEnglandRegion,
-        Kind::Epcn => OrganisationKind::PrimaryCareNetwork,
-        Kind::Epcncorepartnerdetails => return fake.write_network_memberships(count, out),
-        Kind::Epd => {
+        Kind::NhsEnglandGpPractices => OrganisationKind::GpPractice,
+        Kind::NhsEnglandTrusts => OrganisationKind::NhsTrust,
+        Kind::NhsWalesLocalHealthBoards => OrganisationKind::LocalHealthBoard,
+        Kind::NhsEnglandTrustSites => OrganisationKind::NhsTrustSite,
+        Kind::NhsWalesLocalHealthBoardSites => OrganisationKind::LocalHealthBoardSite,
+        Kind::NhsEnglandSubIcbLocations => OrganisationKind::SubIcbLocation,
+        Kind::NhsEnglandRegions => OrganisationKind::NhsEnglandRegion,
+        Kind::NhsEnglandPrimaryCareNetworks => OrganisationKind::PrimaryCareNetwork,
+        Kind::NhsEnglandPrimaryCareNetworkMemberships => {
+            return fake.write_network_memberships(count, out);
+        }
+        Kind::NhsEnglandPrescribingDataset => {
             let (year, month) = args.month;
             return fake.write_epd(year, month, args.practices as usize, args.count, out);
         }
-        Kind::NhsNumber => {
+        Kind::NhsNumbers => {
             for number in fake.nhs_numbers().take(args.count) {
                 writeln!(out, "{number}")?;
             }
             return out.flush();
         }
-        Kind::Dmd | Kind::All => unreachable!("`directory` writes these"),
+        Kind::NhsUkDictionaryOfMedicinesAndDevices | Kind::All => {
+            unreachable!("`directory` writes these")
+        }
     };
     fake.write_ods(kind, count, out)
 }

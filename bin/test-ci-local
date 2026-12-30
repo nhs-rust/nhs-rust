@@ -252,11 +252,12 @@ for asset in nhs-cli-aarch64-apple-darwin.tar.gz nhs-0.0.0-aarch64-apple-darwin.
     assert_contains "$(cat "$tmp/release/SHA256SUMS")" "  $asset" "release checksum for $asset"
 done
 
-# Exercise both package generators on a synthetic release. Keep the simulated
-# downloads and generated bottles and manifests outside the real checkout.
+# Exercise all four package generators on a synthetic release. Keep the simulated
+# downloads and generated bottles, manifests, Chocolatey, and Scoop outputs outside the real checkout.
 packages="$tmp/packages"
 mkdir -p "$packages/bin" "$packages/assets" "$packages/stubs"
-cp "$root/bin/brew-formula" "$root/bin/winget-manifests" "$root/bin/release-sha256" "$packages/bin/"
+cp "$root/bin/brew-formula" "$root/bin/winget-manifests" "$root/bin/choco-package" "$root/bin/scoop-manifest" "$root/bin/release-sha256" "$packages/bin/"
+cp "$root/LICENSE.md" "$packages/"
 cat >"$packages/stubs/curl" <<'EOF'
 #!/bin/sh
 set -eu
@@ -294,8 +295,12 @@ with (assets / "SHA256SUMS").open("w") as sums:
 PY
     bin/brew-formula 0.0.3 >nhs.rb
     bin/winget-manifests 0.0.3 >out
+    bin/choco-package 0.0.3 >choco-out
+    bin/scoop-manifest 0.0.3 >scoop-out
     cp -R target/bottles previous
     cp -R target/winget manifests
+    cp -R target/choco choco-saved
+    cp -R target/scoop scoop-saved
     reject_package() {
         if "$@" >output 2>diagnostic; then
             echo "FAIL: unexpectedly accepted $*" >&2
@@ -307,18 +312,32 @@ PY
         fi
         diff -r previous target/bottles
         diff -r manifests target/winget
+        diff -r choco-saved target/choco
+        diff -r scoop-saved target/scoop
     }
     # A missing manifest is allowed only with an explicit local archive directory.
     mv assets/SHA256SUMS sums
     reject_package bin/brew-formula 0.0.3
     reject_package bin/winget-manifests 0.0.3
+    reject_package bin/choco-package 0.0.3
+    reject_package bin/scoop-manifest 0.0.3
     bin/winget-manifests 0.0.3 assets >/dev/null
+    bin/choco-package 0.0.3 assets >/dev/null
+    bin/scoop-manifest 0.0.3 assets >/dev/null
     cat sums sums >assets/SHA256SUMS
     reject_package bin/winget-manifests 0.0.3 assets
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    reject_package bin/choco-package 0.0.3 assets
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    reject_package bin/scoop-manifest 0.0.3 assets
     grep -q 'matching SHA256SUMS entry' diagnostic
     cp sums assets/SHA256SUMS
     printf 'changed' >>assets/nhs-0.0.3-aarch64-pc-windows-msvc.zip
     reject_package bin/winget-manifests 0.0.3
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    reject_package bin/choco-package 0.0.3
+    grep -q 'matching SHA256SUMS entry' diagnostic
+    reject_package bin/scoop-manifest 0.0.3
     grep -q 'matching SHA256SUMS entry' diagnostic
     printf 'changed' >>assets/nhs-0.0.3-x86_64-unknown-linux-musl.tar.gz
     reject_package bin/brew-formula 0.0.3 assets
@@ -329,6 +348,12 @@ PY
     reject_package bin/brew-formula 0.0.3 assets
     cp assets/nhs-0.0.3-x86_64-pc-windows-msvc.zip assets/nhs-0.0.3-aarch64-pc-windows-msvc.zip
     reject_package bin/winget-manifests 0.0.3 assets
+    reject_package bin/choco-package 0.0.3 assets
+    reject_package bin/scoop-manifest 0.0.3 assets
+    reject_package bin/choco-package '../bad' assets
+    grep -q 'invalid version' diagnostic
+    reject_package bin/scoop-manifest '../bad' assets
+    grep -q 'invalid version' diagnostic
     # Even a valid-looking checksum must be ignored if the command failed.
     printf '%s\n' '#!/bin/sh' 'printf "%064d  -\n" 1' 'exit 1' >stubs/sha256sum
     chmod +x stubs/sha256sum
@@ -340,6 +365,78 @@ PY
 assert_eq "$(grep -c 'sha256 .*"[0-9a-f]\{64\}"' "$packages/nhs.rb")" 8 "formula includes all source and bottle hashes"
 assert_eq "$(find "$packages/target/bottles" -name '*.bottle.tar.gz' | wc -l | tr -d ' ')" 4 "all bottles built"
 assert_eq "$(grep -c 'InstallerSha256: [0-9A-F]\{64\}' "$(cat "$packages/out")/nhs-rust.nhs.installer.yaml")" 2 "both Windows hashes"
+choco_dir="$(cat "$packages/choco-out")"
+scoop_manifest="$(cat "$packages/scoop-out")"
+python3 - "$choco_dir" "$scoop_manifest" "$packages/saved" <<'PY'
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+pkg = Path(sys.argv[1])
+scoop_path = Path(sys.argv[2])
+sums = {}
+for line in Path(sys.argv[3]).read_text(encoding="utf-8").splitlines():
+    digest, name = line.split()
+    sums[name] = digest
+
+ns = {"n": "http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd"}
+root = ET.fromstring((pkg / "nhs.nuspec").read_text(encoding="utf-8"))
+meta = root.find("n:metadata", ns)
+assert meta is not None, "missing metadata element"
+assert meta.findtext("n:id", namespaces=ns) == "nhs"
+assert meta.findtext("n:version", namespaces=ns) == "0.0.3"
+tags = meta.findtext("n:tags", namespaces=ns) or ""
+assert "," not in tags and "nhs" in tags.split(), f"unexpected tags: {tags!r}"
+assert meta.findtext("n:licenseUrl", namespaces=ns).endswith("/blob/nhs-cli-v0.0.3/LICENSE.md")
+assert meta.findtext("n:releaseNotes", namespaces=ns).endswith("/releases/tag/nhs-cli-v0.0.3")
+assert len((meta.findtext("n:description", namespaces=ns) or "").strip()) > 30
+files = root.findall("n:files/n:file", ns)
+assert len(files) == 1 and files[0].attrib.get("target") == "tools"
+
+install = (pkg / "tools/chocolateyInstall.ps1").read_text(encoding="utf-8")
+x64_sum = sums["nhs-0.0.3-x86_64-pc-windows-msvc.zip"]
+arm64_sum = sums["nhs-0.0.3-aarch64-pc-windows-msvc.zip"]
+assert f"$x64Checksum = '{x64_sum}'" in install
+assert f"$arm64Checksum = '{arm64_sum}'" in install
+assert "nhs-0.0.3-x86_64-pc-windows-msvc.zip" in install
+assert "nhs-0.0.3-aarch64-pc-windows-msvc.zip" in install
+assert "Install-ChocolateyZipPackage" in install
+assert "Is64BitOperatingSystem" in install
+assert "ARM64" in install
+assert len(re.findall(r"'[0-9a-f]{64}'", install)) == 2
+
+uninstall = (pkg / "tools/chocolateyUninstall.ps1").read_text(encoding="utf-8")
+assert "Remove-Item" in uninstall
+assert (pkg / "tools/LICENSE.txt").stat().st_size > 0
+
+manifest = json.loads(scoop_path.read_text(encoding="utf-8"))
+assert manifest["version"] == "0.0.3"
+assert manifest["bin"] == "nhs.exe"
+assert manifest["homepage"] == "https://nhs-rust.github.io/"
+assert manifest["license"] == "MIT|Apache-2.0|GPL-2.0-only|GPL-3.0-only|BSD-3-Clause"
+assert manifest["architecture"]["64bit"]["hash"] == x64_sum
+assert manifest["architecture"]["64bit"]["extract_dir"] == "nhs-0.0.3-x86_64-pc-windows-msvc"
+assert manifest["architecture"]["64bit"]["url"].endswith("/nhs-cli-v0.0.3/nhs-0.0.3-x86_64-pc-windows-msvc.zip")
+assert manifest["architecture"]["arm64"]["hash"] == arm64_sum
+assert manifest["architecture"]["arm64"]["extract_dir"] == "nhs-0.0.3-aarch64-pc-windows-msvc"
+assert manifest["architecture"]["arm64"]["url"].endswith("/nhs-cli-v0.0.3/nhs-0.0.3-aarch64-pc-windows-msvc.zip")
+assert re.search(manifest["checkver"]["regex"], "/nhs-rust/nhs-rust/releases/tag/nhs-cli-v0.2.6").group(1) == "0.2.6"
+assert manifest["autoupdate"]["hash"]["url"] == "$baseurl/SHA256SUMS"
+assert "$version" in manifest["autoupdate"]["architecture"]["64bit"]["url"]
+assert "$version" in manifest["autoupdate"]["architecture"]["arm64"]["url"]
+PY
+pass_count=$((pass_count + 1))
+
+eval_changes "bin/choco-package"
+assert_eq "$rust:$scripts:$ci" "false:true:false" "bin/choco-package is scripts-only"
+eval_changes ".github/workflows/choco.yml"
+assert_eq "$rust:$crates:$scripts:$ci" "true:all:true:true" "choco workflow selects all"
+eval_changes "bin/scoop-manifest"
+assert_eq "$rust:$scripts:$ci" "false:true:false" "bin/scoop-manifest is scripts-only"
+eval_changes ".github/workflows/scoop.yml"
+assert_eq "$rust:$crates:$scripts:$ci" "true:all:true:true" "scoop workflow selects all"
 
 echo "2. Testing bin/ci-local --list..."
 
@@ -1073,10 +1170,10 @@ ROWS
     case "$*" in
       --version) echo "nhs $CLI_VERSION" ;;
       '') echo 'Usage: nhs' ;;
-      'fake nhs-number'*)
+      'fake nhs-numbers'*)
         if [ "$FAULT" = seed ]; then printf '0000000000\n%.0s' 1 2 3
         else printf '9996849724\n9992969253\n9999088783\n'; fi ;;
-      'fake epraccur'*) ;;
+      'fake nhs-england-gp-practices'*) ;;
       'fake all'*)
         mkdir -p "$dir/sample/dmd"
         echo row >"$dir/sample/epraccur.csv"

@@ -30,7 +30,24 @@ winget install nhs
 
 Then open a new terminal, so that it finds the `nhs` command. To update it later, run `winget upgrade nhs`. If winget finds more than one package, use the full name, `nhs-rust.nhs`.
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` PowerShell installer:
+With [Chocolatey](https://chocolatey.org/):
+
+```powershell
+choco install nhs
+```
+
+To update it later, run `choco upgrade nhs`.
+
+With [Scoop](https://scoop.sh/):
+
+```powershell
+scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket
+scoop install nhs-rust/nhs
+```
+
+To update it later, run `scoop update nhs`.
+
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), the Chocolatey package awaits initial publishing and moderation on the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` PowerShell installer:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex"
@@ -47,7 +64,7 @@ cargo install nhs-cli
 The GitHub Container Registry package is private. These commands require an account with package read access and a login via `podman login ghcr.io`. For a local build without package access, see below.
 
 ```sh
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10
 podman run --rm --userns=keep-id -v "$PWD:/data" ghcr.io/nhs-rust/nhs ods ZZ0001
 ```
 
@@ -56,7 +73,7 @@ Replace `podman` with `docker` (omitting `--userns=keep-id`) if you use Docker. 
 ```sh
 bin/container build            # tags nhs:<version> and nhs:latest
 bin/container test
-podman run --rm nhs:latest fake epraccur -n 10
+podman run --rm nhs:latest fake nhs-england-gp-practices -n 10
 ```
 
 ### Debian and Ubuntu
@@ -82,17 +99,34 @@ To update it later, run `sudo apt update` and then `sudo apt upgrade nhs`. To bu
 Generate fake data with [nhs-fake](../nhs-fake/), for tests and demos.
 
 ```sh
-nhs fake                                  # 10 fake GP practices as epraccur CSV
-nhs fake etr -n 5                         # 5 fake NHS trusts
-nhs fake epd -n 1000 -o epd.csv           # 1,000 prescribing rows
-nhs fake nhs-number -n 20 --seed 7        # 20 fake NHS numbers, the same ones every time
-nhs fake dmd -n 50 -o fake-dmd            # a dm+d release requires at least one medicine
-nhs fake all -n 100 -o fake-data          # every kind, into a directory
+nhs fake                                                             # 10 fake NHS England GP practices as epraccur.csv
+nhs fake nhs-england-trusts -n 5                                     # 5 fake NHS trusts
+nhs fake nhs-wales-local-health-boards -n 5                          # 5 fake NHS Wales local health boards
+nhs fake nhs-england-prescribing-dataset -n 1000 -o epd.csv          # 1,000 prescribing rows
+nhs fake nhs-numbers -n 20 --seed 7                                  # 20 fake NHS numbers, the same ones every time
+nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd # a dm+d release requires at least one medicine
+nhs fake all -n 100 -o fake-data                                     # every kind, into a directory
 ```
 
 From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
 
-Kinds: `epraccur` (default), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`. `dmd` and `all` write several files, so they need a directory; `all` puts the dm+d files in `dmd` inside it. `epcn` (primary care networks) and `epcncorepartnerdetails` (the network that each GP practice belongs to) need nhs-cli 0.2.0 or later. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
+Kinds (long descriptive kebab-case):
+
+- `nhs-england-gp-practices` (default; `epraccur.csv` layout)
+- `nhs-england-trusts` (`etr.csv` layout)
+- `nhs-england-trust-sites` (`ets.csv` layout)
+- `nhs-england-sub-icb-locations` (`eccg.csv` layout)
+- `nhs-england-regions` (`eauth.csv` layout)
+- `nhs-england-primary-care-networks` (`epcn.csv` layout)
+- `nhs-england-primary-care-network-memberships` (`epcncorepartnerdetails.csv` layout)
+- `nhs-wales-local-health-boards` (`wlhb.csv` layout)
+- `nhs-wales-local-health-board-sites` (`wlhbsite.csv` layout)
+- `nhs-england-prescribing-dataset` (`epd.csv` layout)
+- `nhs-uk-dictionary-of-medicines-and-devices` (dm+d XML release directory)
+- `nhs-numbers` (one NHS number per line)
+- `all` (every kind above, into a directory; dm+d files go in `dmd` inside it)
+
+`nhs-uk-dictionary-of-medicines-and-devices` and `all` write several files, so they need `--output DIR`. Existing files are not overwritten without `--force`. Run `nhs fake --help` for every option.
 
 Each run gives different data. The command prints the seed that it picked to standard error, so the data on standard output stays clean:
 
@@ -106,7 +140,7 @@ To repeat that run exactly, use the same options and add that `--seed`. In tests
 
 Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). This needs nhs-cli 0.1.1 or later.
 
-Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake ets`, `nhs fake wlhbsite` or `nhs fake all`.
+Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites`, or `nhs fake all`.
 
 Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-csv-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
 

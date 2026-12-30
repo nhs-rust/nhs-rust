@@ -1,0 +1,117 @@
+#!/bin/sh
+# Write the Scoop manifest that installs the `nhs` command (crate nhs-cli)
+# from the prebuilt Windows binaries of a GitHub release.
+#
+# Usage: bin/scoop-manifest VERSION [DIR]
+#
+# VERSION is the nhs-cli version, 0.0.3 or later. Its release, tagged
+# nhs-cli-vVERSION, must have been built by .github/workflows/release.yml. Give
+# a DIR that holds the release archives to try this without downloading them.
+# If DIR includes SHA256SUMS, it must match.
+#
+# Writes target/scoop/bucket/nhs.json. To publish, commit that file as
+# bucket/nhs.json in https://github.com/nhs-rust/scoop-bucket (or run
+# `.github/workflows/scoop.yml` with publish=true). Users can then run:
+#   scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket
+#   scoop install nhs-rust/nhs
+set -eu
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "usage: bin/scoop-manifest VERSION [DIR]" >&2
+  exit 2
+fi
+version=$1
+if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
+  echo "invalid version: $version" >&2
+  exit 1
+fi
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+repo="https://github.com/nhs-rust/nhs-rust"
+release="$repo/releases/download/nhs-cli-v$version"
+out="$root/target/scoop/bucket/nhs.json"
+
+mkdir -p "$root/target"
+tmp=$(mktemp -d "$root/target/scoop.XXXXXX")
+cleanup() {
+  if [ -f "$tmp/previous" ] && [ ! -e "$out" ]; then
+    mv "$tmp/previous" "$out" || return 1
+  fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+download=
+if [ $# -eq 2 ]; then
+  dir=$(cd "$2" && pwd)
+else
+  dir=$tmp
+  download=$release
+fi
+
+# Verify one Windows archive and print its lowercase SHA-256 digest.
+archive_sha256() {
+  name="nhs-$version-$1"
+  digest=$("$root/bin/release-sha256" "$dir/$name.zip" "$download")
+  if [ -x /c/Windows/System32/tar.exe ]; then
+    /c/Windows/System32/tar.exe -xOf "$dir/$name.zip" "$name/nhs.exe" > "$tmp/nhs.exe"
+  else
+    unzip -p "$dir/$name.zip" "$name/nhs.exe" > "$tmp/nhs.exe"
+  fi
+  [ -s "$tmp/nhs.exe" ] || { echo "empty nhs.exe for $1" >&2; exit 1; }
+  printf '%s\n' "$digest"
+}
+
+# Assigned one at a time so that a failed download or check stops the script.
+x64_sha256=$(archive_sha256 x86_64-pc-windows-msvc)
+arm64_sha256=$(archive_sha256 aarch64-pc-windows-msvc)
+
+cat <<EOF > "$tmp/nhs.json"
+{
+    "version": "$version",
+    "description": "Command-line interface for NHS England data",
+    "homepage": "https://nhs-rust.github.io/",
+    "license": "MIT|Apache-2.0|GPL-2.0-only|GPL-3.0-only|BSD-3-Clause",
+    "architecture": {
+        "64bit": {
+            "url": "$release/nhs-$version-x86_64-pc-windows-msvc.zip",
+            "hash": "$x64_sha256",
+            "extract_dir": "nhs-$version-x86_64-pc-windows-msvc"
+        },
+        "arm64": {
+            "url": "$release/nhs-$version-aarch64-pc-windows-msvc.zip",
+            "hash": "$arm64_sha256",
+            "extract_dir": "nhs-$version-aarch64-pc-windows-msvc"
+        }
+    },
+    "bin": "nhs.exe",
+    "checkver": {
+        "url": "$repo/releases",
+        "regex": "/nhs-rust/nhs-rust/releases/tag/nhs-cli-v([\\\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "$repo/releases/download/nhs-cli-v\$version/nhs-\$version-x86_64-pc-windows-msvc.zip",
+                "extract_dir": "nhs-\$version-x86_64-pc-windows-msvc"
+            },
+            "arm64": {
+                "url": "$repo/releases/download/nhs-cli-v\$version/nhs-\$version-aarch64-pc-windows-msvc.zip",
+                "extract_dir": "nhs-\$version-aarch64-pc-windows-msvc"
+            }
+        },
+        "hash": {
+            "url": "\$baseurl/SHA256SUMS"
+        }
+    }
+}
+EOF
+
+# Replace any previous output only after both archives verify and the manifest is staged.
+mkdir -p "$(dirname "$out")"
+if [ -f "$out" ]; then
+  mv "$out" "$tmp/previous"
+fi
+mv "$tmp/nhs.json" "$out"
+echo "$out"

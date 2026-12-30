@@ -31,7 +31,7 @@ git archive HEAD -- Cargo.toml Cargo.lock rust-toolchain.toml src tests examples
 tar -xf "$study/source.tar" -C "$study"
 patch -d "$study" -p1 < spec/tests/reader-performance/experiment.patch
 cd "$study"
-cargo run --locked --release -p nhs-cli -- fake dmd -n 20000 --seed 42 -o synthetic
+cargo run --locked --release -p nhs-cli -- fake nhs-uk-dictionary-of-medicines-and-devices -n 20000 --seed 42 -o synthetic
 cargo bench --locked -p nhs-epd -p nhs-dmd --bench epd --bench dmd -- --test
 ```
 

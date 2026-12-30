@@ -73,7 +73,7 @@ pub type Date = nhs_core::Date;
 pub use directory::{Directory, Lookup};
 pub use error::Error;
 pub use membership::NetworkMembership;
-pub use nhs_core::OdsCode;
+pub use nhs_core::{HealthService, OdsCode};
 pub use organisation::{Organisation, OrganisationKind, Status, TrustSite};
 pub use reader::{
     read_gp_practices, read_local_health_board_sites, read_local_health_boards,

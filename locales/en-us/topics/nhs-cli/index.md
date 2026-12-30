@@ -32,11 +32,11 @@ Starting with `nhs-cli` 0.2.6, `cargo-dist` shell (`nhs-cli-installer.sh`) and P
 
 The GHCR image is private and requires a login with package read access. From a checkout you can run `bin/container build` and use `nhs:latest` locally.
 
-On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval. After that, `winget install nhs` will install it.
+On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval, the Chocolatey package awaits initial publishing to the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. After that, `winget install nhs`, `choco install nhs`, or `scoop install nhs-rust/nhs` (after `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`) will install it.
 
 ## Look up ODS codes: `nhs ods`
 
-Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake ets`, `nhs fake wlhbsite` or `nhs fake all`.
+Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites`, or `nhs fake all`.
 
 Put any of the ODS exports `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv`, and `epcn.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
 
@@ -55,23 +55,22 @@ The state is `open`, `closed`, or `unknown`. `closed` includes organizations tha
 
 ## Generate fake data: `nhs fake`
 
-The data comes from [nhs-fake](../nhs-fake/). The kinds are `epraccur` (the default), `etr`, `wlhb`, `ets`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`, `epd`, `dmd`, `nhs-number`, and `all`:
+The data comes from [nhs-fake](../nhs-fake/). The kinds use long descriptive kebab-case names: `nhs-england-gp-practices` (the default), `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers`, and `all`:
 
 ```sh
-nhs fake epraccur -n 100 -o epraccur.csv
-nhs fake epd -n 1000 -o epd.csv
-nhs fake dmd -n 50 -o fake-dmd
-nhs fake nhs-number -n 20 --seed 7
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
+nhs fake nhs-wales-local-health-boards -n 10 -o wlhb.csv
+nhs fake nhs-england-prescribing-dataset -n 1000 -o epd.csv
+nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd
+nhs fake nhs-numbers -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 nhs ods --dir fake-data ZH001 ZB001
 ```
 
-`nhs fake dmd` requires at least one medicine.
+`nhs fake nhs-uk-dictionary-of-medicines-and-devices` requires at least one medicine.
 
 From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
 
-Each run gives different data. The command prints the seed that it picked to standard error; to repeat that run exactly, use the same options and add `--seed` with that number. `dmd` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
-
-`nhs ods` and `nhs fake dmd` need version 0.1.1 or later. `epcn` and `epcncorepartnerdetails` need 0.2.0 or later. Before 0.2.0, a run without `--seed` always used seed 1.
+Each run gives different data. The command prints the seed that it picked to standard error; to repeat that run exactly, use the same options and add `--seed` with that number. `nhs-uk-dictionary-of-medicines-and-devices` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
 
 Translations: [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

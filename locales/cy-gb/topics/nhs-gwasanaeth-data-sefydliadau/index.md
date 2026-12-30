@@ -7,6 +7,17 @@ Ar gael hefyd fel `nhs::ods`.
 - Crate: https://crates.io/crates/nhs-ods
 - Dogfennaeth: https://docs.rs/nhs-ods
 
+## Gwasanaethau iechyd y DU
+
+Mae gan y DU bedwar gwasanaeth iechyd cyhoeddus datganoledig, wedi'u cynrychioli gan `HealthService`:
+
+- **NHS England** (`HealthService::NhsEngland`)
+- **NHS Wales** / GIG Cymru (`HealthService::NhsWales`)
+- **NHS Scotland** (`HealthService::NhsScotland`)
+- **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; enw gwasanaeth iechyd cyhoeddus Gogledd Iwerddon yw *Health and Social Care in Northern Ireland*, nid "NHS Northern Ireland")
+
+Defnyddiwch `OrganisationKind::health_service` ar gyfer mathau un gwasanaeth, `Organisation::health_service` i ddosbarthu cofnodion CSV a rennir rhwng Lloegr a Chymru (`epraccur.csv`, `etr.csv`, `ets.csv`) yn ôl eu grwpio cenedlaethol (`W00` ar gyfer NHS Wales, `Y54`–`Y63` ar gyfer NHS England), a `Directory::by_health_service` i hidlo cyfeiriadur yn ôl gwasanaeth.
+
 ## Allforion a gefnogir
 
 Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweithiau gofal sylfaenol, sydd â 12 colofn. Nid oes rhes bennawd, ac mae'r dyddiadau ar ffurf `YYYYMMDD`.

@@ -7,6 +7,17 @@
 - الحزمة: https://crates.io/crates/nhs-ods
 - التوثيق: https://docs.rs/nhs-ods
 
+## الخدمات الصحية في المملكة المتحدة
+
+في المملكة المتحدة أربع خدمات صحية عامة مفوَّضة يمثّلها النوع `HealthService`:
+
+- **NHS England** ‏(`HealthService::NhsEngland`)
+- **NHS Wales** ‏(`HealthService::NhsWales`)
+- **NHS Scotland** ‏(`HealthService::NhsScotland`)
+- **Health and Social Care in Northern Ireland** ‏(`HealthService::HealthAndSocialCareNorthernIreland`؛ تُسمّى الخدمة الصحية العامة في أيرلندا الشمالية *Health and Social Care in Northern Ireland* وليس «NHS Northern Ireland»)
+
+استخدم `OrganisationKind::health_service` للأنواع الخاصة بخدمة واحدة، و`Organisation::health_service` لتصنيف سجلات ملفات CSV المشتركة بين إنجلترا وويلز (`epraccur.csv` و`etr.csv` و`ets.csv`) بالاعتماد على رمز التجميع الوطني (`W00` لـ NHS Wales و`Y54`–`Y63` لـ NHS England)، و`Directory::by_health_service` لتصفية الدليل حسب الخدمة الصحية.
+
 ## الملفات المدعومة
 
 تستخدم جميعها تنسيق CSV القياسي من ODS المكوّن من 27 عمودًا، باستثناء شبكات الرعاية الأولية التي لها 12 عمودًا. ولا يوجد صف عناوين، والتواريخ بصيغة `YYYYMMDD`.

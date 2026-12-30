@@ -1,6 +1,6 @@
 {
   "name": "nhs-rust",
-  "description": "Rust crates for the National Health Service (NHS) in England: ODS organisation codes, the dm+d medicines dictionary, the English Prescribing Dataset, and the TRUD download service.",
+  "description": "Rust crates for UK public health service data, focused on NHS England, with support for NHS Wales, NHS Scotland, and explicit modelling of all four UK health services (including Health and Social Care in Northern Ireland): ODS organisation codes, the UK-wide dm+d medicines dictionary, the English Prescribing Dataset, and the TRUD download service.",
   "homepage": "https://nhs-rust.github.io/",
   "repository": "https://github.com/nhs-rust/nhs-rust",
   "license": "MIT OR Apache-2.0 OR GPL-2.0 OR GPL-3.0 OR BSD-3-Clause",
@@ -18,18 +18,19 @@
       "name": "nhs-core",
       "path": "nhs-core",
       "docs": "https://docs.rs/nhs-core",
-      "summary": "Types shared by the crates: ODS codes, NHS numbers, and dates.",
+      "summary": "Types shared by the crates: ODS codes, NHS numbers, UK health services (NHS England, NHS Wales, NHS Scotland, and Health and Social Care in Northern Ireland), and dates.",
       "entry_points": [
         "OdsCode::new",
         "NhsNumber::new",
-        "NhsNumber::check_digit"
+        "NhsNumber::check_digit",
+        "HealthService::from_slug"
       ]
     },
     {
       "name": "nhs-ods",
       "path": "nhs-ods",
       "docs": "https://docs.rs/nhs-ods",
-      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. In development, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
+      "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. From 0.3.1, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
       "entry_points": [
         "read_gp_practices",
         "read_nhs_trusts",
@@ -52,7 +53,10 @@
         "Directory::lookup",
         "Directory::lookup_on",
         "Directory::by_kind",
-        "Directory::open_on"
+        "Directory::by_health_service",
+        "Directory::open_on",
+        "Organisation::health_service",
+        "OrganisationKind::health_service"
       ]
     },
     {
@@ -119,7 +123,7 @@
     {
       "name": "nhs-cli",
       "path": "nhs-cli",
-      "summary": "The nhs fake command generates fake data, and nhs ods (0.1.1 or later) looks ODS codes up in CSV exports. Version 0.2.5 adds ets.csv and wlhbsite.csv to both commands.",
+      "summary": "The nhs fake command generates fake data using long descriptive kebab-case options (such as nhs-england-gp-practices and nhs-wales-local-health-boards), and nhs ods (0.1.1 or later) looks ODS codes up in CSV exports.",
       "entry_points": [
         "nhs fake",
         "nhs ods"
@@ -143,7 +147,7 @@
           "platforms": ["macOS", "Linux", "Windows"],
           "command": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.sh | sh",
           "powershell": "powershell -ExecutionPolicy ByPass -c \"irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex\"",
-          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with nhs-cli 0.2.5."
+          "note": "Configured in dist-workspace.toml; shell and PowerShell installers ship starting with nhs-cli 0.2.6."
         },
         {
           "method": "winget",
@@ -151,6 +155,20 @@
           "command": "winget install nhs",
           "package_id": "nhs-rust.nhs",
           "note": "Waiting for approval: https://github.com/microsoft/winget-pkgs/pull/515209"
+        },
+        {
+          "method": "Chocolatey",
+          "platforms": ["Windows"],
+          "command": "choco install nhs",
+          "package_id": "nhs",
+          "note": "Awaiting initial publishing and moderation on the Chocolatey Community Repository."
+        },
+        {
+          "method": "Scoop",
+          "platforms": ["Windows"],
+          "bucket": "https://github.com/nhs-rust/scoop-bucket",
+          "command": "scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket && scoop install nhs-rust/nhs",
+          "note": "Awaiting initial publishing of nhs-rust/scoop-bucket."
         },
         {
           "method": "Cargo",

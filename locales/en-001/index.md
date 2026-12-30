@@ -6,11 +6,16 @@ Look up a GP practice by its ODS code, find a medicine in the dm+d dictionary, o
 
 Translations: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
-## The NHS in England
+## The four UK health services
 
-The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. `nhs-ods` 0.3.1 or later also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.
+The UK has no single NHS. Health is devolved, so each of the four UK nations runs its own public health service, with its own bodies, rules, and data:
 
-The organisations behind the data:
+- **NHS England** (England): the primary focus of these crates — ODS exports, the English Prescribing Dataset (EPD), dm+d, and TRUD.
+- **NHS Wales** (*GIG Cymru*, Wales): supported via the ODS exports for Welsh local health boards and sites (`wlhb.csv`, `wlhbsite.csv`), shared England-and-Wales GP practice and trust exports (`epraccur.csv`, `etr.csv`, `ets.csv`), and the UK-wide dm+d dictionary.
+- **NHS Scotland** (Scotland): supported via `nhs-ods` 0.3.1+ for Scottish health board (`RO190`) and GP practice (`RO227`) records from saved ORD XML (`ord`) or FHIR R4 JSON (`fhir`), and the UK-wide dm+d dictionary.
+- **Health and Social Care in Northern Ireland** (HSC / HSCNI, Northern Ireland): Northern Ireland's public health service is named *Health and Social Care in Northern Ireland* rather than "NHS Northern Ireland". It is represented explicitly alongside the other three services in `nhs_core::HealthService` (`nhs::HealthService`), and Northern Ireland also uses the UK-wide dm+d dictionary.
+
+The organisations behind the NHS England data:
 
 - **Department of Health and Social Care (DHSC)**: the government department responsible for the NHS in England. In March 2025 the government announced that NHS England would be merged into DHSC, with completion planned for 2027.
 - **NHS England**: runs the NHS in England day to day, and sets its data standards.
@@ -27,13 +32,13 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 
 ## Crates
 
-The `nhs` crate is a thin wrapper that re-exports the other crates, each behind a feature: `ods` (on by default), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full` for all of them. `nhs-core` holds the types they share, such as ODS codes and NHS numbers, and is always included.
+The `nhs` crate is a thin wrapper that re-exports the other crates, each behind a feature: `ods` (on by default), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, or `full` for all of them. `nhs-core` holds the types they share, such as ODS codes, NHS numbers, and `HealthService` (the four UK public health services), and is always included.
 
 ### [nhs-ods](topics/nhs-ods/): who is this organisation?
 
 Every NHS organisation has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organisations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
 
-`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind` / `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind`, `by_health_service`, and `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
 
 `nhs-ods` 0.3.1 or later also reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`), and adds the optional `ord` feature for saved ORD XML and the optional `fhir` feature for saved FHIR R4 JSON (including CodeSystem role histories) for Scottish boards, Scottish GP practices and integrated care boards (ICBs). Site generation and lookup require `nhs-cli` 0.2.5 or later.
 
@@ -63,9 +68,11 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
+choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
 

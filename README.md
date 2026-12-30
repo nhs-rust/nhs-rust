@@ -5,11 +5,16 @@ Rust crates for the National Health Service (NHS) in England: its organisation c
 - Website: https://nhs-rust.github.io/ (in English, Chinese, Hindi, Welsh, and Arabic)
 - Repository: https://github.com/nhs-rust/nhs-rust
 
-## The NHS in England
+## The four UK health services
 
-The UK has no single NHS. Health is devolved, so each UK nation runs its own health service, with its own bodies, rules, and data. These crates focus on data from England. They also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. `nhs-ods` 0.3.1 or later also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.
+The UK has no single NHS. Health is devolved, so each of the four UK nations runs its own public health service, with its own bodies, rules, and data:
 
-The organisations behind the data:
+- **NHS England** (England): the primary focus of these crates — ODS exports, the English Prescribing Dataset (EPD), dm+d, and TRUD.
+- **NHS Wales** (*GIG Cymru*, Wales): supported via the ODS exports for Welsh local health boards and sites (`wlhb.csv`, `wlhbsite.csv`), shared England-and-Wales GP practice and trust exports (`epraccur.csv`, `etr.csv`, `ets.csv`), and the UK-wide dm+d dictionary.
+- **NHS Scotland** (Scotland): supported via `nhs-ods` 0.3.1+ for Scottish health board (`RO190`) and GP practice (`RO227`) records from saved ORD XML (`ord`) or FHIR R4 JSON (`fhir`), and the UK-wide dm+d dictionary.
+- **Health and Social Care in Northern Ireland** (HSC / HSCNI, Northern Ireland): Northern Ireland's public health service is named *Health and Social Care in Northern Ireland* rather than "NHS Northern Ireland". It is represented explicitly alongside the other three services in `nhs_core::HealthService` (re-exported as `nhs::HealthService` and `nhs_ods::HealthService`), and Northern Ireland also uses the UK-wide dm+d dictionary.
+
+The organisations behind the NHS England data:
 
 - **Department of Health and Social Care (DHSC)**: the government department responsible for the NHS in England. In March 2025 the government announced that NHS England would be merged into DHSC, with completion planned for 2027.
 - **NHS England**: runs the NHS in England day to day, and sets its data standards.
@@ -29,7 +34,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | Crate | Purpose |
 |---|---|
 | [`nhs`](https://crates.io/crates/nhs) | Thin wrapper: every crate below, behind feature flags. |
-| [`nhs-core`](nhs-core/) | Shared types and rules: ODS codes, NHS numbers, dates. |
+| [`nhs-core`](nhs-core/) | Shared types and rules: ODS codes, NHS numbers, UK health services, dates. |
 | [`nhs-ods`](nhs-ods/) | Offline Organisation Data Service lookup: GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, Welsh local health boards and sites by ODS code. |
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
@@ -39,7 +44,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 
 ### nhs
 
-A thin wrapper. It always includes `nhs-core` at the crate root (`nhs::OdsCode`, `nhs::NhsNumber`, `nhs::Date`), and adds the other crates as modules when you turn on their features:
+A thin wrapper. It always includes `nhs-core` at the crate root (`nhs::OdsCode`, `nhs::NhsNumber`, `nhs::HealthService`, `nhs::Date`), and adds the other crates as modules when you turn on their features:
 
 | Feature | Module | Crate |
 |---|---|---|
@@ -68,7 +73,7 @@ cargo run --example fake_prescribing --features epd,fake
 
 Every NHS organisation has an **ODS code**: for example, a GP practice has a code like `A81001`, and an NHS trust has a code like `RJ1`. Other NHS datasets name organisations only by these codes, so to turn a code into a name, a type, and an open or closed status, you need ODS.
 
-`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind` / `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
+`nhs-ods` loads the ODS CSV exports (`epraccur.csv` for GP practices, `etr.csv` for NHS trusts, `eccg.csv` for Sub-ICB locations, `eauth.csv` for NHS England regions, `epcn.csv` for primary care networks, and `wlhb.csv` for Welsh local health boards) into a `Directory`, then `lookup` tells you whether a code is open, closed, or unknown (`lookup_on` checks as of a given date, and `by_kind`, `by_health_service`, and `open_on` filter the directory). It works offline. Download the exports from NHS England Digital.
 
 `nhs-ods` 0.3.1 or later also reads NHS trust sites (`ets.csv`) and Welsh local health board sites (`wlhbsite.csv`), and adds the optional `ord` feature for saved ORD XML and the optional `fhir` feature for saved FHIR R4 JSON (including CodeSystem role histories) for Scottish boards, Scottish GP practices and integrated care boards (ICBs). Site generation and lookup require `nhs-cli` 0.2.5 or later.
 
@@ -98,14 +103,16 @@ Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS
 brew install nhs-rust/tap/nhs   # Homebrew, on macOS or Linux
 sudo apt install nhs            # apt, on Debian or Ubuntu (after adding the repository)
 winget install nhs              # winget, on Windows
+choco install nhs               # Chocolatey, on Windows
+scoop install nhs-rust/nhs      # Scoop, on Windows (after adding the nhs-rust bucket)
 cargo install nhs-cli           # or with Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # requires GHCR read access
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # requires GHCR read access
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 ```
 
 The GHCR image is private. Without package access, run `bin/container build` from a checkout and use `nhs:latest` locally. See the [container instructions](nhs-cli/README.md#with-podman-or-docker).
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209). Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), the Chocolatey package awaits initial publishing to the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
 
 On Debian or Ubuntu, add the [signed apt repository](nhs-cli/README.md#debian-and-ubuntu) (`https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`) and run `sudo apt install nhs`. Shell and PowerShell installers built with `cargo-dist` ship from `nhs-cli` 0.2.6.
 

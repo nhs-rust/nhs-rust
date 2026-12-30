@@ -32,11 +32,11 @@ sudo apt install nhs
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 
-在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，批准后即可用 `winget install nhs` 安装。
+在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，Chocolatey 软件包正等待首次发布到 Chocolatey 社区仓库，Scoop 软件源（`nhs-rust/scoop-bucket`）也正等待首次发布。发布和批准后即可用 `winget install nhs`、`choco install nhs` 或 `scoop install nhs-rust/nhs`（先运行 `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`）安装。
 
 ## 查询 ODS 代码：`nhs ods`
 
-从 `nhs-cli` 0.2.5 开始，`nhs ods` 可读取 `ets.csv`（NHS 信托下属站点）和 `wlhbsite.csv`（威尔士地方卫生委员会下属站点）。使用 `nhs fake ets`、`nhs fake wlhbsite` 或 `nhs fake all` 生成文件。
+从 `nhs-cli` 0.2.5 开始，`nhs ods` 可读取 `ets.csv`（NHS 信托下属站点）和 `wlhbsite.csv`（威尔士地方卫生委员会下属站点）。使用 `nhs fake nhs-england-trust-sites`、`nhs fake nhs-wales-local-health-board-sites` 或 `nhs fake all` 生成文件。
 
 把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`ets.csv`、`wlhbsite.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
 
@@ -55,23 +55,22 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## 生成虚构数据：`nhs fake`
 
-数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型有 `epraccur`（默认）、`etr`、`wlhb`、`ets`、`wlhbsite`、`eccg`、`eauth`、`epcn`、`epcncorepartnerdetails`、`epd`、`dmd`、`nhs-number` 和 `all`：
+数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型采用描述性的长短横线命名（kebab-case）：`nhs-england-gp-practices`（默认）、`nhs-england-trusts`、`nhs-wales-local-health-boards`、`nhs-england-trust-sites`、`nhs-wales-local-health-board-sites`、`nhs-england-sub-icb-locations`、`nhs-england-regions`、`nhs-england-primary-care-networks`、`nhs-england-primary-care-network-memberships`、`nhs-england-prescribing-dataset`、`nhs-uk-dictionary-of-medicines-and-devices`、`nhs-numbers` 和 `all`：
 
 ```sh
-nhs fake epraccur -n 100 -o epraccur.csv
-nhs fake epd -n 1000 -o epd.csv
-nhs fake dmd -n 50 -o fake-dmd
-nhs fake nhs-number -n 20 --seed 7
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
+nhs fake nhs-wales-local-health-boards -n 10 -o wlhb.csv
+nhs fake nhs-england-prescribing-dataset -n 1000 -o epd.csv
+nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd
+nhs fake nhs-numbers -n 20 --seed 7
 nhs fake all -n 100 -o fake-data
 nhs ods --dir fake-data ZH001 ZB001
 ```
 
-`nhs fake dmd` 要求药品数量至少为 1。
+`nhs fake nhs-uk-dictionary-of-medicines-and-devices` 要求药品数量至少为 1。
 
 从 0.2.1 版起，`nhs fake all` 会生成至少六种药品和足够覆盖 `--practices` 指定诊所数量的 ODS 记录。命令会在写入前检查处方月份。使用 `--force` 时，只有在新文件写入成功后，才会逐个替换原有的普通文件。
 
-每次运行生成不同的数据。命令会把所选的种子输出到标准错误；要完全重现某次运行，请使用相同的选项，并加上 `--seed` 和该数字。`dmd` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
-
-`nhs ods` 和 `nhs fake dmd` 需要 0.1.1 或更高版本。`epcn` 和 `epcncorepartnerdetails` 需要 0.2.0 或更高版本。在 0.2.0 之前，不加 `--seed` 时始终使用种子 1。
+每次运行生成不同的数据。命令会把所选的种子输出到标准错误；要完全重现某次运行，请使用相同的选项，并加上 `--seed` 和该数字。`nhs-uk-dictionary-of-medicines-and-devices` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
 
 翻译： [العربية](../../../ar-001/topics/nhs-سطر-الأوامر/), [Cymraeg](../../../cy-001/topics/nhs-llinell-orchymyn/), [English](../../../en-001/topics/nhs-cli/), [हिन्दी](../../../hi-001/topics/nhs-कमांड-लाइन/), [中文](../../../zh-001/topics/nhs-命令行工具/)

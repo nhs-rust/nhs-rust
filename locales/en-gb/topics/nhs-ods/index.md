@@ -7,6 +7,17 @@ Also available as `nhs::ods`.
 - Crate: https://crates.io/crates/nhs-ods
 - Documentation: https://docs.rs/nhs-ods
 
+## UK health services
+
+The UK has four devolved public health services, represented by `HealthService`:
+
+- **NHS England** (`HealthService::NhsEngland`)
+- **NHS Wales** (`HealthService::NhsWales`)
+- **NHS Scotland** (`HealthService::NhsScotland`)
+- **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; Northern Ireland's public health service is named *Health and Social Care in Northern Ireland*, not "NHS Northern Ireland")
+
+Use `OrganisationKind::health_service` for single-service kinds, `Organisation::health_service` to classify shared England-and-Wales CSV records (`epraccur.csv`, `etr.csv`, `ets.csv`) via their national grouping (`W00` for NHS Wales, `Y54`–`Y63` for NHS England), and `Directory::by_health_service` to filter a directory by service.
+
 ## Supported exports
 
 All use the ODS standard 27-column CSV layout, except for primary care networks, which have 12 columns. There is no header row, and dates are `YYYYMMDD`.

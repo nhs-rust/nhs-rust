@@ -1,6 +1,6 @@
 //! Organisations.
 
-use crate::OdsCode;
+use crate::{HealthService, OdsCode};
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
@@ -52,6 +52,23 @@ impl OrganisationKind {
             Self::PrimaryCareNetwork => "primary care network",
             Self::NhsTrustSite => "NHS trust site",
             Self::LocalHealthBoardSite => "local health board site",
+        }
+    }
+
+    /// The UK health service for kinds that belong to a single nation's
+    /// service.
+    ///
+    /// Returns `None` for exports shared across NHS England and NHS Wales
+    /// (`GpPractice`, `NhsTrust`, and `NhsTrustSite`). For a loaded record,
+    /// use [`Organisation::health_service`], which also checks its national
+    /// grouping.
+    pub const fn health_service(self) -> Option<HealthService> {
+        match self {
+            Self::SubIcbLocation | Self::NhsEnglandRegion | Self::PrimaryCareNetwork => {
+                Some(HealthService::NhsEngland)
+            }
+            Self::LocalHealthBoard | Self::LocalHealthBoardSite => Some(HealthService::NhsWales),
+            Self::GpPractice | Self::NhsTrust | Self::NhsTrustSite => None,
         }
     }
 }
@@ -187,5 +204,27 @@ impl Organisation {
     /// True if the organisation was not open on `date` (not yet opened, or already closed).
     pub fn is_closed_on(&self, date: Date) -> bool {
         !self.is_open_on(date)
+    }
+
+    /// The UK health service that this organisation belongs to, when it can be
+    /// determined from its [`OrganisationKind`] or ODS national grouping.
+    ///
+    /// Kinds specific to one service return that service directly. For shared
+    /// England-and-Wales exports (`epraccur`, `etr`, `ets`), national grouping
+    /// `W00` identifies [`HealthService::NhsWales`] and NHS England
+    /// commissioning region codes (`Y54`–`Y63`) identify
+    /// [`HealthService::NhsEngland`]. Returns `None` when the national
+    /// grouping is absent or unrecognised.
+    pub fn health_service(&self) -> Option<HealthService> {
+        if let Some(service) = self.kind.health_service() {
+            return Some(service);
+        }
+        match self.national_grouping.trim().to_ascii_uppercase().as_str() {
+            "W00" => Some(HealthService::NhsWales),
+            "Y54" | "Y55" | "Y56" | "Y57" | "Y58" | "Y59" | "Y60" | "Y61" | "Y62" | "Y63" => {
+                Some(HealthService::NhsEngland)
+            }
+            _ => None,
+        }
     }
 }

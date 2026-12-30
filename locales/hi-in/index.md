@@ -6,11 +6,16 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 
 अनुवाद: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
-## इंग्लैंड में NHS
+## UK की चार सार्वजनिक स्वास्थ्य सेवाएँ
 
-यूनाइटेड किंगडम में कोई एक NHS नहीं है। स्वास्थ्य एक हस्तांतरित (devolved) विषय है, इसलिए UK का हर राष्ट्र अपनी स्वास्थ्य सेवा ख़ुद चलाता है, जिसकी अपनी संस्थाएँ, नियम और डेटा हैं। ये crates मुख्य रूप से इंग्लैंड के डेटा के लिए हैं। ये पूरे UK के dm+d शब्दकोश और वेल्स के स्थानीय स्वास्थ्य बोर्डों के ODS निर्यात को भी पढ़ सकते हैं। `nhs-ods` 0.3.1 या बाद का संस्करण ORD XML या FHIR R4 JSON फ़ाइलों से स्कॉटलैंड के स्वास्थ्य बोर्ड और GP प्रैक्टिस के रिकॉर्ड भी पढ़ता है।
+यूनाइटेड किंगडम में कोई एक NHS नहीं है। स्वास्थ्य एक हस्तांतरित (devolved) विषय है, इसलिए UK के चारों राष्ट्र अपनी-अपनी सार्वजनिक स्वास्थ्य सेवा चलाते हैं, जिनकी अपनी संस्थाएँ, नियम और डेटा हैं:
 
-डेटा के पीछे की संस्थाएँ:
+- **NHS England** (इंग्लैंड): इन crates का मुख्य केंद्र — ODS निर्यात, इंग्लैंड प्रिस्क्रिप्शन डेटासेट (EPD), dm+d और TRUD।
+- **NHS Wales** (*GIG Cymru*, वेल्स): वेल्स के स्थानीय स्वास्थ्य बोर्डों और केंद्रों के ODS निर्यात (`wlhb.csv`, `wlhbsite.csv`), इंग्लैंड व वेल्स के साझा GP प्रैक्टिस और ट्रस्ट निर्यात (`epraccur.csv`, `etr.csv`, `ets.csv`), और पूरे UK के dm+d शब्दकोश के माध्यम से समर्थित।
+- **NHS Scotland** (स्कॉटलैंड): `nhs-ods` 0.3.1 या बाद के संस्करण में सहेजी गई ORD XML (`ord`) या FHIR R4 JSON (`fhir`) फ़ाइलों से स्कॉटलैंड के स्वास्थ्य बोर्ड (`RO190`) और GP प्रैक्टिस (`RO227`) के रिकॉर्ड, साथ ही पूरे UK का dm+d शब्दकोश समर्थित है।
+- **Health and Social Care in Northern Ireland** (HSC / HSCNI, उत्तरी आयरलैंड): उत्तरी आयरलैंड की सार्वजनिक स्वास्थ्य सेवा का नाम *Health and Social Care in Northern Ireland* है, "NHS Northern Ireland" नहीं। इसे अन्य तीनों सेवाओं के साथ `nhs_core::HealthService` (`nhs::HealthService`) में स्पष्ट रूप से मॉडल किया गया है, और उत्तरी आयरलैंड में भी पूरे UK का dm+d शब्दकोश प्रयुक्त होता है।
+
+NHS England के डेटा के पीछे की संस्थाएँ:
 
 - **स्वास्थ्य और सामाजिक देखभाल विभाग (DHSC)**: इंग्लैंड में NHS के लिए ज़िम्मेदार सरकारी विभाग। मार्च 2025 में सरकार ने घोषणा की कि NHS England का DHSC में विलय किया जाएगा, जिसे 2027 में पूरा करने की योजना है।
 - **NHS England**: इंग्लैंड में NHS का रोज़मर्रा का संचालन करता है, और इसके डेटा मानक तय करता है।
@@ -27,13 +32,13 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 
 ## Crates
 
-`nhs` crate एक पतला आवरण (wrapper) है जो अन्य crates को अलग-अलग feature के पीछे फिर से निर्यात करता है: `ods` (डिफ़ॉल्ट रूप से चालू), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, या सबके लिए `full`। `nhs-core` में इनके साझा प्रकार हैं, जैसे ODS कोड और NHS नंबर, और यह हमेशा शामिल रहता है।
+`nhs` crate एक पतला आवरण (wrapper) है जो अन्य crates को अलग-अलग feature के पीछे फिर से निर्यात करता है: `ods` (डिफ़ॉल्ट रूप से चालू), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, या सबके लिए `full`। `nhs-core` में इनके साझा प्रकार हैं, जैसे ODS कोड, NHS नंबर और `HealthService` (UK की चारों सार्वजनिक स्वास्थ्य सेवाएँ), और यह हमेशा शामिल रहता है।
 
 ### [nhs-ods](topics/nhs-संगठन-डेटा-सेवा/): यह कौन-सा संगठन है?
 
 हर NHS संगठन का एक **ODS कोड** होता है: उदाहरण के लिए, GP प्रैक्टिस का कोड `A81001` जैसा होता है, और NHS ट्रस्ट का कोड `RJ1` जैसा। अन्य NHS डेटासेट संगठनों को केवल इन्हीं कोड से बताते हैं, इसलिए किसी कोड को नाम, प्रकार, और खुली या बंद स्थिति में बदलने के लिए आपको ODS चाहिए।
 
-`nhs-ods` ODS के CSV निर्यात (GP प्रैक्टिस के लिए `epraccur.csv`, NHS ट्रस्ट के लिए `etr.csv`, Sub-ICB स्थानों के लिए `eccg.csv`, NHS England क्षेत्रों के लिए `eauth.csv`, प्राथमिक देखभाल नेटवर्क के लिए `epcn.csv` और वेल्स के स्थानीय स्वास्थ्य बोर्डों के लिए `wlhb.csv`) को एक `Directory` में लोड करता है, फिर `lookup` बताता है कि कोई कोड खुला है, बंद है, या अज्ञात है (`lookup_on` किसी दी गई तारीख़ की स्थिति जाँचता है, और `by_kind` / `open_on` फ़िल्टर करते हैं)। यह ऑफ़लाइन काम करता है। निर्यात NHS England Digital से डाउनलोड करें।
+`nhs-ods` ODS के CSV निर्यात (GP प्रैक्टिस के लिए `epraccur.csv`, NHS ट्रस्ट के लिए `etr.csv`, Sub-ICB स्थानों के लिए `eccg.csv`, NHS England क्षेत्रों के लिए `eauth.csv`, प्राथमिक देखभाल नेटवर्क के लिए `epcn.csv` और वेल्स के स्थानीय स्वास्थ्य बोर्डों के लिए `wlhb.csv`) को एक `Directory` में लोड करता है, फिर `lookup` बताता है कि कोई कोड खुला है, बंद है, या अज्ञात है (`lookup_on` किसी दी गई तारीख़ की स्थिति जाँचता है, और `by_kind`, `by_health_service` तथा `open_on` फ़िल्टर करते हैं)। यह ऑफ़लाइन काम करता है। निर्यात NHS England Digital से डाउनलोड करें।
 
 `nhs-ods` 0.3.1 या बाद का संस्करण NHS ट्रस्ट के केंद्रों (`ets.csv`) और वेल्स के स्थानीय स्वास्थ्य बोर्ड के केंद्रों (`wlhbsite.csv`) का डेटा भी पढ़ता है। `nhs-ods` में वैकल्पिक फ़ीचर `ord` सहेजी गई ORD XML फ़ाइलें और वैकल्पिक फ़ीचर `fhir` सहेजी गई FHIR R4 JSON फ़ाइलें (CodeSystem भूमिका इतिहास सहित) पढ़ता है, जिनसे स्कॉटलैंड के स्वास्थ्य बोर्ड, वहाँ की GP प्रैक्टिस और एकीकृत देखभाल बोर्ड (ICB) के रिकॉर्ड जाँचे जा सकते हैं। केंद्रों का डेटा बनाने और खोजने के लिए `nhs-cli` 0.2.5 या बाद का संस्करण चाहिए।
 
@@ -63,9 +68,11 @@ ODS कोड से GP प्रैक्टिस खोजें, dm+d शब
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
+choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
 

@@ -6,11 +6,16 @@ Chwiliwch am bractis meddyg teulu yn ôl ei god ODS, dewch o hyd i feddyginiaeth
 
 Cyfieithiadau: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](../en-001/), [हिन्दी](../hi-001/), [中文](../zh-001/)
 
-## Y GIG yn Lloegr
+## Pedwar gwasanaeth iechyd y DU
 
-Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o wledydd y DU yn rhedeg ei gwasanaeth iechyd ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun. Mae’r crates hyn yn canolbwyntio ar ddata o Loegr. Maent hefyd yn cefnogi geiriadur dm+d y DU gyfan ac allforiad ODS ar gyfer byrddau iechyd lleol Cymru. Mae `nhs-ods` 0.3.1 neu ddiweddarach hefyd yn darllen cofnodion byrddau iechyd a phractisau meddygon teulu yn yr Alban o ffeiliau XML ORD neu JSON FHIR R4.
+Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o bedair gwlad y DU yn rhedeg ei gwasanaeth iechyd cyhoeddus ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun:
 
-Y sefydliadau y tu ôl i'r data:
+- **NHS England** (Lloegr): prif ffocws y crates hyn — allforion ODS, Set Ddata Rhagnodi Lloegr (EPD), dm+d a TRUD.
+- **NHS Wales** (*GIG Cymru*, Cymru): cefnogir drwy allforion ODS ar gyfer byrddau iechyd lleol Cymru a'u safleoedd (`wlhb.csv`, `wlhbsite.csv`), allforion practisau meddygon teulu ac ymddiriedolaethau a rennir rhwng Lloegr a Chymru (`epraccur.csv`, `etr.csv`, `ets.csv`), a geiriadur dm+d y DU gyfan.
+- **NHS Scotland** (Yr Alban): cefnogir drwy `nhs-ods` 0.3.1+ ar gyfer cofnodion byrddau iechyd (`RO190`) a phractisau meddygon teulu (`RO227`) yn yr Alban o XML ORD (`ord`) neu JSON FHIR R4 (`fhir`) wedi'u cadw, a geiriadur dm+d y DU gyfan.
+- **Health and Social Care in Northern Ireland** (HSC / HSCNI, Gogledd Iwerddon): enw gwasanaeth iechyd cyhoeddus Gogledd Iwerddon yw *Health and Social Care in Northern Ireland* yn hytrach na "NHS Northern Ireland". Cynrychiolir y pedwar gwasanaeth yn benodol yn `nhs_core::HealthService` (`nhs::HealthService`), ac mae Gogledd Iwerddon hefyd yn defnyddio geiriadur dm+d y DU gyfan.
+
+Y sefydliadau y tu ôl i ddata NHS England:
 
 - **Yr Adran Iechyd a Gofal Cymdeithasol (DHSC)**: adran y llywodraeth sy'n gyfrifol am y GIG yn Lloegr. Ym mis Mawrth 2025 cyhoeddodd y llywodraeth y byddai NHS England yn cael ei uno â'r DHSC, gyda'r bwriad o gwblhau hynny yn 2027.
 - **NHS England**: yn rhedeg y GIG yn Lloegr o ddydd i ddydd, ac yn gosod ei safonau data.
@@ -27,13 +32,13 @@ Sut mae presgripsiwn yn troi'n ddata: mae meddyg teulu neu ragnodwr arall yn ysg
 
 ## Crates
 
-Haen denau yw'r crate `nhs` sy'n ail-allforio'r cratiau eraill, pob un y tu ôl i nodwedd (feature): `ods` (ymlaen yn ddiofyn), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, neu `full` ar gyfer pob un. Mae `nhs-core` yn cynnwys y mathau y maent yn eu rhannu, megis codau ODS a rhifau GIG, ac mae bob amser wedi'i gynnwys.
+Haen denau yw'r crate `nhs` sy'n ail-allforio'r cratiau eraill, pob un y tu ôl i nodwedd (feature): `ods` (ymlaen yn ddiofyn), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, neu `full` ar gyfer pob un. Mae `nhs-core` yn cynnwys y mathau y maent yn eu rhannu, megis codau ODS, rhifau GIG a `HealthService` (pedwar gwasanaeth iechyd cyhoeddus y DU), ac mae bob amser wedi'i gynnwys.
 
 ### [nhs-ods](topics/nhs-gwasanaeth-data-sefydliadau/): pa sefydliad yw hwn?
 
 Mae gan bob sefydliad yn y GIG **god ODS**: er enghraifft, mae gan bractis meddyg teulu god fel `A81001`, ac mae gan ymddiriedolaeth GIG god fel `RJ1`. Mae setiau data eraill y GIG yn enwi sefydliadau drwy'r codau hyn yn unig, felly i droi cod yn enw, math, a statws agored neu ar gau, mae angen ODS arnoch.
 
-Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England, `epcn.csv` ar gyfer rhwydweithiau gofal sylfaenol a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (mae `lookup_on` yn gwirio ar ddyddiad penodol, ac mae `by_kind` a `open_on` yn hidlo'r cyfeiriadur). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
+Mae `nhs-ods` yn llwytho allforion CSV ODS (`epraccur.csv` ar gyfer practisau meddygon teulu, `etr.csv` ar gyfer ymddiriedolaethau'r GIG, `eccg.csv` ar gyfer lleoliadau Sub-ICB, `eauth.csv` ar gyfer rhanbarthau NHS England, `epcn.csv` ar gyfer rhwydweithiau gofal sylfaenol a `wlhb.csv` ar gyfer byrddau iechyd lleol Cymru) i `Directory`, yna mae `lookup` yn dweud wrthych a yw cod yn agored, ar gau, neu'n anhysbys (mae `lookup_on` yn gwirio ar ddyddiad penodol, ac mae `by_kind`, `by_health_service` a `open_on` yn hidlo'r cyfeiriadur). Mae'n gweithio all-lein. Lawrlwythwch yr allforion o NHS England Digital.
 
 Mae `nhs-ods` 0.3.1 neu ddiweddarach hefyd yn darllen safleoedd ymddiriedolaethau’r GIG (`ets.csv`) a safleoedd byrddau iechyd lleol Cymru (`wlhbsite.csv`). Yn `nhs-ods`, mae’r nodwedd ddewisol `ord` yn darllen XML ORD wedi’i gadw ac mae’r nodwedd ddewisol `fhir` yn darllen JSON FHIR R4 wedi’i gadw (gan gynnwys hanes rolau CodeSystem) ar gyfer byrddau iechyd a phractisau meddygon teulu yn yr Alban a byrddau gofal integredig (ICB). Mae angen `nhs-cli` 0.2.5 neu ddiweddarach i gynhyrchu safleoedd a chwilio amdanynt.
 
@@ -63,9 +68,11 @@ Ni ddylai profion ac arddangosiadau fod angen data go iawn y GIG. Mae `nhs-fake`
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
+choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
-podman run --rm ghcr.io/nhs-rust/nhs fake epraccur -n 10   # Podman (or docker)
-nhs fake epraccur -n 100 -o epraccur.csv
+podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)
+nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 nhs ods ZZ0001
 ```
 

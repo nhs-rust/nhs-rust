@@ -286,3 +286,98 @@ fn physical_lines_include_blank_lines_and_quoted_newlines() {
         ));
     }
 }
+
+#[test]
+fn health_service_classification_and_directory_filtering() {
+    assert_eq!(
+        OrganisationKind::SubIcbLocation.health_service(),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        OrganisationKind::NhsEnglandRegion.health_service(),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        OrganisationKind::PrimaryCareNetwork.health_service(),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        OrganisationKind::LocalHealthBoard.health_service(),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(
+        OrganisationKind::LocalHealthBoardSite.health_service(),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(OrganisationKind::GpPractice.health_service(), None);
+    assert_eq!(OrganisationKind::NhsTrust.health_service(), None);
+    assert_eq!(OrganisationKind::NhsTrustSite.health_service(), None);
+
+    let mut ods = Directory::new();
+    ods.extend(read_gp_practices(fixture("epraccur.csv")).unwrap());
+    ods.extend(read_nhs_trusts(fixture("etr.csv")).unwrap());
+    ods.extend(read_local_health_boards(fixture("wlhb.csv")).unwrap());
+    ods.extend(read_local_health_board_sites(fixture("wlhbsite.csv")).unwrap());
+    ods.extend(read_sub_icb_locations(fixture("eccg.csv")).unwrap());
+    ods.extend(read_nhs_england_regions(fixture("eauth.csv")).unwrap());
+    ods.extend(read_primary_care_networks(fixture("epcn.csv")).unwrap());
+    ods.extend(
+        read_gp_practices(
+            "W99001,WELSH SURGERY,w00,7A1,,,,,,,20010401,,ACTIVE\n\
+             X99001,UNKNOWN GROUPING,,,,,,,,,,20010401,,ACTIVE\n"
+                .as_bytes(),
+        )
+        .unwrap(),
+    );
+
+    assert_eq!(
+        ods.lookup("Y99001")
+            .organisation()
+            .unwrap()
+            .health_service(),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        ods.lookup("W99001")
+            .organisation()
+            .unwrap()
+            .health_service(),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(
+        ods.lookup("X99001")
+            .organisation()
+            .unwrap()
+            .health_service(),
+        None
+    );
+    assert_eq!(
+        ods.lookup("7Z1").organisation().unwrap().health_service(),
+        Some(HealthService::NhsWales)
+    );
+
+    let england_codes: Vec<_> = ods
+        .by_health_service(HealthService::NhsEngland)
+        .map(|o| o.code.as_str())
+        .collect();
+    assert!(england_codes.contains(&"Y99001"));
+    assert!(england_codes.contains(&"RZZ"));
+    assert!(!england_codes.contains(&"7Z1"));
+    assert!(!england_codes.contains(&"W99001"));
+    assert!(!england_codes.contains(&"X99001"));
+
+    let wales_codes: Vec<_> = ods
+        .by_health_service(HealthService::NhsWales)
+        .map(|o| o.code.as_str())
+        .collect();
+    assert!(wales_codes.contains(&"7Z1"));
+    assert!(wales_codes.contains(&"W99001"));
+    assert!(!wales_codes.contains(&"Y99001"));
+
+    assert_eq!(ods.by_health_service(HealthService::NhsScotland).count(), 0);
+    assert_eq!(
+        ods.by_health_service(HealthService::HealthAndSocialCareNorthernIreland)
+            .count(),
+        0
+    );
+}

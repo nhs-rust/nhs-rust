@@ -104,7 +104,7 @@ $linux_intel
 
   test do
     assert_match "EXAMPLE", shell_output("#{bin}/nhs fake")
-    assert_match(/^999\\d{7}\$/, shell_output("#{bin}/nhs fake nhs-number -n 1"))
+    assert_match(/^999\\d{7}\$/, shell_output("#{bin}/nhs fake nhs-numbers -n 1"))
   end
 end
 EOF

@@ -84,7 +84,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'What Rust crates are in the nhs-rust workspace?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes and NHS numbers), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and hash index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command: nhs fake generates fake data, and nhs ods looks up ODS codes).'
+							text: 'The workspace contains eight crates: nhs (a thin wrapper that re-exports the others behind feature flags), nhs-core (shared types such as ODS codes, NHS numbers, and the four UK health services), nhs-ods (offline ODS organisation lookups), nhs-dmd (dm+d weekly XML release parser and hash index), nhs-trud (TRUD API client with SHA-256 verification, optional PGP verification, and archive extraction), nhs-epd (streaming English Prescribing Dataset CSV reader with exact decimals), nhs-fake (deterministic fake data for tests), and nhs-cli (the nhs command: nhs fake generates fake data, and nhs ods looks up ODS codes).'
 						}
 					},
 					{
@@ -100,7 +100,7 @@ export function homeSchema(): Record<string, unknown> {
 						name: 'Which UK health services do these crates cover?',
 						acceptedAnswer: {
 							'@type': 'Answer',
-							text: 'Health is devolved across the UK nations. These crates focus on data from NHS England, and also support the UK-wide dm+d dictionary and the ODS export for Welsh local health boards. The development version also reads Scottish health board and GP practice records from ORD XML or FHIR R4 JSON.'
+							text: 'Health is devolved across the four UK nations: NHS England (England), NHS Wales (Wales), NHS Scotland (Scotland), and Health and Social Care in Northern Ireland (Northern Ireland, which is named Health and Social Care in Northern Ireland rather than NHS Northern Ireland). nhs-core models all four via HealthService. The crates focus on NHS England data, and also support the UK-wide dm+d dictionary, NHS Wales local health boards and sites (wlhb.csv, wlhbsite.csv), and NHS Scotland health board and GP practice records from ORD XML or FHIR R4 JSON.'
 						}
 					},
 					{

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Print one archive's SHA-256 for the Homebrew and winget generators.
+# Print one archive's SHA-256 for the Homebrew, winget, Chocolatey, and Scoop generators.
 # With a release URL, download the archive and require the release's
 # SHA256SUMS. Local test builds may supply just the archives.
 set -eu

@@ -17,6 +17,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Generate fake NHS data for tests and demos
+    #[command(after_help = fake::ODS_HELP)]
     Fake(fake::Args),
     /// Look ODS codes up in the published CSV exports
     ///
@@ -38,7 +39,7 @@ pub fn run() -> ExitCode {
     };
     match result {
         Ok(code) => code,
-        // The reader went away, as in `nhs fake epd | head`.
+        // The reader went away, as in `nhs fake nhs-england-prescribing-dataset | head`.
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("nhs: {e}");

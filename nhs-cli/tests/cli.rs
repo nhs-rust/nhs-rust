@@ -27,17 +27,17 @@ fn reported_seed(out: &Output) -> String {
 #[test]
 fn each_run_is_random_and_its_seed_repeats_it() {
     for kind in [
-        "epraccur",
-        "etr",
-        "wlhb",
-        "ets",
-        "wlhbsite",
-        "eccg",
-        "eauth",
-        "epcn",
-        "epcncorepartnerdetails",
-        "epd",
-        "nhs-number",
+        "nhs-england-gp-practices",
+        "nhs-england-trusts",
+        "nhs-wales-local-health-boards",
+        "nhs-england-trust-sites",
+        "nhs-wales-local-health-board-sites",
+        "nhs-england-sub-icb-locations",
+        "nhs-england-regions",
+        "nhs-england-primary-care-networks",
+        "nhs-england-primary-care-network-memberships",
+        "nhs-england-prescribing-dataset",
+        "nhs-numbers",
     ] {
         let first = nhs(&["fake", kind, "-n", "50"]);
         assert!(first.status.success(), "{first:?}");
@@ -130,20 +130,55 @@ fn all_writes_readable_files_and_will_not_overwrite() {
 #[test]
 fn bad_arguments_fail() {
     for args in [
-        &["fake", "epd", "--month", "2026-13"][..],
-        &["fake", "epd", "--practices", "0"],
+        &[
+            "fake",
+            "nhs-england-prescribing-dataset",
+            "--month",
+            "2026-13",
+        ][..],
+        &[
+            "fake",
+            "nhs-england-prescribing-dataset",
+            "--practices",
+            "0",
+        ],
         &["fake", "all"],
-        &["fake", "dmd"],
+        &["fake", "nhs-uk-dictionary-of-medicines-and-devices"],
         &["fake", "patients"],
     ] {
         assert!(!nhs(args).status.success(), "{args:?}");
+    }
+    // Former short names are rejected after renaming to descriptive kebab-case.
+    for retired in [
+        "epraccur",
+        "etr",
+        "wlhb",
+        "ets",
+        "wlhbsite",
+        "eccg",
+        "eauth",
+        "epcn",
+        "epcncorepartnerdetails",
+        "epd",
+        "dmd",
+        "nhs-number",
+    ] {
+        let out = nhs(&["fake", retired]);
+        assert_eq!(out.status.code(), Some(2), "{retired}");
     }
 }
 
 #[test]
 fn a_closed_pipe_is_not_an_error() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_nhs"))
-        .args(["fake", "epd", "-n", "100000", "--seed", "1"])
+        .args([
+            "fake",
+            "nhs-england-prescribing-dataset",
+            "-n",
+            "100000",
+            "--seed",
+            "1",
+        ])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -156,7 +191,14 @@ fn a_closed_pipe_is_not_an_error() {
 
 #[test]
 fn months_are_checked_and_used() {
-    let out = nhs(&["fake", "epd", "-n", "3", "--month", "2024-02"]);
+    let out = nhs(&[
+        "fake",
+        "nhs-england-prescribing-dataset",
+        "-n",
+        "3",
+        "--month",
+        "2024-02",
+    ]);
     assert!(out.status.success(), "{out:?}");
     let rows: Vec<_> = nhs_epd::Reader::new(out.stdout.as_slice())
         .unwrap()
@@ -172,7 +214,7 @@ fn months_are_checked_and_used() {
         "2026-09-01",
         "+026-09",
     ] {
-        let out = nhs(&["fake", "epd", "--month", month]);
+        let out = nhs(&["fake", "nhs-england-prescribing-dataset", "--month", month]);
         assert_eq!(out.status.code(), Some(2), "{month}");
         assert!(
             String::from_utf8_lossy(&out.stderr).contains("2026-09"),
@@ -186,13 +228,13 @@ fn too_many_nhs_numbers_writes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("numbers.txt");
     let all = dir.path().join("all");
-    for (kind, output) in [("nhs-number", &file), ("all", &all)] {
+    for (kind, output) in [("nhs-numbers", &file), ("all", &all)] {
         let out = nhs(&["fake", kind, "-n", "909092", "-o", output.to_str().unwrap()]);
         assert_eq!(out.status.code(), Some(1), "{out:?}");
         assert!(String::from_utf8_lossy(&out.stderr).contains("909091"));
         assert!(!output.exists(), "{kind}");
     }
-    let out = nhs(&["fake", "nhs-number", "-n", "909091"]);
+    let out = nhs(&["fake", "nhs-numbers", "-n", "909091"]);
     assert!(out.status.success());
     assert_eq!(out.stdout.iter().filter(|&&b| b == b'\n').count(), 909_091);
 }
@@ -203,7 +245,7 @@ fn a_single_file_is_kept_unless_forced() {
     let file = dir.path().join("etr.csv");
     let path = file.to_str().unwrap();
     std::fs::write(&file, "keep me").unwrap();
-    let out = nhs(&["fake", "etr", "-o", path]);
+    let out = nhs(&["fake", "nhs-england-trusts", "-o", path]);
     assert_eq!(out.status.code(), Some(1));
     let message = String::from_utf8_lossy(&out.stderr).into_owned();
     assert!(
@@ -213,9 +255,17 @@ fn a_single_file_is_kept_unless_forced() {
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "keep me");
 
     assert!(
-        nhs(&["fake", "etr", "--force", "-n", "1", "-o", path])
-            .status
-            .success()
+        nhs(&[
+            "fake",
+            "nhs-england-trusts",
+            "--force",
+            "-n",
+            "1",
+            "-o",
+            path
+        ])
+        .status
+        .success()
     );
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(
@@ -225,7 +275,12 @@ fn a_single_file_is_kept_unless_forced() {
 
     // Other errors name the file and do not suggest --force.
     let missing = dir.path().join("no/such/dir.csv");
-    let out = nhs(&["fake", "etr", "-o", missing.to_str().unwrap()]);
+    let out = nhs(&[
+        "fake",
+        "nhs-england-trusts",
+        "-o",
+        missing.to_str().unwrap(),
+    ]);
     let message = String::from_utf8_lossy(&out.stderr).into_owned();
     assert!(
         message.contains("dir.csv") && !message.contains("--force"),
@@ -241,6 +296,33 @@ fn no_arguments_prints_help() {
     let help = String::from_utf8(out.stdout).unwrap();
     assert!(help.contains("Usage: nhs"), "{help}");
     assert!(help.contains("fake") && help.contains("ods"), "{help}");
+}
+
+#[test]
+fn fake_help_places_ods_explanation_at_the_end() {
+    let out = nhs(&["fake", "--help"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let help = String::from_utf8(out.stdout).unwrap();
+    let (before_about_ods, about_ods) = help
+        .split_once("About ODS (Organisation Data Service):")
+        .expect("missing About ODS section in `nhs fake --help`");
+    assert!(
+        !before_about_ods.contains("ODS"),
+        "expected no mention of ODS before the About ODS section:\n{before_about_ods}"
+    );
+    assert!(before_about_ods.contains("Options:"), "{before_about_ods}");
+    for expected in [
+        "What it is:",
+        "Where it comes from:",
+        "NHS England Digital",
+        "Why it matters:",
+        "How we use it:",
+    ] {
+        assert!(
+            about_ods.contains(expected),
+            "missing {expected:?} in:\n{about_ods}"
+        );
+    }
 }
 
 const PRACTICES: &str = "\
@@ -335,12 +417,18 @@ fn standalone_site_exports_match_the_bundle_and_work_without_parents() {
             .status
             .success()
     );
-    for (kind, code) in [("ets", "ZH008"), ("wlhbsite", "ZB008")] {
-        let file = format!("{kind}.csv");
+    for (kind, file, code) in [
+        ("nhs-england-trust-sites", "ets.csv", "ZH008"),
+        (
+            "nhs-wales-local-health-board-sites",
+            "wlhbsite.csv",
+            "ZB008",
+        ),
+    ] {
         let out = nhs(&["fake", kind, "--seed", "1"]);
         assert!(out.status.success(), "{out:?}");
-        assert_eq!(out.stdout, std::fs::read(bundle.join(&file)).unwrap());
-        std::fs::write(dir.path().join(&file), &out.stdout).unwrap();
+        assert_eq!(out.stdout, std::fs::read(bundle.join(file)).unwrap());
+        std::fs::write(dir.path().join(file), &out.stdout).unwrap();
         for (date, state) in [("2015-01-01", "open"), ("2026-01-01", "closed")] {
             let out = nhs(&["ods", "--dir", path, "--on", date, code]);
             assert!(out.status.success(), "{out:?}");
@@ -353,8 +441,8 @@ fn standalone_site_exports_match_the_bundle_and_work_without_parents() {
         let refused = nhs(&["fake", "all", "--seed", "2", "-o", path]);
         assert_eq!(refused.status.code(), Some(1));
         assert!(!dir.path().join("epraccur.csv").exists());
-        assert_eq!(std::fs::read(dir.path().join(&file)).unwrap(), out.stdout);
-        std::fs::remove_file(dir.path().join(&file)).unwrap();
+        assert_eq!(std::fs::read(dir.path().join(file)).unwrap(), out.stdout);
+        std::fs::remove_file(dir.path().join(file)).unwrap();
     }
 }
 
@@ -385,15 +473,37 @@ fn dmd_writes_a_release_and_will_not_overwrite() {
     let dir = tempfile::tempdir().unwrap();
     let out_dir = dir.path().join("release");
     let path = out_dir.to_str().unwrap();
-    let out = nhs(&["fake", "dmd", "-n", "0", "--force", "-o", path]);
+    let out = nhs(&[
+        "fake",
+        "nhs-uk-dictionary-of-medicines-and-devices",
+        "-n",
+        "0",
+        "--force",
+        "-o",
+        path,
+    ]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(String::from_utf8_lossy(&out.stderr).contains("at least one medicine"));
     assert!(!out_dir.exists());
-    let out = nhs(&["fake", "dmd", "-n", "1000000", "-o", path]);
+    let out = nhs(&[
+        "fake",
+        "nhs-uk-dictionary-of-medicines-and-devices",
+        "-n",
+        "1000000",
+        "-o",
+        path,
+    ]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(!out_dir.exists());
 
-    let out = nhs(&["fake", "dmd", "-n", "3", "-o", path]);
+    let out = nhs(&[
+        "fake",
+        "nhs-uk-dictionary-of-medicines-and-devices",
+        "-n",
+        "3",
+        "-o",
+        path,
+    ]);
     assert!(out.status.success(), "{out:?}");
     let release = nhs_dmd::Release::from_dir(&out_dir).unwrap();
     assert_eq!(release.ampp.ampps.items.len(), 12);
@@ -401,14 +511,27 @@ fn dmd_writes_a_release_and_will_not_overwrite() {
     // One file that is already there stops all of them.
     let vtm = out_dir.join("f_vtm2_3010126.xml");
     std::fs::remove_file(&vtm).unwrap();
-    let out = nhs(&["fake", "dmd", "-n", "4", "-o", path]);
+    let out = nhs(&[
+        "fake",
+        "nhs-uk-dictionary-of-medicines-and-devices",
+        "-n",
+        "4",
+        "-o",
+        path,
+    ]);
     assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stderr).contains("--force"));
     assert!(!vtm.exists());
     assert!(
-        nhs(&["fake", "dmd", "--force", "-o", path])
-            .status
-            .success()
+        nhs(&[
+            "fake",
+            "nhs-uk-dictionary-of-medicines-and-devices",
+            "--force",
+            "-o",
+            path,
+        ])
+        .status
+        .success()
     );
 }
 
@@ -417,10 +540,10 @@ fn invalid_epd_requests_leave_outputs_untouched() {
     let dir = tempfile::tempdir().unwrap();
     let old = dir.path().join("epd.csv");
     std::fs::write(&old, "keep me").unwrap();
-    for kind in ["epd", "all"] {
+    for kind in ["nhs-england-prescribing-dataset", "all"] {
         for destination in [
             dir.path().join("new"),
-            if kind == "epd" {
+            if kind == "nhs-england-prescribing-dataset" {
                 old.clone()
             } else {
                 dir.path().to_owned()
@@ -542,7 +665,7 @@ fn a_file_in_place_of_the_output_directory_is_preserved() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("bundle");
     std::fs::write(&path, "keep me").unwrap();
-    for kind in ["all", "dmd"] {
+    for kind in ["all", "nhs-uk-dictionary-of-medicines-and-devices"] {
         let out = nhs(&["fake", kind, "--force", "-o", path.to_str().unwrap()]);
         assert_eq!(out.status.code(), Some(1));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "keep me");
@@ -559,7 +682,13 @@ fn force_leaves_a_symlink_and_its_target_untouched() {
     let target = dir.path().join("original");
     std::fs::write(&target, "keep me").unwrap();
     std::os::unix::fs::symlink(&target, &path).unwrap();
-    let out = nhs(&["fake", "epd", "--force", "-o", path.to_str().unwrap()]);
+    let out = nhs(&[
+        "fake",
+        "nhs-england-prescribing-dataset",
+        "--force",
+        "-o",
+        path.to_str().unwrap(),
+    ]);
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(std::fs::read_link(path).unwrap(), target);
     assert_eq!(std::fs::read_to_string(target).unwrap(), "keep me");

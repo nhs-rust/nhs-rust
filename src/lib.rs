@@ -5,7 +5,7 @@
 //!
 //! | Feature | Module | Crate |
 //! |---|---|---|
-//! | always | the crate root | `nhs-core`: [`OdsCode`], [`NhsNumber`], [`Date`] |
+//! | always | the crate root | `nhs-core`: [`OdsCode`], [`NhsNumber`], [`Date`], [`HealthService`] |
 //! | `ods` (default) | `nhs::ods` | `nhs-ods` |
 //! | `dmd` | `nhs::dmd` | `nhs-dmd` |
 //! | `epd` | `nhs::epd` | `nhs-epd` |
@@ -17,7 +17,7 @@
 //!
 //! To install the `nhs` command itself, install the `nhs-cli` crate.
 
-pub use nhs_core::{Date, Error, NhsNumber, OdsCode};
+pub use nhs_core::{Date, Error, HealthService, NhsNumber, OdsCode};
 
 /// The command line, as a library. Re-exports [`nhs_cli`].
 #[cfg(feature = "cli")]

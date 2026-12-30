@@ -9,7 +9,7 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | Crate | Path | What it does |
 |---|---|---|
 | `nhs` | `src/` | Thin wrapper; re-exports the other crates behind feature flags (`ods` is the default). |
-| `nhs-core` | `nhs-core/` | Shared types and rules: `OdsCode`, `NhsNumber`, `Date`. Logic used by more than one crate goes here. |
+| `nhs-core` | `nhs-core/` | Shared types and rules: `OdsCode`, `NhsNumber`, `HealthService`, `Date`. Logic used by more than one crate goes here. |
 | `nhs-cli` | `nhs-cli/` | The `nhs` command line (`nhs fake`, `nhs ods`). |
 | `nhs-fake` | `nhs-fake/` | Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers. |
 | `nhs-ods` | `nhs-ods/` | ODS CSV readers (`epraccur`, `etr`, `ets`, `wlhb`, `wlhbsite`, `eccg`, `eauth`, `epcn`, `epcncorepartnerdetails`), optional ORD XML (`ord`) and FHIR R4 JSON (`fhir`) role histories, and offline `Directory` lookups (`lookup`, `lookup_on`, `open_on`, `by_kind`). |
@@ -37,6 +37,8 @@ bin/check-crypto                         # every cryptographic package is in the
 bin/test-ci-local                        # self-tests for ci-changes, ci-local, and 4-mirror pre-push hook
 bin/brew-formula VERSION                 # print the Homebrew formula for a release built by release.yml, and write its bottles to target/bottles
 bin/winget-manifests VERSION             # write the winget manifests for that release to target/winget
+bin/choco-package VERSION                # write the Chocolatey package files for that release to target/choco
+bin/scoop-manifest VERSION               # write the Scoop manifest for that release to target/scoop/bucket/nhs.json
 bin/build-deb                            # build target/deb/nhs_*.deb (amd64, arm64; Podman or Docker)
 bin/container build [IMAGE]              # build the OCI container image (Containerfile; Podman or Docker)
 bin/container test [IMAGE]               # smoke-test the OCI container image (non-root, read-only, bind mount)
