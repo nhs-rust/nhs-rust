@@ -86,6 +86,11 @@ pub fn read_gp_practices<R: Read>(reader: R) -> Result<Vec<Organisation>, Error>
     read_standard(reader, OrganisationKind::GpPractice)
 }
 
+/// Read a community pharmacy / dispensary export (`edispensary.csv`, England and Wales).
+pub fn read_dispensaries<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
+    read_standard(reader, OrganisationKind::Dispensary)
+}
+
 /// Read an NHS trust export (`etr.csv`).
 pub fn read_nhs_trusts<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::NhsTrust)
@@ -196,6 +201,10 @@ fn read_organisations<R: Read, T>(
     project: impl Fn(Organisation, Option<OdsCode>) -> T,
 ) -> Result<Vec<T>, Error> {
     let is_gp = kind == OrganisationKind::GpPractice;
+    let has_status = matches!(
+        kind,
+        OrganisationKind::GpPractice | OrganisationKind::Dispensary
+    );
     let is_network = kind == OrganisationKind::PrimaryCareNetwork;
     let layout = if is_network { NETWORK } else { STANDARD };
     let mut out = Vec::new();
@@ -228,7 +237,7 @@ fn read_organisations<R: Read, T>(
             postcode: row.col(layout.postcode).to_owned(),
             open_date: row.date(layout.open_date, "open date")?,
             close_date: row.date(layout.close_date, "close date")?,
-            status: if is_gp {
+            status: if has_status {
                 Status::from_code(row.col(13))
             } else {
                 None

@@ -9,6 +9,7 @@
 //! | Export | File | Reader | Kind |
 //! |---|---|---|---|
 //! | GP practices | `epraccur.csv` | [`read_gp_practices`] | [`OrganisationKind::GpPractice`] |
+//! | Dispensaries / pharmacies | `edispensary.csv` | [`read_dispensaries`] | [`OrganisationKind::Dispensary`] |
 //! | NHS trusts | `etr.csv` | [`read_nhs_trusts`] | [`OrganisationKind::NhsTrust`] |
 //! | Local health boards (Wales) | `wlhb.csv` | [`read_local_health_boards`] | [`OrganisationKind::LocalHealthBoard`] |
 //! | NHS trust sites | `ets.csv` | [`read_nhs_trust_sites`] | [`OrganisationKind::NhsTrustSite`] |
@@ -66,6 +67,7 @@ mod organisation;
 #[cfg(any(feature = "ord", feature = "fhir"))]
 mod period;
 mod reader;
+pub mod roles;
 
 /// A calendar date in an ODS export (`YYYYMMDD` in CSV, `YYYY-MM-DD` in ORD XML and FHIR JSON).
 pub type Date = nhs_core::Date;
@@ -76,7 +78,7 @@ pub use membership::NetworkMembership;
 pub use nhs_core::{HealthService, OdsCode};
 pub use organisation::{Organisation, OrganisationKind, Status, TrustSite};
 pub use reader::{
-    read_gp_practices, read_local_health_board_sites, read_local_health_boards,
+    read_dispensaries, read_gp_practices, read_local_health_board_sites, read_local_health_boards,
     read_network_memberships, read_nhs_england_regions, read_nhs_trust_sites,
     read_nhs_trust_sites_with_operators, read_nhs_trusts, read_primary_care_networks,
     read_standard, read_sub_icb_locations,

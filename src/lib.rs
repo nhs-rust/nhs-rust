@@ -9,6 +9,7 @@
 //! | `ods` (default) | `nhs::ods` | `nhs-ods` |
 //! | `dmd` | `nhs::dmd` | `nhs-dmd` |
 //! | `epd` | `nhs::epd` | `nhs-epd` |
+//! | `wpd` | `nhs::wpd` | `nhs-wpd` |
 //! | `trud` | `nhs::trud` | `nhs-trud`, with unzip |
 //! | `pgp` | `nhs::trud` | adds PGP signature verification |
 //! | `fake` | `nhs::fake` | `nhs-fake` |
@@ -30,6 +31,10 @@ pub use nhs_dmd as dmd;
 /// English Prescribing Dataset. Re-exports [`nhs_epd`].
 #[cfg(feature = "epd")]
 pub use nhs_epd as epd;
+
+/// Welsh GP Prescribing Data Extract (NWSSP). Re-exports [`nhs_wpd`].
+#[cfg(feature = "wpd")]
+pub use nhs_wpd as wpd;
 
 /// Fake data for tests and demos. Re-exports [`nhs_fake`].
 #[cfg(feature = "fake")]

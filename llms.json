@@ -33,6 +33,7 @@
       "summary": "Offline ODS lookup for GP practices, NHS trusts, Sub-ICB locations, NHS England regions, primary care networks, and Welsh local health boards. From 0.3.1, site CSV readers and optional ORD XML role histories (feature ord) for Scottish boards, Scottish GP practices and ICBs. The optional fhir feature reads saved FHIR R4 JSON and joins CodeSystem lookups.",
       "entry_points": [
         "read_gp_practices",
+        "read_dispensaries",
         "read_nhs_trusts",
         "read_local_health_boards",
         "read_sub_icb_locations",
@@ -56,7 +57,8 @@
         "Directory::by_health_service",
         "Directory::open_on",
         "Organisation::health_service",
-        "OrganisationKind::health_service"
+        "OrganisationKind::health_service",
+        "roles::health_service"
       ]
     },
     {
@@ -106,14 +108,38 @@
       ]
     },
     {
+      "name": "nhs-wpd",
+      "path": "nhs-wpd",
+      "docs": "https://docs.rs/nhs-wpd",
+      "summary": "Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV reader (GPDataFile, ChemSubstance, Address) with exact decimals, Date month boundaries, and Serde support.",
+      "entry_points": [
+        "Reader::from_path",
+        "Reader::new",
+        "read_chemical_substances",
+        "read_practice_addresses",
+        "YearMonth::first_day",
+        "YearMonth::last_day",
+        "YearMonth::contains"
+      ]
+    },
+    {
       "name": "nhs-fake",
       "path": "nhs-fake",
-      "summary": "Deterministic fake ODS exports, dm+d releases, EPD rows, and NHS numbers for tests. Version 0.3.1 adds trust and Welsh board sites.",
+      "summary": "Deterministic fake ODS exports (including dispensaries, trust sites, and Welsh board sites), dm+d releases, EPD rows, NWSSP Welsh GP prescribing extracts, and NHS numbers for tests.",
       "entry_points": [
         "Fake::new",
         "Fake::write_ods",
         "Fake::validate_epd",
         "Fake::write_epd",
+        "Fake::validate_wpd",
+        "Fake::write_wpd",
+        "Fake::write_wpd_chemical_substances",
+        "Fake::write_wpd_addresses",
+        "Fake::write_wales_dd_organisations",
+        "Fake::write_wales_dd_specialties",
+        "Fake::write_wales_dd_administrative_categories",
+        "Fake::write_wales_dd_ethnic_groups",
+        "Fake::write_wales_dd_health_geographies",
         "Fake::write_dmd",
         "Fake::write_trud_releases",
         "Fake::nhs_numbers"

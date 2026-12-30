@@ -344,3 +344,165 @@ fn organisation_counts_must_fit_in_ten_characters() {
     }
     assert!(out.is_empty());
 }
+
+#[test]
+fn welsh_prescribing_files_join_to_boards_practices_and_substances() {
+    use OrganisationKind::*;
+    let fake = Fake::new(7);
+    let practices = 40;
+
+    let mut boards = Directory::new();
+    boards.extend(
+        read_standard(
+            ods(7, LocalHealthBoard, practices).as_slice(),
+            LocalHealthBoard,
+        )
+        .unwrap(),
+    );
+    let mut gps = Directory::new();
+    gps.extend(read_standard(ods(7, GpPractice, practices).as_slice(), GpPractice).unwrap());
+
+    let mut wpd = Vec::new();
+    fake.write_wpd(2026, 9, practices, 50, &mut wpd).unwrap();
+    let rows: Vec<_> = nhs_wpd::Reader::new(wpd.as_slice())
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(rows.len(), 50);
+
+    let mut chem_csv = Vec::new();
+    fake.write_wpd_chemical_substances(&mut chem_csv).unwrap();
+    let chemicals: std::collections::HashMap<_, _> =
+        nhs_wpd::read_chemical_substances(chem_csv.as_slice())
+            .unwrap()
+            .into_iter()
+            .map(|c| (c.code, c.name))
+            .collect();
+
+    let mut addr_csv = Vec::new();
+    fake.write_wpd_addresses(2026, 9, practices, &mut addr_csv)
+        .unwrap();
+    let addresses: std::collections::HashMap<_, _> =
+        nhs_wpd::read_practice_addresses(addr_csv.as_slice())
+            .unwrap()
+            .into_iter()
+            .map(|a| (a.practice_code.clone(), a))
+            .collect();
+    assert_eq!(addresses.len(), practices);
+
+    for row in &rows {
+        let hb = boards.get(&row.health_board_ods_code().unwrap()).unwrap();
+        assert!(hb.is_open());
+        assert_eq!(hb.kind, LocalHealthBoard);
+        let practice = gps.get(&row.practice_ods_code().unwrap()).unwrap();
+        assert_eq!(addresses[&row.practice_code].practice_name, practice.name);
+        assert_eq!(addresses[&row.practice_code].health_board, row.health_board);
+        assert!(chemicals.contains_key(row.chemical_substance_code()));
+        assert!(row.actual_cost <= row.nic);
+    }
+
+    // Invalid address arguments fail without writing.
+    let mut bad = Vec::new();
+    for err in [
+        fake.write_wpd_addresses(2026, 0, 5, &mut bad),
+        fake.write_wpd_addresses(10_000, 9, 5, &mut bad),
+        fake.write_wpd_addresses(2026, 9, Fake::MAX_ORGANISATIONS + 1, &mut bad),
+    ] {
+        assert_eq!(err.unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
+    }
+    assert!(bad.is_empty());
+
+    // Dispensaries read back with ACTIVE/INACTIVE status.
+    let disp_csv = ods(7, Dispensary, 16);
+    let dispensaries = nhs_ods::read_dispensaries(disp_csv.as_slice()).unwrap();
+    assert_eq!(dispensaries.len(), 16);
+    assert_eq!(dispensaries[0].code.as_str(), "ZD0001");
+    assert_eq!(dispensaries[0].status, Some(nhs_ods::Status::Active));
+    assert_eq!(dispensaries[7].status, Some(nhs_ods::Status::Closed));
+}
+
+#[test]
+fn wales_data_dictionary_reference_code_lists_are_deterministic_and_join_to_boards() {
+    let fake = Fake::new(11);
+    let boards: Directory = read_standard(
+        ods(11, OrganisationKind::LocalHealthBoard, 20).as_slice(),
+        OrganisationKind::LocalHealthBoard,
+    )
+    .unwrap()
+    .into_iter()
+    .collect();
+
+    let mut orgs = Vec::new();
+    fake.write_wales_dd_organisations(45, &mut orgs).unwrap();
+    let orgs_text = String::from_utf8(orgs).unwrap();
+    let org_lines: Vec<_> = orgs_text.lines().collect();
+    assert_eq!(org_lines.len(), 46);
+    assert!(org_lines[0].starts_with("Code,Name,OrganisationType,NationalGrouping"));
+    assert!(
+        org_lines
+            .iter()
+            .any(|l| l.contains(",Local Health Board,W00,"))
+    );
+    assert!(org_lines.iter().any(|l| l.contains(",NHS Trust,W00,")));
+    assert!(
+        org_lines
+            .iter()
+            .any(|l| l.contains(",Special Health Authority,W00,"))
+    );
+    assert!(org_lines.iter().any(|l| l.contains(",INACTIVE,")));
+    let first_lhb_code = org_lines[1].split(',').next().unwrap();
+    assert!(boards.lookup(first_lhb_code).is_open());
+
+    let mut specs = Vec::new();
+    fake.write_wales_dd_specialties(16, &mut specs).unwrap();
+    let specs_text = String::from_utf8(specs).unwrap();
+    assert_eq!(specs_text.lines().count(), 17);
+    assert!(specs_text.contains(",Main Specialty,"));
+    assert!(specs_text.contains(",Treatment Function,"));
+    assert!(specs_text.contains(",INACTIVE,"));
+
+    let mut admin = Vec::new();
+    fake.write_wales_dd_administrative_categories(&mut admin)
+        .unwrap();
+    let admin_text = String::from_utf8(admin).unwrap();
+    assert_eq!(admin_text.lines().count(), 7);
+    assert!(admin_text.contains("01,NHS Patient,ACTIVE"));
+    assert!(admin_text.contains("99,Administrative Category Code not known,ACTIVE"));
+
+    let mut ethnic = Vec::new();
+    fake.write_wales_dd_ethnic_groups(&mut ethnic).unwrap();
+    let ethnic_text = String::from_utf8(ethnic).unwrap();
+    assert_eq!(ethnic_text.lines().count(), 19);
+    assert!(ethnic_text.contains("\"AZ\",\"White\""));
+    assert!(ethnic_text.contains("\"99\",\"Not known\""));
+
+    let mut geos = Vec::new();
+    fake.write_wales_dd_health_geographies(50, &mut geos)
+        .unwrap();
+    let geos_text = String::from_utf8(geos).unwrap();
+    let geo_lines: Vec<_> = geos_text.lines().collect();
+    assert_eq!(geo_lines.len(), 51);
+    for row in geo_lines.iter().skip(1) {
+        let cols: Vec<_> = row.split(',').collect();
+        assert_eq!(cols.len(), 8);
+        assert!(cols[0].starts_with("ZC"));
+        assert!(boards.lookup(cols[2]).is_open(), "{row}");
+    }
+
+    // Seed determinism and count validation.
+    let mut again = Vec::new();
+    Fake::new(11)
+        .write_wales_dd_specialties(16, &mut again)
+        .unwrap();
+    assert_eq!(String::from_utf8(again).unwrap(), specs_text);
+
+    let mut bad = Vec::new();
+    for err in [
+        fake.write_wales_dd_organisations(Fake::MAX_ORGANISATIONS + 1, &mut bad),
+        fake.write_wales_dd_specialties(Fake::MAX_ORGANISATIONS + 1, &mut bad),
+        fake.write_wales_dd_health_geographies(Fake::MAX_ORGANISATIONS + 1, &mut bad),
+    ] {
+        assert_eq!(err.unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
+    }
+    assert!(bad.is_empty());
+}

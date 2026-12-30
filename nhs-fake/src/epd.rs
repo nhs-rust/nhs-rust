@@ -10,7 +10,7 @@ BNF_CHEMICAL_SUBSTANCE_CODE,BNF_CHEMICAL_SUBSTANCE,BNF_PRESENTATION_CODE,BNF_PRE
 QUANTITY,ITEMS,TOTAL_QUANTITY,ADQ_USAGE,NIC,ACTUAL_COST,UNIDENTIFIED,SNOMED_CODE";
 
 /// Invented substance, strength in milligrams, unit, and price per unit in pence.
-const PRODUCTS: [(&str, u64, &str, u64); 6] = [
+pub(crate) const PRODUCTS: [(&str, u64, &str, u64); 6] = [
     ("Examplamol", 500, "tablet", 3),
     ("Fictiprofen", 200, "tablet", 4),
     ("Mockicillin", 250, "capsule", 9),
@@ -138,14 +138,34 @@ impl Fake {
 
     /// The first practice open in `month` (`YYYYMM`), searching all `practices`
     /// from index `start` and wrapping round.
-    fn open_practice(&self, month: &str, start: usize, practices: usize) -> Option<Organisation> {
+    pub(crate) fn open_practice(
+        &self,
+        month: &str,
+        start: usize,
+        practices: usize,
+    ) -> Option<Organisation> {
+        self.open_practice_with_index(month, start, practices)
+            .map(|(_, org)| org)
+    }
+
+    pub(crate) fn open_practice_with_index(
+        &self,
+        month: &str,
+        start: usize,
+        practices: usize,
+    ) -> Option<(usize, Organisation)> {
         (start..practices)
             .chain(0..start)
-            .map(|index| self.organisation(OrganisationKind::GpPractice, index))
-            .find(|practice| practice.is_open_in(month))
+            .map(|index| {
+                (
+                    index,
+                    self.organisation(OrganisationKind::GpPractice, index),
+                )
+            })
+            .find(|(_, practice)| practice.is_open_in(month))
     }
 }
 
-fn pounds(pence: u64) -> String {
+pub(crate) fn pounds(pence: u64) -> String {
     format!("{}.{:02}", pence / 100, pence % 100)
 }

@@ -1,6 +1,6 @@
 # nhs-fake
 
-Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, NHS numbers, and TRUD release lists. Everything is invented. No real organisation, patient, medicine, or price is included.
+Deterministic fake NHS data for tests, demos, and benchmarks: ODS CSV exports, dm+d releases, English Prescribing Dataset rows, NWSSP NHS Wales GP prescribing files, NHS numbers, and TRUD release lists. Everything is invented. No real organisation, patient, medicine, or price is included.
 
 Also available as `nhs::fake`, with the `fake` feature of the `nhs` crate.
 
@@ -37,7 +37,7 @@ The same seed always gives the same data. Practice codes and names depend only o
 
 Primary care networks (`OrganisationKind::PrimaryCareNetwork`) and `write_network_memberships`, which says which practice is in which network, need version 0.2.0 or later. Networks join to the Sub-ICB locations, and memberships to the practices and networks, of the same seed and count.
 
-Starting with `nhs-fake` 0.3.1, `Fake::write_ods` accepts `OrganisationKind::NhsTrustSite` and `OrganisationKind::LocalHealthBoardSite`. Generate `etr.csv` and `ets.csv` with the same seed and row count to match each site to its operating trust in column 15. Welsh sites in `wlhbsite.csv` leave that column blank.
+Starting with `nhs-fake` 0.3.1, `Fake::write_ods` accepts `OrganisationKind::NhsTrustSite` and `OrganisationKind::LocalHealthBoardSite`. Generate `etr.csv` and `ets.csv` with the same seed and row count to match each site to its operating trust in column 15. Welsh sites in `wlhbsite.csv` leave that column blank. `Fake::write_ods` also supports `OrganisationKind::Dispensary` (`edispensary.csv`, `ZD...` codes), `Fake::write_wpd`, `Fake::write_wpd_chemical_substances`, and `Fake::write_wpd_addresses` generate matching NWSSP NHS Wales GP prescribing extracts, and `Fake::write_wales_dd_organisations`, `Fake::write_wales_dd_specialties`, `Fake::write_wales_dd_administrative_categories`, `Fake::write_wales_dd_ethnic_groups`, and `Fake::write_wales_dd_health_geographies` generate NHS Wales Data Dictionary (`datadictionary.wales.nhs.uk`) reference code lists.
 
 The first six medicines of a dm+d release are the ones in the prescribing rows, with the same codes, names, and prices, so write at least six to join them. Each medicine has two pack sizes and two suppliers. Every eighth has a historic code, and every eighth actual pack is discontinued. The release has the seven main files, barcodes, BNF codes, and historic codes, but not the VTM ingredient or trade family files. `write_dmd` needs version 0.1.1 or later.
 
@@ -49,7 +49,7 @@ From version 0.2.1, use `Fake::validate_epd` to check the arguments before creat
 
 | Field | Value |
 |---|---|
-| Organisation code | Starts `ZZ`, `ZT`, `ZW`, `ZH`, `ZB`, `ZS`, `ZR`, or `ZP` |
+| Organisation code | Starts `ZZ`, `ZD`, `ZT`, `ZW`, `ZH`, `ZB`, `ZS`, `ZR`, or `ZP` |
 | Organisation name | Starts `EXAMPLE` |
 | Postcode | Starts `ZZ99` |
 | Telephone | `01632 960000` to `960999`, reserved by Ofcom for drama |

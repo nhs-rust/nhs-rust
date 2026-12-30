@@ -85,6 +85,7 @@ pkg_nhs_fake=false
 pkg_nhs_ods=false
 pkg_nhs_dmd=false
 pkg_nhs_epd=false
+pkg_nhs_wpd=false
 pkg_nhs_trud=false
 docs=false
 site=false
@@ -151,22 +152,24 @@ classify_path() {
             pkg_nhs=true
             ;;
 
-        # `nhs-core` is depended on by `nhs-ods`, `nhs-epd`, `nhs-fake`, and so their dependents.
+        # `nhs-core` is depended on by `nhs-ods`, `nhs-epd`, `nhs-wpd`, `nhs-fake`, and so their dependents.
         nhs-core/*)
             rust=true
             pkg_nhs_core=true
             pkg_nhs_ods=true
             pkg_nhs_epd=true
+            pkg_nhs_wpd=true
             pkg_nhs_fake=true
             pkg_nhs_cli=true
             pkg_nhs=true
             ;;
 
-        # `nhs-ods` is depended on by `nhs`, `nhs-cli`, `nhs-epd`, and `nhs-fake`.
+        # `nhs-ods` is depended on by `nhs`, `nhs-cli`, `nhs-epd`, `nhs-wpd`, and `nhs-fake`.
         nhs-ods/*)
             rust=true
             pkg_nhs_ods=true
             pkg_nhs_epd=true
+            pkg_nhs_wpd=true
             pkg_nhs_fake=true
             pkg_nhs_cli=true
             pkg_nhs=true
@@ -187,6 +190,15 @@ classify_path() {
         nhs-epd/*)
             rust=true
             pkg_nhs_epd=true
+            pkg_nhs_fake=true
+            pkg_nhs_cli=true
+            pkg_nhs=true
+            ;;
+
+        # `nhs-wpd` is depended on by `nhs`, and dev-depended on by `nhs-fake` and `nhs-cli`.
+        nhs-wpd/*)
+            rust=true
+            pkg_nhs_wpd=true
             pkg_nhs_fake=true
             pkg_nhs_cli=true
             pkg_nhs=true
@@ -283,6 +295,7 @@ if [ "$rust" = "true" ]; then
         [ "$pkg_nhs_ods" = "true" ] &&
         [ "$pkg_nhs_dmd" = "true" ] &&
         [ "$pkg_nhs_epd" = "true" ] &&
+        [ "$pkg_nhs_wpd" = "true" ] &&
         [ "$pkg_nhs_trud" = "true" ];
     }; then
         crates="all"
@@ -295,6 +308,7 @@ if [ "$rust" = "true" ]; then
             "nhs-ods:$pkg_nhs_ods" \
             "nhs-dmd:$pkg_nhs_dmd" \
             "nhs-epd:$pkg_nhs_epd" \
+            "nhs-wpd:$pkg_nhs_wpd" \
             "nhs-trud:$pkg_nhs_trud"; do
             name="${pair%%:*}"
             flag="${pair#*:}"

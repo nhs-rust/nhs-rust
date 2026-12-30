@@ -19,8 +19,9 @@ pub struct Args {
     on: Option<Date>,
 }
 
-const FILES: [(OrganisationKind, &str); 8] = [
+const FILES: [(OrganisationKind, &str); 9] = [
     (OrganisationKind::GpPractice, "epraccur.csv"),
+    (OrganisationKind::Dispensary, "edispensary.csv"),
     (OrganisationKind::NhsTrust, "etr.csv"),
     (OrganisationKind::LocalHealthBoard, "wlhb.csv"),
     (OrganisationKind::NhsTrustSite, "ets.csv"),

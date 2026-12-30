@@ -24,6 +24,15 @@ fn fake_rows_read_back() {
     assert_eq!(reader.count(), 3);
 }
 
+#[cfg(feature = "wpd")]
+#[test]
+fn wpd_is_exposed() {
+    let csv = "HB,PracticeID,BNFCode,Items,NIC,ActCost,Quantity,Period\n\
+               7Z1,W99001,0407010H0AAAMAM,1,1.00,0.93,28,202609\n";
+    let reader = nhs::wpd::Reader::new(csv.as_bytes()).unwrap();
+    assert_eq!(reader.count(), 1);
+}
+
 #[cfg(feature = "dmd")]
 #[test]
 fn dmd_is_exposed() {

@@ -11,7 +11,7 @@ Cyfieithiadau: [العربية](../ar-001/), [Cymraeg](../cy-001/), [English](..
 Nid oes un GIG unigol yn y Deyrnas Unedig. Mae iechyd wedi'i ddatganoli, felly mae pob un o bedair gwlad y DU yn rhedeg ei gwasanaeth iechyd cyhoeddus ei hun, gyda'i chyrff, ei rheolau, a'i data ei hun:
 
 - **NHS England** (Lloegr): prif ffocws y crates hyn — allforion ODS, Set Ddata Rhagnodi Lloegr (EPD), dm+d a TRUD.
-- **NHS Wales** (*GIG Cymru*, Cymru): cefnogir drwy allforion ODS ar gyfer byrddau iechyd lleol Cymru a'u safleoedd (`wlhb.csv`, `wlhbsite.csv`), allforion practisau meddygon teulu ac ymddiriedolaethau a rennir rhwng Lloegr a Chymru (`epraccur.csv`, `etr.csv`, `ets.csv`), a geiriadur dm+d y DU gyfan.
+- **NHS Wales** (*GIG Cymru*, Cymru): cefnogir drwy allforion ODS ar gyfer byrddau iechyd lleol Cymru a'u safleoedd (`wlhb.csv`, `wlhbsite.csv`), allforion practisau meddygon teulu, fferyllfeydd/gweinyddu ac ymddiriedolaethau a rennir rhwng Lloegr a Chymru (`epraccur.csv`, `edispensary.csv`, `etr.csv`, `ets.csv`), echdyniad misol data rhagnodi meddygon teulu NWSSP (`nhs-wpd`), a geiriadur dm+d y DU gyfan.
 - **NHS Scotland** (Yr Alban): cefnogir drwy `nhs-ods` 0.3.1+ ar gyfer cofnodion byrddau iechyd (`RO190`) a phractisau meddygon teulu (`RO227`) yn yr Alban o XML ORD (`ord`) neu JSON FHIR R4 (`fhir`) wedi'u cadw, a geiriadur dm+d y DU gyfan.
 - **Health and Social Care in Northern Ireland** (HSC / HSCNI, Gogledd Iwerddon): enw gwasanaeth iechyd cyhoeddus Gogledd Iwerddon yw *Health and Social Care in Northern Ireland* yn hytrach na "NHS Northern Ireland". Cynrychiolir y pedwar gwasanaeth yn benodol yn `nhs_core::HealthService` (`nhs::HealthService`), ac mae Gogledd Iwerddon hefyd yn defnyddio geiriadur dm+d y DU gyfan.
 
@@ -32,7 +32,7 @@ Sut mae presgripsiwn yn troi'n ddata: mae meddyg teulu neu ragnodwr arall yn ysg
 
 ## Crates
 
-Haen denau yw'r crate `nhs` sy'n ail-allforio'r cratiau eraill, pob un y tu ôl i nodwedd (feature): `ods` (ymlaen yn ddiofyn), `dmd`, `epd`, `trud`, `pgp`, `fake`, `cli`, neu `full` ar gyfer pob un. Mae `nhs-core` yn cynnwys y mathau y maent yn eu rhannu, megis codau ODS, rhifau GIG a `HealthService` (pedwar gwasanaeth iechyd cyhoeddus y DU), ac mae bob amser wedi'i gynnwys.
+Haen denau yw'r crate `nhs` sy'n ail-allforio'r cratiau eraill, pob un y tu ôl i nodwedd (feature): `ods` (ymlaen yn ddiofyn), `dmd`, `epd`, `wpd`, `trud`, `pgp`, `fake`, `cli`, neu `full` ar gyfer pob un. Mae `nhs-core` yn cynnwys y mathau y maent yn eu rhannu, megis codau ODS, rhifau GIG a `HealthService` (pedwar gwasanaeth iechyd cyhoeddus y DU), ac mae bob amser wedi'i gynnwys.
 
 ### [nhs-ods](topics/nhs-gwasanaeth-data-sefydliadau/): pa sefydliad yw hwn?
 
@@ -58,7 +58,7 @@ Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, yn gwirio ei faint
 
 Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgrifennwyd ym maes gofal sylfaenol yn Lloegr ac a weinyddwyd yn y gymuned, fesul mis, practis, a chynnyrch: nifer yr eitemau, y swm, a'r gost. Mae NHSBSA yn ei chyhoeddi bob mis o dan y Drwydded Llywodraeth Agored. Mae pob ffeil fisol tua 17 miliwn o resi a 7 GB.
 
-Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`).
+Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`). Ar gyfer NHS Wales, mae `nhs-wpd` (nodwedd `wpd`) yn ffrydio Echdyniad Misol Data Rhagnodi Meddygon Teulu NWSSP (`GPDataFile`, `ChemSubstance` ac `Address`) gyda degolion union a chymorth codau ODS.
 
 ### [nhs-cli](topics/nhs-llinell-orchymyn/) a [nhs-fake](topics/nhs-data-ffug/): data ar gyfer profi
 

@@ -38,7 +38,7 @@ GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可
 
 从 `nhs-cli` 0.2.5 开始，`nhs ods` 可读取 `ets.csv`（NHS 信托下属站点）和 `wlhbsite.csv`（威尔士地方卫生委员会下属站点）。使用 `nhs fake nhs-england-trust-sites`、`nhs fake nhs-wales-local-health-board-sites` 或 `nhs fake all` 生成文件。
 
-把 ODS 导出文件 `epraccur.csv`、`etr.csv`、`wlhb.csv`、`ets.csv`、`wlhbsite.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
+把 ODS 导出文件 `epraccur.csv`、`edispensary.csv`、`etr.csv`、`wlhb.csv`、`ets.csv`、`wlhbsite.csv`、`eccg.csv`、`eauth.csv`、`epcn.csv` 中的任意几个放入同一目录，并保留原文件名，然后向命令提供一个或多个代码。命令默认按今天的日期查询，也可以用 `--on` 指定日期：
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -55,7 +55,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## 生成虚构数据：`nhs fake`
 
-数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型采用描述性的长短横线命名（kebab-case）：`nhs-england-gp-practices`（默认）、`nhs-england-trusts`、`nhs-wales-local-health-boards`、`nhs-england-trust-sites`、`nhs-wales-local-health-board-sites`、`nhs-england-sub-icb-locations`、`nhs-england-regions`、`nhs-england-primary-care-networks`、`nhs-england-primary-care-network-memberships`、`nhs-england-prescribing-dataset`、`nhs-uk-dictionary-of-medicines-and-devices`、`nhs-numbers` 和 `all`：
+数据由 [nhs-fake](../nhs-虚构数据/) 生成。可选类型采用描述性的长短横线命名（kebab-case）：`nhs-england-gp-practices`（默认）、`nhs-england-and-wales-dispensaries`、`nhs-england-trusts`、`nhs-wales-local-health-boards`、`nhs-england-trust-sites`、`nhs-wales-local-health-board-sites`、`nhs-england-sub-icb-locations`、`nhs-england-regions`、`nhs-england-primary-care-networks`、`nhs-england-primary-care-network-memberships`、`nhs-england-prescribing-dataset`、`nhs-wales-prescribing-dataset`、`nhs-wales-prescribing-chemical-substances`、`nhs-wales-prescribing-addresses`、`nhs-wales-data-dictionary-organisations`、`nhs-wales-data-dictionary-specialties`、`nhs-wales-data-dictionary-administrative-categories`、`nhs-wales-data-dictionary-ethnic-groups`、`nhs-wales-data-dictionary-health-geographies`、`nhs-uk-dictionary-of-medicines-and-devices`、`nhs-numbers` 和 `all`：
 
 ```sh
 nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv

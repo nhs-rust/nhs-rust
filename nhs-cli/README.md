@@ -113,6 +113,7 @@ From version 0.2.1, `nhs fake all` includes at least six medicines and enough OD
 Kinds (long descriptive kebab-case):
 
 - `nhs-england-gp-practices` (default; `epraccur.csv` layout)
+- `nhs-england-and-wales-dispensaries` (`edispensary.csv` layout)
 - `nhs-england-trusts` (`etr.csv` layout)
 - `nhs-england-trust-sites` (`ets.csv` layout)
 - `nhs-england-sub-icb-locations` (`eccg.csv` layout)
@@ -122,6 +123,14 @@ Kinds (long descriptive kebab-case):
 - `nhs-wales-local-health-boards` (`wlhb.csv` layout)
 - `nhs-wales-local-health-board-sites` (`wlhbsite.csv` layout)
 - `nhs-england-prescribing-dataset` (`epd.csv` layout)
+- `nhs-wales-prescribing-dataset` (NWSSP `GPDataFile` CSV layout)
+- `nhs-wales-prescribing-chemical-substances` (NWSSP `ChemSubstance` CSV layout)
+- `nhs-wales-prescribing-addresses` (NWSSP `Address` CSV layout)
+- `nhs-wales-data-dictionary-organisations` (NHS Wales Data Dictionary organisation reference code list CSV)
+- `nhs-wales-data-dictionary-specialties` (NHS Wales Data Dictionary Main Specialty / Treatment Function reference code list CSV)
+- `nhs-wales-data-dictionary-administrative-categories` (NHS Wales Data Dictionary Administrative Category reference code list CSV)
+- `nhs-wales-data-dictionary-ethnic-groups` (NHS Wales Data Dictionary 2-character Ethnic Group reference code list CSV)
+- `nhs-wales-data-dictionary-health-geographies` (NHS Wales Data Dictionary Primary Care Cluster / health geography reference code list CSV)
 - `nhs-uk-dictionary-of-medicines-and-devices` (dm+d XML release directory)
 - `nhs-numbers` (one NHS number per line)
 - `all` (every kind above, into a directory; dm+d files go in `dmd` inside it)
@@ -142,7 +151,7 @@ Look ODS codes up in the published CSV exports, with [nhs-ods](../nhs-ods/). Thi
 
 Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites`, or `nhs fake all`.
 
-Download any of `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-csv-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
+Download any of `epraccur.csv`, `edispensary.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` and `epcn.csv` (0.2.0 or later) into a directory, keeping those names ([where to get them](../nhs-ods/README.md#supported-csv-exports)). To try the command without them, make fake ones with `nhs fake all -o fake-data --seed 1`, which the examples below use.
 
 ```sh
 nhs ods --dir fake-data ZZ0001 ZT001         # open today?

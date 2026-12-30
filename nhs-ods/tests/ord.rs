@@ -7,6 +7,7 @@ use std::io::ErrorKind;
 const SEARCH: &[u8] = include_bytes!("fixtures/ord-search.xml");
 const ICB: &str = include_str!("fixtures/ord-icb.xml");
 const BOARD: &str = include_str!("fixtures/ord-scotland.xml");
+const WELSH_BOARD: &str = include_str!("fixtures/ord-wales.xml");
 
 #[test]
 fn search_pages_preserve_order_and_require_valid_codes() {
@@ -83,6 +84,24 @@ fn scottish_board_and_practice_use_primary_roles() {
     assert!(!practice.active);
     assert!(practice.has_operational_role_on("RO227", Date::constant(2019, 3, 31)));
     assert!(!practice.has_operational_role_on("RO227", Date::constant(2019, 4, 1)));
+}
+
+#[test]
+fn welsh_local_health_board_uses_ro142() {
+    let board = read_organisation(WELSH_BOARD.as_bytes()).unwrap();
+    assert_eq!(board.code.as_str(), "7Z1");
+    assert!(board.has_operational_role_on(
+        nhs_ods::roles::WELSH_LOCAL_HEALTH_BOARD,
+        Date::constant(2009, 10, 1)
+    ));
+    assert!(!board.has_operational_role_on(
+        nhs_ods::roles::WELSH_LOCAL_HEALTH_BOARD,
+        Date::constant(2009, 9, 30)
+    ));
+    assert_eq!(
+        nhs_ods::roles::health_service(&board.roles[0].id),
+        Some(nhs_ods::HealthService::NhsWales)
+    );
 }
 
 #[test]

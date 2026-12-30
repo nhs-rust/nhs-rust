@@ -60,17 +60,19 @@ About ODS (Organisation Data Service):
 
   How we use it:
     `nhs fake` generates synthetic, deterministic CSV files matching the
-    published ODS export layouts (epraccur.csv, etr.csv, ets.csv, wlhb.csv,
-    wlhbsite.csv, eccg.csv, eauth.csv, epcn.csv, and
+    published ODS export layouts (epraccur.csv, edispensary.csv, etr.csv,
+    ets.csv, wlhb.csv, wlhbsite.csv, eccg.csv, eauth.csv, epcn.csv, and
     epcncorepartnerdetails.csv) using invented Z-prefixed codes. With the same
     --seed, fake prescribing rows join cleanly to fake GP practices, networks,
-    and trusts so you can test `nhs ods` and `nhs-ods` offline without real
-    NHS data.";
+    health boards, and trusts so you can test `nhs ods` and `nhs-ods` offline
+    without real NHS data.";
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Kind {
     /// NHS England GP practices (epraccur.csv layout)
     NhsEnglandGpPractices,
+    /// NHS England and Wales dispensaries and community pharmacies (edispensary.csv layout)
+    NhsEnglandAndWalesDispensaries,
     /// NHS England trusts (etr.csv layout)
     NhsEnglandTrusts,
     /// NHS Wales local health boards (wlhb.csv layout)
@@ -89,6 +91,22 @@ enum Kind {
     NhsEnglandPrimaryCareNetworkMemberships,
     /// NHS England prescribing dataset rows (epd.csv layout)
     NhsEnglandPrescribingDataset,
+    /// NHS Wales NWSSP GP prescribing dataset rows (GPDataFile CSV layout)
+    NhsWalesPrescribingDataset,
+    /// NHS Wales NWSSP prescribing chemical substance lookup (ChemSubstance CSV layout)
+    NhsWalesPrescribingChemicalSubstances,
+    /// NHS Wales NWSSP prescribing practice address lookup (Address CSV layout)
+    NhsWalesPrescribingAddresses,
+    /// NHS Wales Data Dictionary organisation reference code list (CSV)
+    NhsWalesDataDictionaryOrganisations,
+    /// NHS Wales Data Dictionary Main Specialty and Treatment Function reference codes (CSV)
+    NhsWalesDataDictionarySpecialties,
+    /// NHS Wales Data Dictionary Administrative Category reference code list (CSV)
+    NhsWalesDataDictionaryAdministrativeCategories,
+    /// NHS Wales Data Dictionary Ethnic Group reference code list (CSV)
+    NhsWalesDataDictionaryEthnicGroups,
+    /// NHS Wales Data Dictionary Primary Care Cluster and health geography code list (CSV)
+    NhsWalesDataDictionaryHealthGeographies,
     /// UK Dictionary of Medicines and Devices (dm+d) XML release in --output DIR
     NhsUkDictionaryOfMedicinesAndDevices,
     /// NHS numbers, one per line
@@ -98,8 +116,9 @@ enum Kind {
     All,
 }
 
-const FILES: [(Kind, &str); 11] = [
+const FILES: [(Kind, &str); 20] = [
     (Kind::NhsEnglandGpPractices, "epraccur.csv"),
+    (Kind::NhsEnglandAndWalesDispensaries, "edispensary.csv"),
     (Kind::NhsEnglandTrusts, "etr.csv"),
     (Kind::NhsWalesLocalHealthBoards, "wlhb.csv"),
     (Kind::NhsEnglandTrustSites, "ets.csv"),
@@ -112,6 +131,32 @@ const FILES: [(Kind, &str); 11] = [
         "epcncorepartnerdetails.csv",
     ),
     (Kind::NhsEnglandPrescribingDataset, "epd.csv"),
+    (Kind::NhsWalesPrescribingDataset, "wpd.csv"),
+    (
+        Kind::NhsWalesPrescribingChemicalSubstances,
+        "wpd-chem-substance.csv",
+    ),
+    (Kind::NhsWalesPrescribingAddresses, "wpd-address.csv"),
+    (
+        Kind::NhsWalesDataDictionaryOrganisations,
+        "wales-dd-organisations.csv",
+    ),
+    (
+        Kind::NhsWalesDataDictionarySpecialties,
+        "wales-dd-specialties.csv",
+    ),
+    (
+        Kind::NhsWalesDataDictionaryAdministrativeCategories,
+        "wales-dd-administrative-categories.csv",
+    ),
+    (
+        Kind::NhsWalesDataDictionaryEthnicGroups,
+        "wales-dd-ethnic-groups.csv",
+    ),
+    (
+        Kind::NhsWalesDataDictionaryHealthGeographies,
+        "wales-dd-health-geographies.csv",
+    ),
     (Kind::NhsNumbers, "nhs-numbers.txt"),
 ];
 
@@ -129,7 +174,9 @@ pub fn run(args: Args) -> io::Result<()> {
     let (most, what) = match args.kind {
         Kind::NhsNumbers | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
         Kind::NhsUkDictionaryOfMedicinesAndDevices => (Fake::MAX_MEDICINES, "medicines"),
-        Kind::NhsEnglandPrescribingDataset => (usize::MAX, "rows"),
+        Kind::NhsEnglandPrescribingDataset | Kind::NhsWalesPrescribingDataset => {
+            (usize::MAX, "rows")
+        }
         _ => (Fake::MAX_ORGANISATIONS, "organisations"),
     };
     if matches!(args.kind, Kind::NhsUkDictionaryOfMedicinesAndDevices) && args.count == 0 {
@@ -164,7 +211,10 @@ fn generator(args: &Args) -> io::Result<Fake> {
         .seed
         .unwrap_or_else(|| RandomState::new().hash_one(()) >> 32);
     let fake = Fake::new(seed);
-    if matches!(args.kind, Kind::NhsEnglandPrescribingDataset | Kind::All) {
+    if matches!(
+        args.kind,
+        Kind::NhsEnglandPrescribingDataset | Kind::NhsWalesPrescribingDataset | Kind::All
+    ) {
         fake.validate_epd(
             args.month.0,
             args.month.1,
@@ -270,7 +320,7 @@ fn write_file(
 }
 
 fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::Result<()> {
-    // Keep practices, memberships, networks and their commissioners in step.
+    // Keep practices, memberships, networks, Welsh boards and their commissioners in step.
     let count = if args.kind == Kind::All
         && matches!(
             kind,
@@ -278,6 +328,8 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
                 | Kind::NhsEnglandPrimaryCareNetworkMemberships
                 | Kind::NhsEnglandPrimaryCareNetworks
                 | Kind::NhsEnglandSubIcbLocations
+                | Kind::NhsWalesLocalHealthBoards
+                | Kind::NhsWalesPrescribingAddresses
         ) {
         args.count.max(args.practices as usize)
     } else {
@@ -285,6 +337,7 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
     };
     let kind = match kind {
         Kind::NhsEnglandGpPractices => OrganisationKind::GpPractice,
+        Kind::NhsEnglandAndWalesDispensaries => OrganisationKind::Dispensary,
         Kind::NhsEnglandTrusts => OrganisationKind::NhsTrust,
         Kind::NhsWalesLocalHealthBoards => OrganisationKind::LocalHealthBoard,
         Kind::NhsEnglandTrustSites => OrganisationKind::NhsTrustSite,
@@ -298,6 +351,32 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
         Kind::NhsEnglandPrescribingDataset => {
             let (year, month) = args.month;
             return fake.write_epd(year, month, args.practices as usize, args.count, out);
+        }
+        Kind::NhsWalesPrescribingDataset => {
+            let (year, month) = args.month;
+            return fake.write_wpd(year, month, args.practices as usize, args.count, out);
+        }
+        Kind::NhsWalesPrescribingChemicalSubstances => {
+            return fake.write_wpd_chemical_substances(out);
+        }
+        Kind::NhsWalesPrescribingAddresses => {
+            let (year, month) = args.month;
+            return fake.write_wpd_addresses(year, month, count, out);
+        }
+        Kind::NhsWalesDataDictionaryOrganisations => {
+            return fake.write_wales_dd_organisations(count, out);
+        }
+        Kind::NhsWalesDataDictionarySpecialties => {
+            return fake.write_wales_dd_specialties(count, out);
+        }
+        Kind::NhsWalesDataDictionaryAdministrativeCategories => {
+            return fake.write_wales_dd_administrative_categories(out);
+        }
+        Kind::NhsWalesDataDictionaryEthnicGroups => {
+            return fake.write_wales_dd_ethnic_groups(out);
+        }
+        Kind::NhsWalesDataDictionaryHealthGeographies => {
+            return fake.write_wales_dd_health_geographies(count, out);
         }
         Kind::NhsNumbers => {
             for number in fake.nhs_numbers().take(args.count) {

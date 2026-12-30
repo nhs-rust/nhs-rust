@@ -28,6 +28,7 @@ fn reported_seed(out: &Output) -> String {
 fn each_run_is_random_and_its_seed_repeats_it() {
     for kind in [
         "nhs-england-gp-practices",
+        "nhs-england-and-wales-dispensaries",
         "nhs-england-trusts",
         "nhs-wales-local-health-boards",
         "nhs-england-trust-sites",
@@ -37,6 +38,14 @@ fn each_run_is_random_and_its_seed_repeats_it() {
         "nhs-england-primary-care-networks",
         "nhs-england-primary-care-network-memberships",
         "nhs-england-prescribing-dataset",
+        "nhs-wales-prescribing-dataset",
+        "nhs-wales-prescribing-chemical-substances",
+        "nhs-wales-prescribing-addresses",
+        "nhs-wales-data-dictionary-organisations",
+        "nhs-wales-data-dictionary-specialties",
+        "nhs-wales-data-dictionary-administrative-categories",
+        "nhs-wales-data-dictionary-ethnic-groups",
+        "nhs-wales-data-dictionary-health-geographies",
         "nhs-numbers",
     ] {
         let first = nhs(&["fake", kind, "-n", "50"]);
@@ -107,6 +116,28 @@ fn all_writes_readable_files_and_will_not_overwrite() {
     assert!(out.status.success(), "{out:?}");
     let epd = nhs_epd::Reader::from_path(dir.path().join("epd.csv")).unwrap();
     assert_eq!(epd.map(Result::unwrap).count(), 20);
+    let wpd = nhs_wpd::Reader::from_path(dir.path().join("wpd.csv")).unwrap();
+    assert_eq!(wpd.map(Result::unwrap).count(), 20);
+    let wpd_chems = nhs_wpd::read_chemical_substances(
+        std::fs::File::open(dir.path().join("wpd-chem-substance.csv")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(wpd_chems.len(), 6);
+    let wpd_addrs = nhs_wpd::read_practice_addresses(
+        std::fs::File::open(dir.path().join("wpd-address.csv")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(wpd_addrs.len(), 20);
+    for dd_file in [
+        "wales-dd-organisations.csv",
+        "wales-dd-specialties.csv",
+        "wales-dd-administrative-categories.csv",
+        "wales-dd-ethnic-groups.csv",
+        "wales-dd-health-geographies.csv",
+    ] {
+        let content = std::fs::read_to_string(dir.path().join(dd_file)).unwrap();
+        assert!(content.lines().count() >= 7, "{dd_file}");
+    }
     let numbers = std::fs::read_to_string(dir.path().join("nhs-numbers.txt")).unwrap();
     assert_eq!(numbers.lines().count(), 20);
 
@@ -377,7 +408,15 @@ fn ods_reads_what_fake_writes() {
     assert!(nhs(&["fake", "all", "-o", path]).status.success());
     let mut codes = Vec::new();
     for name in [
-        "epraccur", "etr", "wlhb", "ets", "wlhbsite", "eccg", "eauth", "epcn",
+        "epraccur",
+        "edispensary",
+        "etr",
+        "wlhb",
+        "ets",
+        "wlhbsite",
+        "eccg",
+        "eauth",
+        "epcn",
     ] {
         let text = std::fs::read_to_string(dir.path().join(format!("{name}.csv"))).unwrap();
         let code = text.split(',').next().unwrap().trim_matches('"');
@@ -396,6 +435,7 @@ fn ods_reads_what_fake_writes() {
         kinds,
         [
             "GP practice",
+            "dispensary",
             "NHS trust",
             "local health board",
             "NHS trust site",

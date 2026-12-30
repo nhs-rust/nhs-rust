@@ -10,7 +10,7 @@ Rust crates for the National Health Service (NHS) in England: its organisation c
 The UK has no single NHS. Health is devolved, so each of the four UK nations runs its own public health service, with its own bodies, rules, and data:
 
 - **NHS England** (England): the primary focus of these crates — ODS exports, the English Prescribing Dataset (EPD), dm+d, and TRUD.
-- **NHS Wales** (*GIG Cymru*, Wales): supported via the ODS exports for Welsh local health boards and sites (`wlhb.csv`, `wlhbsite.csv`), shared England-and-Wales GP practice and trust exports (`epraccur.csv`, `etr.csv`, `ets.csv`), and the UK-wide dm+d dictionary.
+- **NHS Wales** (*GIG Cymru*, Wales): supported via the ODS exports for Welsh local health boards and sites (`wlhb.csv`, `wlhbsite.csv`), shared England-and-Wales GP practice, dispensary/pharmacy, and trust exports (`epraccur.csv`, `edispensary.csv`, `etr.csv`, `ets.csv`), the NWSSP Monthly GP Prescribing Data Extract (`nhs-wpd`), and the UK-wide dm+d dictionary.
 - **NHS Scotland** (Scotland): supported via `nhs-ods` 0.3.1+ for Scottish health board (`RO190`) and GP practice (`RO227`) records from saved ORD XML (`ord`) or FHIR R4 JSON (`fhir`), and the UK-wide dm+d dictionary.
 - **Health and Social Care in Northern Ireland** (HSC / HSCNI, Northern Ireland): Northern Ireland's public health service is named *Health and Social Care in Northern Ireland* rather than "NHS Northern Ireland". It is represented explicitly alongside the other three services in `nhs_core::HealthService` (re-exported as `nhs::HealthService` and `nhs_ods::HealthService`), and Northern Ireland also uses the UK-wide dm+d dictionary.
 
@@ -39,6 +39,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
+| [`nhs-wpd`](nhs-wpd/) | Streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV files (`GPDataFile`, `ChemSubstance`, `Address`), with exact decimal costs. |
 | [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data; `nhs ods` looks ODS codes up. |
 | [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, dm+d releases, prescribing rows, and NHS numbers. |
 
@@ -51,6 +52,7 @@ A thin wrapper. It always includes `nhs-core` at the crate root (`nhs::OdsCode`,
 | `ods` (default) | `nhs::ods` | `nhs-ods` |
 | `dmd` | `nhs::dmd` | `nhs-dmd` |
 | `epd` | `nhs::epd` | `nhs-epd` |
+| `wpd` | `nhs::wpd` | `nhs-wpd` |
 | `trud` | `nhs::trud` | `nhs-trud`, with unzip |
 | `pgp` | `nhs::trud` | adds PGP signature verification |
 | `fake` | `nhs::fake` | `nhs-fake` |
@@ -95,6 +97,12 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 `nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`).
 
+### nhs-wpd: what was prescribed in Wales?
+
+The NHS Wales Shared Services Partnership (**NWSSP**) publishes the **Monthly GP Prescribing Data Extract** under the Open Government Licence: presentation-level dispensing rows (`GPDataFileYYYYMM`) plus companion chemical substance (`ChemSubstance`) and practice address (`Address`) lookup CSVs.
+
+`nhs-wpd` streams `GPDataFile` one row at a time with exact decimal costs (`rust_decimal`), reads both companion lookup tables, and converts health board and practice codes to `OdsCode` values for offline `nhs-ods` lookups.
+
 ### nhs-cli and nhs-fake: data to test with
 
 Tests and demos should not need real NHS data. `nhs-fake` generates invented ODS exports, dm+d releases, prescribing rows, and NHS numbers, the same every time for a given seed. `nhs-cli` provides it as a command:
@@ -123,6 +131,7 @@ This repository contains code only. Download the data from its publishers:
 - ODS exports: NHS England Digital, under the Open Government Licence v3.0
 - dm+d: NHS TRUD, under its licence
 - EPD: the NHSBSA Open Data Portal, under the Open Government Licence v3.0
+- Welsh GP prescribing: NWSSP Primary Care Services, under the Open Government Licence v3.0
 
 ## Repository layout
 
@@ -131,6 +140,7 @@ This repository contains code only. Download the data from its publishers:
 - `nhs-fake/`: the fake data generator
 - `nhs-dmd/`: the dm+d crate, with its research notes in `nhs-dmd/docs/research.md`
 - `nhs-epd/`: the English Prescribing Dataset reader
+- `nhs-wpd/`: the NWSSP NHS Wales Monthly GP Prescribing Data Extract reader
 - `nhs-ods/`: the ODS lookup
 - `nhs-trud/`: the TRUD API client that downloads dm+d (and other TRUD items)
 - `locales/<code>/`: translated documentation; see `spec/locale/index.md`

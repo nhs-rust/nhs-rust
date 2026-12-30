@@ -55,7 +55,7 @@ jobs:
 
       - name: Check each nhs feature on its own
         run: |
-          for feature in "" ods dmd epd trud pgp fake cli; do
+          for feature in "" ods dmd epd wpd trud pgp fake cli; do
             cargo clippy --locked -p nhs --all-targets --no-default-features --features "$feature" -- -D warnings
           done
 

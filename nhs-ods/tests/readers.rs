@@ -164,6 +164,7 @@ fn kind_names_and_practice_status_codes() {
         OrganisationKind::PrimaryCareNetwork.name(),
         "primary care network"
     );
+    assert_eq!(OrganisationKind::Dispensary.name(), "dispensary");
     assert_eq!(Status::from_code(""), None);
     assert_eq!(Status::from_code("D"), Some(Status::Dormant));
     assert_eq!(Status::from_code("P"), Some(Status::Proposed));
@@ -235,6 +236,7 @@ fn filters_by_kind_and_date_and_iterates_directory() {
 
     ods.extend(read_nhs_trust_sites(fixture("ets.csv")).unwrap());
     ods.extend(read_local_health_board_sites(fixture("wlhbsite.csv")).unwrap());
+    ods.extend(read_dispensaries(fixture("edispensary.csv")).unwrap());
 
     for &kind in OrganisationKind::ALL {
         let count = ods.by_kind(kind).count();
@@ -310,11 +312,13 @@ fn health_service_classification_and_directory_filtering() {
         Some(HealthService::NhsWales)
     );
     assert_eq!(OrganisationKind::GpPractice.health_service(), None);
+    assert_eq!(OrganisationKind::Dispensary.health_service(), None);
     assert_eq!(OrganisationKind::NhsTrust.health_service(), None);
     assert_eq!(OrganisationKind::NhsTrustSite.health_service(), None);
 
     let mut ods = Directory::new();
     ods.extend(read_gp_practices(fixture("epraccur.csv")).unwrap());
+    ods.extend(read_dispensaries(fixture("edispensary.csv")).unwrap());
     ods.extend(read_nhs_trusts(fixture("etr.csv")).unwrap());
     ods.extend(read_local_health_boards(fixture("wlhb.csv")).unwrap());
     ods.extend(read_local_health_board_sites(fixture("wlhbsite.csv")).unwrap());
@@ -355,6 +359,53 @@ fn health_service_classification_and_directory_filtering() {
         ods.lookup("7Z1").organisation().unwrap().health_service(),
         Some(HealthService::NhsWales)
     );
+    assert_eq!(
+        ods.lookup("FZ9901")
+            .organisation()
+            .unwrap()
+            .health_service(),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        ods.lookup("FZ9902")
+            .organisation()
+            .unwrap()
+            .health_service(),
+        Some(HealthService::NhsWales)
+    );
+    assert!(ods.lookup("FZ9902").is_open());
+    assert!(ods.lookup("FZ9903").is_closed());
+    assert_eq!(
+        ods.lookup("FZ9903").organisation().unwrap().status,
+        Some(Status::Closed)
+    );
+
+    assert_eq!(
+        roles::health_service(roles::WELSH_LOCAL_HEALTH_BOARD),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(
+        roles::health_service(roles::WELSH_LOCAL_HEALTH_BOARD_SITE),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(
+        roles::health_service(" ro144 "),
+        Some(HealthService::NhsWales)
+    );
+    assert_eq!(
+        roles::health_service(roles::INTEGRATED_CARE_BOARD),
+        Some(HealthService::NhsEngland)
+    );
+    assert_eq!(
+        roles::health_service(roles::SCOTTISH_HEALTH_BOARD),
+        Some(HealthService::NhsScotland)
+    );
+    assert_eq!(
+        roles::health_service(roles::SCOTTISH_GP_PRACTICE),
+        Some(HealthService::NhsScotland)
+    );
+    assert_eq!(roles::health_service(roles::PHARMACY), None);
+    assert_eq!(roles::health_service(roles::GP_PRACTICE), None);
 
     let england_codes: Vec<_> = ods
         .by_health_service(HealthService::NhsEngland)

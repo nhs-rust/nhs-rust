@@ -36,8 +36,8 @@ pub(crate) struct Organisation {
     pub(crate) address: String,
     pub(crate) town: String,
     pub(crate) postcode: String,
-    open: String,
-    close: String,
+    pub(crate) open: String,
+    pub(crate) close: String,
     telephone: String,
 }
 
@@ -74,6 +74,7 @@ impl Fake {
             PrimaryCareNetwork => (15, "ZP", 4, "PCN"),
             NhsTrustSite => (17, "ZH", 3, "NHS TRUST SITE"),
             LocalHealthBoardSite => (18, "ZB", 3, "LOCAL HEALTH BOARD SITE"),
+            Dispensary => (19, "ZD", 4, "PHARMACY"),
             // `OrganisationKind` can gain kinds before this crate knows them.
             _ => (16, "ZX", 3, "ORGANISATION"),
         };
@@ -179,6 +180,14 @@ impl Fake {
                 };
                 columns[13] = "B";
                 columns[25] = "RO76";
+            }
+            if kind == OrganisationKind::Dispensary {
+                columns[12] = if org.close.is_empty() {
+                    "ACTIVE"
+                } else {
+                    "INACTIVE"
+                };
+                columns[13] = "RO182";
             }
             write_row(&mut writer, &columns)?;
         }

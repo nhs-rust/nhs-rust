@@ -26,6 +26,8 @@ pub enum OrganisationKind {
     NhsTrustSite,
     /// A Welsh local health board site (`wlhbsite`).
     LocalHealthBoardSite,
+    /// A community pharmacy or dispensing appliance contractor (`edispensary`).
+    Dispensary,
 }
 
 impl OrganisationKind {
@@ -39,6 +41,7 @@ impl OrganisationKind {
         Self::PrimaryCareNetwork,
         Self::NhsTrustSite,
         Self::LocalHealthBoardSite,
+        Self::Dispensary,
     ];
 
     /// A display name, such as `"GP practice"`.
@@ -52,6 +55,7 @@ impl OrganisationKind {
             Self::PrimaryCareNetwork => "primary care network",
             Self::NhsTrustSite => "NHS trust site",
             Self::LocalHealthBoardSite => "local health board site",
+            Self::Dispensary => "dispensary",
         }
     }
 
@@ -59,16 +63,16 @@ impl OrganisationKind {
     /// service.
     ///
     /// Returns `None` for exports shared across NHS England and NHS Wales
-    /// (`GpPractice`, `NhsTrust`, and `NhsTrustSite`). For a loaded record,
-    /// use [`Organisation::health_service`], which also checks its national
-    /// grouping.
+    /// (`GpPractice`, `Dispensary`, `NhsTrust`, and `NhsTrustSite`). For a
+    /// loaded record, use [`Organisation::health_service`], which also checks
+    /// its national grouping.
     pub const fn health_service(self) -> Option<HealthService> {
         match self {
             Self::SubIcbLocation | Self::NhsEnglandRegion | Self::PrimaryCareNetwork => {
                 Some(HealthService::NhsEngland)
             }
             Self::LocalHealthBoard | Self::LocalHealthBoardSite => Some(HealthService::NhsWales),
-            Self::GpPractice | Self::NhsTrust | Self::NhsTrustSite => None,
+            Self::GpPractice | Self::Dispensary | Self::NhsTrust | Self::NhsTrustSite => None,
         }
     }
 }
@@ -145,7 +149,7 @@ pub struct Organisation {
     pub open_date: Option<Date>,
     /// Close date (column 12).
     pub close_date: Option<Date>,
-    /// Status (column 13, GP practices only).
+    /// Status (column 13, GP practices and dispensaries).
     pub status: Option<Status>,
     /// The organisation that commissions this one (column 15; GP practices and
     /// primary care networks only): a Sub-ICB location, or a local health board

@@ -412,7 +412,7 @@ run_gate_cmd() {
             cargo test --doc --all-features $scope
             ;;
         nhs-features)
-            for feature in "" ods dmd epd trud pgp fake cli; do
+            for feature in "" ods dmd epd wpd trud pgp fake cli; do
                 cargo clippy -p nhs --all-targets --no-default-features --features "$feature" -- -D warnings
             done
             ;;

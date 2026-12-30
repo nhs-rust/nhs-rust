@@ -25,6 +25,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | 导出 | 文件 | 读取函数 |
 |---|---|---|
 | 全科诊所（GP practices） | `epraccur.csv` | `read_gp_practices` |
+| 药房 / 配药机构（Dispensaries） | `edispensary.csv` | `read_dispensaries` |
 | NHS 信托（NHS trusts） | `etr.csv` | `read_nhs_trusts` |
 | 威尔士地方卫生委员会 | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB 机构（Sub-ICB locations） | `eccg.csv` | `read_sub_icb_locations` |
@@ -43,7 +44,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 
 自 0.3.1 版起，可为 `nhs-ods` 启用 `ord` 功能。先用 `_format=xml` 保存 XML，再用 `ord::read_search_codes` 读取一页搜索结果，或用 `ord::read_organisation` 读取单个机构的详细信息。两个函数均可离线使用。
 
-使用 `has_operational_role_on` 可查询机构在指定日期是否承担苏格兰卫生委员会（`RO190`）、苏格兰全科诊所（`RO227`）或综合护理委员会（`RO318`）的角色。该方法同时检查机构和角色的实际运营期，包含起止两日。法定日期另行提供。
+使用 `has_operational_role_on` 配合 `nhs_ods::roles` 中的常量，可查询机构在指定日期是否承担威尔士地方卫生委员会（`RO142`）、威尔士卫生委员会站点（`RO148`）、苏格兰卫生委员会（`RO190`）、苏格兰全科诊所（`RO227`）或综合护理委员会（`RO318`）的角色。该方法同时检查机构和角色的实际运营期，包含起止两日。法定日期另行提供。
 
 ## FHIR R4 JSON
 

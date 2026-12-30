@@ -25,6 +25,7 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | Export | File | Reader |
 |---|---|---|
 | GP practices | `epraccur.csv` | `read_gp_practices` |
+| Dispensaries / pharmacies | `edispensary.csv` | `read_dispensaries` |
 | NHS trusts | `etr.csv` | `read_nhs_trusts` |
 | Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
@@ -43,7 +44,7 @@ The site readers need version 0.3.1 or later. Use `read_nhs_trust_sites_with_ope
 
 From version 0.3.1, enable the `ord` feature on `nhs-ods`. Use `ord::read_search_codes` for one page of search results and `ord::read_organisation` for one detail response. Save the XML first using `_format=xml`. Both readers work offline.
 
-Use `has_operational_role_on` to check Scottish health board (`RO190`), Scottish GP practice (`RO227`) or integrated care board (`RO318`) roles on a date. It checks the operational dates of the organization and the role, including both endpoints. Legal dates are available separately.
+Use `has_operational_role_on` with constants from `nhs_ods::roles` to check Welsh local health board (`RO142`), Welsh local health board site (`RO148`), Scottish health board (`RO190`), Scottish GP practice (`RO227`), or integrated care board (`RO318`) roles on a date. It checks the operational dates of the organization and the role, including both endpoints. Legal dates are available separately.
 
 ## FHIR R4 JSON
 

@@ -38,7 +38,7 @@ Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-r
 
 `nhs-cli` 0.2.5 से `nhs ods` दो और फ़ाइलें पढ़ता है। `ets.csv` में NHS ट्रस्ट के केंद्र और `wlhbsite.csv` में वेल्स के स्थानीय स्वास्थ्य बोर्ड के केंद्र हैं। इन्हें बनाने के लिए `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites` या `nhs fake all` का इस्तेमाल करें।
 
-ODS निर्यात `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
+ODS निर्यात `epraccur.csv`, `edispensary.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` और `epcn.csv` में से कोई भी फ़ाइलें एक डायरेक्टरी में रखें और उनके नाम न बदलें। फिर कमांड को एक या अधिक कोड दें। यह आज की स्थिति बताता है, या `--on` से दी गई तारीख़ की:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -55,7 +55,7 @@ ZZ0008	closed	2011-04-01	2019-03-31	GP practice	EXAMPLE ASHFIELD SURGERY 8
 
 ## काल्पनिक डेटा बनाना: `nhs fake`
 
-यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार लंबे वर्णनात्मक kebab-case नामों का उपयोग करते हैं: `nhs-england-gp-practices` (डिफ़ॉल्ट), `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers` और `all`:
+यह डेटा [nhs-fake](../nhs-काल्पनिक-डेटा/) बनाता है। इसके प्रकार लंबे वर्णनात्मक kebab-case नामों का उपयोग करते हैं: `nhs-england-gp-practices` (डिफ़ॉल्ट), `nhs-england-and-wales-dispensaries`, `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-wales-prescribing-dataset`, `nhs-wales-prescribing-chemical-substances`, `nhs-wales-prescribing-addresses`, `nhs-wales-data-dictionary-organisations`, `nhs-wales-data-dictionary-specialties`, `nhs-wales-data-dictionary-administrative-categories`, `nhs-wales-data-dictionary-ethnic-groups`, `nhs-wales-data-dictionary-health-geographies`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers` और `all`:
 
 ```sh
 nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv

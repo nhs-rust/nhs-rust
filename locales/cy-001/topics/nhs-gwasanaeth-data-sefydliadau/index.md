@@ -25,6 +25,7 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweith
 | Allforio | Ffeil | Darllenydd |
 |---|---|---|
 | Practisau meddygon teulu | `epraccur.csv` | `read_gp_practices` |
+| Fferyllfeydd / gweinyddu | `edispensary.csv` | `read_dispensaries` |
 | Ymddiriedolaethau'r GIG | `etr.csv` | `read_nhs_trusts` |
 | Byrddau iechyd lleol Cymru | `wlhb.csv` | `read_local_health_boards` |
 | Lleoliadau Sub-ICB | `eccg.csv` | `read_sub_icb_locations` |
@@ -43,7 +44,7 @@ Mae `read_network_memberships` yn darllen pa bractisau meddygon teulu sydd ym mh
 
 O fersiwn 0.3.1 ymlaen, galluogwch y nodwedd `ord` yn `nhs-ods`. Defnyddiwch `ord::read_search_codes` i ddarllen un dudalen o ganlyniadau chwilio ac `ord::read_organisation` i ddarllen manylion un sefydliad. Cadwch yr XML yn gyntaf gan ddefnyddio `_format=xml`. Mae’r ddau ddarllenydd yn gweithio all-lein.
 
-Defnyddiwch `has_operational_role_on` i wirio rôl bwrdd iechyd yn yr Alban (`RO190`), practis meddygon teulu yn yr Alban (`RO227`) neu fwrdd gofal integredig (`RO318`) ar ddyddiad penodol. Mae’n gwirio dyddiadau gweithredu’r sefydliad a’r rôl, gan gynnwys y diwrnod cyntaf a’r olaf. Mae’r dyddiadau cyfreithiol ar gael ar wahân.
+Defnyddiwch `has_operational_role_on` gyda chysonion `nhs_ods::roles` i wirio rôl bwrdd iechyd lleol Cymru (`RO142`), safle bwrdd iechyd lleol Cymru (`RO148`), bwrdd iechyd yn yr Alban (`RO190`), practis meddygon teulu yn yr Alban (`RO227`) neu fwrdd gofal integredig (`RO318`) ar ddyddiad penodol. Mae’n gwirio dyddiadau gweithredu’r sefydliad a’r rôl, gan gynnwys y diwrnod cyntaf a’r olaf. Mae’r dyddiadau cyfreithiol ar gael ar wahân.
 
 ## JSON FHIR R4
 

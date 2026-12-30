@@ -37,6 +37,8 @@ mod nhs_number;
 mod ods;
 mod rng;
 mod trud;
+mod wales_dd;
+mod wpd;
 
 pub use dmd::DmdFile;
 pub use nhs_number::NhsNumbers;

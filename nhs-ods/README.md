@@ -22,6 +22,7 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | Export | File | Reader |
 |---|---|---|
 | GP practices | `epraccur.csv` | `read_gp_practices` |
+| Dispensaries / pharmacies | `edispensary.csv` | `read_dispensaries` |
 | NHS trusts | `etr.csv` | `read_nhs_trusts` |
 | Local health boards (Wales) | `wlhb.csv` | `read_local_health_boards` |
 | Sub-ICB locations | `eccg.csv` | `read_sub_icb_locations` |
@@ -82,7 +83,7 @@ A practice that is changing network can be in two for a time, and some are in no
 
 From version 0.3.1, enable the `ord` feature on `nhs-ods`. Use `ord::read_search_codes` for one page of search results and `ord::read_organisation` for one detail response. Save the XML first using `_format=xml`. Both readers work offline.
 
-Use `has_operational_role_on` to check Scottish health board (`RO190`), Scottish GP practice (`RO227`) or integrated care board (`RO318`) roles on a date. It checks the operational dates of the organisation and the role, including both endpoints. Legal dates are available separately.
+Use `has_operational_role_on` with constants from `nhs_ods::roles` to check Welsh local health board (`roles::WELSH_LOCAL_HEALTH_BOARD`, `RO142`), Welsh local health board site (`RO148`), Scottish health board (`RO190`), Scottish GP practice (`RO227`), or integrated care board (`RO318`) roles on a date. Use `roles::health_service` to map single-nation role codes to a `HealthService`. It checks the operational dates of the organisation and the role, including both endpoints. Legal dates are available separately.
 
 The [ORD search endpoint](https://digital.nhs.uk/services/organisation-data-service/organisation-data-service-apis/technical-guidance-ord/search-endpoint) reports only the primary role in its summaries. An ICB can have primary role `RO261` and a separate `RO318` role. To check the dates, save a search page as `search.xml` and the [detail response](https://digital.nhs.uk/services/organisation-data-service/organisation-data-service-apis/technical-guidance-ord/organisation-endpoint) for each code as `details/CODE.xml`.
 

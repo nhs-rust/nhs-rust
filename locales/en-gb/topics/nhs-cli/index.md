@@ -38,7 +38,7 @@ On Windows, download the ZIP file for your computer from the [latest release](ht
 
 Starting with `nhs-cli` 0.2.5, `nhs ods` reads `ets.csv` (NHS trust sites) and `wlhbsite.csv` (Welsh local health board sites). Generate them with `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites`, or `nhs fake all`.
 
-Put any of the ODS exports `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv`, and `epcn.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
+Put any of the ODS exports `epraccur.csv`, `edispensary.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv`, and `epcn.csv` in a directory, keeping those names. Then give the command one or more codes. It checks them as of today, or of the date given with `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -55,7 +55,7 @@ The state is `open`, `closed`, or `unknown`. `closed` includes organisations tha
 
 ## Generate fake data: `nhs fake`
 
-The data comes from [nhs-fake](../nhs-fake/). The kinds use long descriptive kebab-case names: `nhs-england-gp-practices` (the default), `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers`, and `all`:
+The data comes from [nhs-fake](../nhs-fake/). The kinds use long descriptive kebab-case names: `nhs-england-gp-practices` (the default), `nhs-england-and-wales-dispensaries`, `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-wales-prescribing-dataset`, `nhs-wales-prescribing-chemical-substances`, `nhs-wales-prescribing-addresses`, `nhs-wales-data-dictionary-organisations`, `nhs-wales-data-dictionary-specialties`, `nhs-wales-data-dictionary-administrative-categories`, `nhs-wales-data-dictionary-ethnic-groups`, `nhs-wales-data-dictionary-health-geographies`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers`, and `all`:
 
 ```sh
 nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv

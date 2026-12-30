@@ -11,7 +11,7 @@
 英国并没有单一的 NHS。医疗卫生事务已下放，因此英国四个组成国各自运营自己的公共医疗服务体系，各有其机构、规则和数据：
 
 - **NHS England**（英格兰）：这些 crate 的主要对象，涵盖 ODS 导出文件、英格兰处方数据集（EPD）、dm+d 和 TRUD。
-- **NHS Wales**（威尔士，威尔士语 *GIG Cymru*）：支持威尔士地方卫生委员会及下属站点的 ODS 导出文件（`wlhb.csv`、`wlhbsite.csv`）、英格兰与威尔士共用的全科诊所和信托导出文件（`epraccur.csv`、`etr.csv`、`ets.csv`），以及全英国通用的 dm+d 字典。
+- **NHS Wales**（威尔士，威尔士语 *GIG Cymru*）：支持威尔士地方卫生委员会及下属站点的 ODS 导出文件（`wlhb.csv`、`wlhbsite.csv`）、英格兰与威尔士共用的全科诊所、药房/配药机构和信托导出文件（`epraccur.csv`、`edispensary.csv`、`etr.csv`、`ets.csv`）、NWSSP 威尔士月度全科处方数据集（`nhs-wpd`），以及全英国通用的 dm+d 字典。
 - **NHS Scotland**（苏格兰）：`nhs-ods` 0.3.1 及更高版本支持从已保存的 ORD XML（`ord`）或 FHIR R4 JSON（`fhir`）读取苏格兰卫生委员会（`RO190`）和全科诊所（`RO227`）记录，也支持全英国通用的 dm+d 字典。
 - **北爱尔兰卫生与社会保障服务（Health and Social Care in Northern Ireland，简称 HSC / HSCNI）**：北爱尔兰的公共医疗服务体系名称为 *Health and Social Care in Northern Ireland*，而非“NHS Northern Ireland”。`nhs_core::HealthService`（同时重新导出为 `nhs::HealthService`）显式区分这四大体系；北爱尔兰也使用全英国通用的 dm+d 字典。
 
@@ -32,7 +32,7 @@
 
 ## Crate
 
-`nhs` crate 是一个轻量封装，通过 feature 开关重新导出其他 crate：`ods`（默认启用）、`dmd`、`epd`、`trud`、`pgp`、`fake`、`cli`，或用 `full` 全部启用。`nhs-core` 存放它们共用的类型，例如 ODS 代码、NHS 号码和 `HealthService`（英国四大公共医疗服务体系），并且始终包含在内。
+`nhs` crate 是一个轻量封装，通过 feature 开关重新导出其他 crate：`ods`（默认启用）、`dmd`、`epd`、`wpd`、`trud`、`pgp`、`fake`、`cli`，或用 `full` 全部启用。`nhs-core` 存放它们共用的类型，例如 ODS 代码、NHS 号码和 `HealthService`（英国四大公共医疗服务体系），并且始终包含在内。
 
 ### [nhs-ods](topics/nhs-机构数据服务/)：这是哪个机构？
 
@@ -58,7 +58,7 @@
 
 **英格兰处方数据集（EPD）** 列出英格兰初级保健开具并在社区配发的每一个处方项目，按月份、诊所和药品汇总：项目数、数量和费用。NHSBSA 每月依据开放政府许可（Open Government Licence）发布该数据集。每个月的文件约 1700 万行、7 GB。
 
-`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。
+`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。对于 NHS Wales，`nhs-wpd`（`wpd` feature）以精确十进制流式读取 NWSSP 月度全科处方数据（`GPDataFile`、`ChemSubstance` 和 `Address`），并提供 ODS 代码辅助方法。
 
 ### [nhs-cli](topics/nhs-命令行工具/) 和 [nhs-fake](topics/nhs-虚构数据/)：测试用数据
 

@@ -78,11 +78,11 @@ assert_eq "$rust:$crates" "true:-p nhs" "root src/ maps to -p nhs"
 
 # nhs-core fans out to everything built on it
 eval_changes "nhs-core/src/lib.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-core fans out to its dependents"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-core -p nhs-fake -p nhs-ods -p nhs-epd -p nhs-wpd" "nhs-core fans out to its dependents"
 
-# nhs-ods fans out to nhs, nhs-cli, nhs-fake, and nhs-epd
+# nhs-ods fans out to nhs, nhs-cli, nhs-fake, nhs-epd, and nhs-wpd
 eval_changes "nhs-ods/src/lib.rs"
-assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "nhs-ods fans out to nhs and nhs-epd"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd -p nhs-wpd" "nhs-ods fans out to nhs, nhs-epd, and nhs-wpd"
 
 # nhs-dmd fans out to nhs-dmd + nhs-epd + nhs-trud + nhs-fake + nhs-cli
 eval_changes "nhs-dmd/src/release.rs"
@@ -91,6 +91,10 @@ assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-
 # nhs-epd -> nhs-epd and its dev-dependents
 eval_changes "nhs-epd/src/row.rs"
 assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-epd" "nhs-epd fans out to nhs-fake and nhs-cli"
+
+# nhs-wpd -> nhs-wpd and its dev-dependents
+eval_changes "nhs-wpd/src/row.rs"
+assert_eq "$rust:$crates" "true:-p nhs -p nhs-cli -p nhs-fake -p nhs-wpd" "nhs-wpd fans out to nhs-fake and nhs-cli"
 
 # nhs-trud -> nhs-trud + nhs + nhs-fake
 eval_changes "nhs-trud/src/client.rs"
@@ -128,7 +132,7 @@ assert_eq "$rust:$crates:$docs:$site:$scripts:$ci" "true:all:true:true:true:true
 # Human format check
 human_out="$(printf 'nhs-ods/src/lib.rs\n' | sh "$root/bin/ci-changes" --stdin --format=human)"
 assert_contains "$human_out" "rust: true" "human format rust"
-assert_contains "$human_out" "crates: -p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd" "human format crates"
+assert_contains "$human_out" "crates: -p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd -p nhs-wpd" "human format crates"
 
 # Exercise the actual workflow shell blocks with a published release and no network.
 # Only expose the fake gh. Any attempt to write, or to skip the check, fails.
@@ -706,13 +710,13 @@ git -C "$work" add nhs-ods/src/lib.rs
 git -C "$work" commit -q -m "c1"
 
 dry_c1="$(printf '%s %s %s %s\n' "refs/heads/main" "$(git -C "$work" rev-parse HEAD)" "refs/heads/main" "$(git -C "$work" rev-parse HEAD~1)" | (cd "$work" && CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin))"
-assert_contains "$dry_c1" "crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd'" "dry-run sees nhs-ods fan-out"
+assert_contains "$dry_c1" "crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd -p nhs-wpd'" "dry-run sees nhs-ods fan-out"
 
 : >"$runner_log"
 (cd "$work" && CI_PRE_PUSH_RUNNER="$fake_runner" git push -q origin main)
 run_count="$(wc -l <"$runner_log" | tr -d ' ')"
 assert_eq "$run_count" "1" "4-mirror push invokes runner exactly once"
-assert_contains "$(cat "$runner_log")" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd' docs=true" "mirror 1 runs expected scope"
+assert_contains "$(cat "$runner_log")" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-ods -p nhs-epd -p nhs-wpd' docs=true" "mirror 1 runs expected scope"
 
 stamp_path="$(git -C "$work" rev-parse --git-dir)/ci-local-pre-push.stamp"
 if [ ! -f "$work/$stamp_path" ] && [ ! -f "$stamp_path" ]; then

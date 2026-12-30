@@ -38,7 +38,7 @@ Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diw
 
 O fersiwn 0.2.5 o `nhs-cli` ymlaen, mae `nhs ods` yn darllen `ets.csv` (safleoedd ymddiriedolaethau’r GIG) a `wlhbsite.csv` (safleoedd byrddau iechyd lleol Cymru). Defnyddiwch `nhs fake nhs-england-trust-sites`, `nhs fake nhs-wales-local-health-board-sites` neu `nhs fake all` i’w cynhyrchu.
 
-Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` ac `epcn.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
+Rhowch unrhyw rai o'r allforion ODS `epraccur.csv`, `edispensary.csv`, `etr.csv`, `wlhb.csv`, `ets.csv`, `wlhbsite.csv`, `eccg.csv`, `eauth.csv` ac `epcn.csv` mewn cyfeiriadur, gan gadw'r enwau hynny. Yna rhowch un cod neu fwy i'r gorchymyn. Mae'n eu gwirio ar gyfer heddiw, neu ar gyfer y dyddiad a roddir gyda `--on`:
 
 ```sh
 nhs ods --dir ods A81001 RJ1
@@ -55,7 +55,7 @@ Y statws yw `open` (agored), `closed` (ar gau) neu `unknown` (anhysbys). Mae `cl
 
 ## Creu data ffug: `nhs fake`
 
-Daw'r data o [nhs-fake](../nhs-data-ffug/). Mae'r mathau'n defnyddio enwau disgrifiadol hir mewn kebab-case: `nhs-england-gp-practices` (y rhagosodiad), `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers` ac `all`:
+Daw'r data o [nhs-fake](../nhs-data-ffug/). Mae'r mathau'n defnyddio enwau disgrifiadol hir mewn kebab-case: `nhs-england-gp-practices` (y rhagosodiad), `nhs-england-and-wales-dispensaries`, `nhs-england-trusts`, `nhs-wales-local-health-boards`, `nhs-england-trust-sites`, `nhs-wales-local-health-board-sites`, `nhs-england-sub-icb-locations`, `nhs-england-regions`, `nhs-england-primary-care-networks`, `nhs-england-primary-care-network-memberships`, `nhs-england-prescribing-dataset`, `nhs-wales-prescribing-dataset`, `nhs-wales-prescribing-chemical-substances`, `nhs-wales-prescribing-addresses`, `nhs-wales-data-dictionary-organisations`, `nhs-wales-data-dictionary-specialties`, `nhs-wales-data-dictionary-administrative-categories`, `nhs-wales-data-dictionary-ethnic-groups`, `nhs-wales-data-dictionary-health-geographies`, `nhs-uk-dictionary-of-medicines-and-devices`, `nhs-numbers` ac `all`:
 
 ```sh
 nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv

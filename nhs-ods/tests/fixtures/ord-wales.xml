@@ -1,0 +1,12 @@
+<Organisation orgRecordClass="RC1">
+  <Name>EXAMPLE WELSH LOCAL HEALTH BOARD</Name>
+  <Date><Type value="Operational"/><Start value="2009-10-01"/></Date>
+  <OrgId extension="7Z1"/>
+  <Status value="Active"/>
+  <Roles>
+    <Role id="RO142" primaryRole="true">
+      <Date><Type value="Operational"/><Start value="2009-10-01"/></Date>
+      <Status value="Active"/>
+    </Role>
+  </Roles>
+</Organisation>
