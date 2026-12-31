@@ -30,7 +30,7 @@ A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-ru
 - [ ] A13. Rerun winget validation for the latest release and update the winget pull request.
 - [x] A14. The publishing order and data reader spec include `nhs-wpd`, and the generator version is corrected.
 - [x] A15. Scoop publishing refuses a version that is not newer.
-- [ ] S1. Fixed in `nhs-trud` 0.4.2. Publish the security advisory, as `spec/security/index.md` requires.
+- [x] S1. Fixed in `nhs-trud` 0.4.2; see [GHSA-5538-wp6x-g7jc](https://github.com/nhs-rust/nhs-rust/security/advisories/GHSA-5538-wp6x-g7jc).
 - [x] S2. See `spec/security/index.md`.
 
 ### Follow-up to A1
