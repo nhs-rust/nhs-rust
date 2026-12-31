@@ -9,7 +9,7 @@ A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-ru
 ### P0
 
 - [x] A1. `nhs-wpd` reads the published `ChemSubstance.csv` and `Address.csv`, checked on archives for June 2019, June 2023 and October 2026.
-- [ ] Release the fixes below (`nhs-wpd`, `nhs-ods`, `nhs-fake`, `nhs-cli` and `nhs-trud`, and `nhs` with them), and decide whether to yank `nhs-wpd` 0.1.0.
+- [ ] Release the fixes below (`nhs-wpd`, `nhs-ods`, `nhs-fake` and `nhs-cli`, and `nhs` with them), and decide whether to yank `nhs-wpd` 0.1.0. `nhs-trud` 0.4.2 was released on 31 December.
 
 ### P1
 
@@ -30,7 +30,7 @@ A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-ru
 - [ ] A13. Rerun winget validation for the latest release and update the winget pull request.
 - [x] A14. The publishing order and data reader spec include `nhs-wpd`, and the generator version is corrected.
 - [x] A15. Scoop publishing refuses a version that is not newer.
-- [ ] S1. See `spec/security/index.md`.
+- [ ] S1. Fixed in `nhs-trud` 0.4.2. Publish the security advisory, as `spec/security/index.md` requires.
 - [x] S2. See `spec/security/index.md`.
 
 ### Follow-up to A1

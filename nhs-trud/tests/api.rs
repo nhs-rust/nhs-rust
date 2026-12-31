@@ -356,7 +356,17 @@ fn size_mismatch_and_http_errors() {
 fn rejects_unsafe_file_names() {
     let client = Client::new("k3y");
     let mut release = parse_releases(OK, None).unwrap().releases.remove(0);
-    for bad in ["../evil.zip", "a/b.zip", "a\\b.zip", ".hidden", ""] {
+    // Nothing listens here, so a name that gets through asks nobody else.
+    release.archive_file_url = "http://127.0.0.1:1/release.zip".to_owned();
+    for bad in [
+        "../evil.zip",
+        "a/b.zip",
+        "a\\b.zip",
+        ".hidden",
+        "",
+        "C:evil.zip",
+        "a.zip:b",
+    ] {
         release.archive_file_name = bad.to_owned();
         assert!(
             matches!(

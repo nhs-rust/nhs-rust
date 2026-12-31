@@ -1,6 +1,6 @@
 [package]
 name = "nhs-trud"
-version = "0.4.1"
+version = "0.4.2"
 description = "Client for the NHS TRUD API: list releases, download and verify SHA-256 checksums, optionally verify PGP signatures, and unzip archives."
 readme = "README.md"
 documentation = "https://docs.rs/nhs-trud"

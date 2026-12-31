@@ -29,7 +29,7 @@ proptest! {
 
     #[test]
     fn unsafe_archive_names_fail_before_network_io(
-        prefix in prop::sample::select(vec!["../", "./", "/", "\\", ".hidden_", "sub/", "sub\\"]),
+        prefix in prop::sample::select(vec!["../", "./", "/", "\\", ".hidden_", "sub/", "sub\\", "C:"]),
         stem in "[a-zA-Z0-9]{1,12}",
     ) {
         let client = Client::new("k3y");

@@ -143,13 +143,13 @@ impl Release {
         }
     }
 
-    /// The archive file name, if it is a plain file name with no path.
+    /// The archive file name, if it is a plain file name with no path or drive.
     pub(crate) fn safe_file_name(&self) -> Result<&str, Error> {
         let name = self.archive_file_name.as_str();
         let plain = !name.is_empty()
             && name != "."
             && name != ".."
-            && !name.contains(['/', '\\', '\0'])
+            && !name.contains(['/', '\\', ':', '\0'])
             && !name.starts_with('.');
         if plain {
             Ok(name)

@@ -16,6 +16,10 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 - `nhs fake all` lists in `wales-dd-organisations.csv` every board that its prescribing rows use.
 - Fake Welsh local health boards open on 1 April 1975, so prescribing rows for any month name an open board. Their open dates differ from 0.3.2 for the same seed.
 
+## nhs-trud 0.4.2 (2026-12-31)
+
+- Security: `Client::download` and `download_and_unzip` now reject an archive file name that contains `:`. On Windows, a release naming a file such as `C:x.zip` would have written it outside the chosen directory. Versions 0.4.1 and earlier are affected.
+
 ## nhs 0.4.0, nhs-core 0.1.4, nhs-ods 0.3.2, nhs-epd 0.1.4, nhs-wpd 0.1.0, nhs-trud 0.4.1, nhs-fake 0.3.2 and nhs-cli 0.3.0 (2026-12-30)
 
 - Added `nhs-wpd` (re-exported as `nhs::wpd` behind the `wpd` feature and included in `full`): streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract (`GPDataFileYYYYMM`, `ChemSubstanceYYYYMM`, and `AddressYYYYMM`) with exact decimal costs, `YearMonth` month bounds, and ODS code helpers.
