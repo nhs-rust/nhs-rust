@@ -39,7 +39,7 @@ How a prescription becomes data: a GP or other prescriber writes a prescription,
 | [`nhs-dmd`](nhs-dmd/) | Types and parsers for the Dictionary of Medicines and Devices (dm+d) weekly XML release. |
 | [`nhs-trud`](nhs-trud/) | Client for the TRUD API: list releases, download one, verify its SHA-256 checksum, optionally verify PGP signatures, and unzip archives. |
 | [`nhs-epd`](nhs-epd/) | Streaming reader for the English Prescribing Dataset (EPD) monthly CSV files, with exact decimal costs. |
-| [`nhs-wpd`](nhs-wpd/) | Streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV files (`GPDataFile`, `ChemSubstance`, `Address`), with exact decimal costs. |
+| [`nhs-wpd`](nhs-wpd/) | Streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV files (`GPData`, `ChemSubstance`, `Address`), with exact decimal costs. |
 | [`nhs-cli`](nhs-cli/) | The `nhs` command. `nhs fake` generates fake data; `nhs ods` looks ODS codes up. |
 | [`nhs-fake`](nhs-fake/) | Deterministic fake data for tests: ODS exports, dm+d releases, prescribing rows, and NHS numbers. |
 
@@ -99,9 +99,9 @@ The **English Prescribing Dataset (EPD)** lists every prescription item written 
 
 ### nhs-wpd: what was prescribed in Wales?
 
-The NHS Wales Shared Services Partnership (**NWSSP**) publishes the **Monthly GP Prescribing Data Extract** under the Open Government Licence: presentation-level dispensing rows (`GPDataFileYYYYMM`) plus companion chemical substance (`ChemSubstance`) and practice address (`Address`) lookup CSVs.
+The NHS Wales Shared Services Partnership (**NWSSP**) publishes the **Monthly GP Prescribing Data Extract** under the Open Government Licence: presentation-level dispensing rows (`GPDataYYYYMM`) plus companion chemical substance (`ChemSubstance`) and practice address (`Address`) lookup CSVs.
 
-`nhs-wpd` streams `GPDataFile` one row at a time with exact decimal costs (`rust_decimal`), reads both companion lookup tables, and converts health board and practice codes to `OdsCode` values for offline `nhs-ods` lookups.
+`nhs-wpd` streams `GPData` one row at a time with exact decimal costs (`rust_decimal`), reads both companion lookup tables, and converts health board and practice codes to `OdsCode` values for offline `nhs-ods` lookups.
 
 ### nhs-cli and nhs-fake: data to test with
 

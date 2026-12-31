@@ -58,7 +58,7 @@ The **Dictionary of Medicines and Devices (dm+d)** is the NHS standard list of m
 
 The **English Prescribing Dataset (EPD)** lists every prescription item written in English primary care and dispensed in the community, by month, practice, and product: the number of items, the quantity, and the cost. NHSBSA publishes it monthly under the Open Government Licence. Each monthly file is about 17 million rows and 7 GB.
 
-`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`). For NHS Wales, `nhs-wpd` (`wpd` feature) streams the NWSSP Monthly GP Prescribing Data Extract (`GPDataFile`, `ChemSubstance`, and `Address`) with exact decimals and ODS code helpers.
+`nhs-epd` streams a file one row at a time, so memory stays flat, and reads costs as exact decimals. Each row has Serde support, converts its reporting month cleanly via `YearMonth::first_day` / `last_day`, and gives the practice's ODS code (`nhs-ods`) and, from July 2025, the product's dm+d code (`nhs-dmd`). For NHS Wales, `nhs-wpd` (`wpd` feature) streams the NWSSP Monthly GP Prescribing Data Extract (`GPData`, `ChemSubstance`, and `Address`) with exact decimals and ODS code helpers.
 
 ### [nhs-cli](topics/nhs-cli/) and [nhs-fake](topics/nhs-fake/): data to test with
 

@@ -390,13 +390,24 @@ fn welsh_prescribing_files_join_to_boards_practices_and_substances() {
             .collect();
     assert_eq!(addresses.len(), practices);
 
+    // The header rows NWSSP publishes, as in its archive for October 2026.
+    let header = |csv: &[u8]| {
+        let text = std::str::from_utf8(csv).unwrap();
+        text.lines().next().unwrap().to_owned()
+    };
+    assert_eq!(header(&chem_csv), "BNFChemical, Chemical");
+    assert_eq!(
+        header(&addr_csv),
+        "Period,PsuPracticeCode,PracticeId,Locality,Street,Area,Posttown,County,Postcode,ClusterID"
+    );
+
     for row in &rows {
         let hb = boards.get(&row.health_board_ods_code().unwrap()).unwrap();
         assert!(hb.is_open());
         assert_eq!(hb.kind, LocalHealthBoard);
         let practice = gps.get(&row.practice_ods_code().unwrap()).unwrap();
-        assert_eq!(addresses[&row.practice_code].practice_name, practice.name);
-        assert_eq!(addresses[&row.practice_code].health_board, row.health_board);
+        assert_eq!(addresses[&row.practice_code].street, practice.name);
+        assert_eq!(row.locality.len(), 3, "{}", row.locality);
         assert!(chemicals.contains_key(row.chemical_substance_code()));
         assert!(row.actual_cost <= row.nic);
     }

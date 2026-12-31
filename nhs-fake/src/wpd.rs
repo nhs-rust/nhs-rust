@@ -7,9 +7,10 @@ use std::io::{self, Write};
 
 const GP_DATA_HEADER: &str =
     "HB,Locality,PracticeID,BNFCode,BNFName,Items,NIC,ActCost,Quantity,DDD,ADQ,Period";
-const CHEM_HEADER: &str = "ChemSub,ChemName";
+// The space before `Chemical` is in the published file.
+const CHEM_HEADER: &str = "BNFChemical, Chemical";
 const ADDRESS_HEADER: &str =
-    "Period,PracticeID,Locality,SurgeryName,Street,Area,Posttown,County,Postcode,HB";
+    "Period,PsuPracticeCode,PracticeId,Locality,Street,Area,Posttown,County,Postcode,ClusterID";
 
 const QUANTITIES: [u64; 5] = [7, 14, 28, 56, 84];
 const PRACTICES_PER_BOARD: usize = 5;
@@ -26,7 +27,7 @@ impl Fake {
         self.validate_epd(year, month, practices, rows)
     }
 
-    /// Write `rows` fake NWSSP Welsh GP prescribing rows (`GPDataFileYYYYMM`
+    /// Write `rows` fake NWSSP Welsh GP prescribing rows (`GPDataYYYYMM`
     /// layout) for `year` and `month`, with a header row.
     ///
     /// Each row references an open fake GP practice (`ZZ...`) and an open fake
@@ -53,7 +54,7 @@ impl Fake {
                 .open_practice_with_index(&month_text, start, practices)
                 .expect("one is open, as checked above");
             let hb = self.welsh_board_for(practice_index);
-            let locality = format!("{}01", hb.code);
+            let locality = locality(practice_index);
             let index = rng.below(PRODUCTS.len() as u64) as usize;
             let prod = product(index);
             let quantity = *rng.pick(&QUANTITIES);
@@ -86,8 +87,8 @@ impl Fake {
     }
 
     /// Write the companion NWSSP `Address` lookup CSV for `practices` fake GP
-    /// practices in `year`/`month`, linking each to its fake Welsh Local Health
-    /// Board (`ZW...`) and locality.
+    /// practices in `year`/`month`. As in the published file, the practice name
+    /// is in `Street`, and there is no health board column.
     pub fn write_wpd_addresses<W: Write>(
         &self,
         year: u16,
@@ -112,22 +113,36 @@ impl Fake {
         writeln!(writer, "{ADDRESS_HEADER}")?;
         for index in 0..practices {
             let org = self.organisation(OrganisationKind::GpPractice, index);
-            let hb = self.welsh_board_for(index);
-            let locality = format!("{}01", hb.code);
             writeln!(
                 writer,
-                "{period},{},{locality},{},{},,{},EXAMPLE WALES,{},{}",
-                org.code, org.name, org.address, org.town, org.postcode, hb.code
+                "{period},{},{},,{},{},{},EXAMPLE WALES,{},99{:03}",
+                900_000 + index,
+                org.code,
+                org.name,
+                org.address,
+                org.town,
+                org.postcode,
+                board_index(index) % 1000
             )?;
         }
         writer.flush()
     }
 
     fn welsh_board_for(&self, practice_index: usize) -> crate::ods::Organisation {
-        let mut board_index = practice_index / PRACTICES_PER_BOARD;
-        if board_index % 8 == 7 {
-            board_index -= 1;
-        }
-        self.organisation(OrganisationKind::LocalHealthBoard, board_index)
+        self.organisation(
+            OrganisationKind::LocalHealthBoard,
+            board_index(practice_index),
+        )
     }
+}
+
+/// The fake board of a practice, skipping each eighth board, which is closed.
+fn board_index(practice_index: usize) -> usize {
+    let index = practice_index / PRACTICES_PER_BOARD;
+    if index % 8 == 7 { index - 1 } else { index }
+}
+
+/// A three-character locality code, the width NWSSP publishes.
+fn locality(practice_index: usize) -> String {
+    format!("Z{:02}", board_index(practice_index) % 100)
 }

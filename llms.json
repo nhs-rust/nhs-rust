@@ -111,7 +111,7 @@
       "name": "nhs-wpd",
       "path": "nhs-wpd",
       "docs": "https://docs.rs/nhs-wpd",
-      "summary": "Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV reader (GPDataFile, ChemSubstance, Address) with exact decimals, Date month boundaries, and Serde support.",
+      "summary": "Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV reader (GPData, ChemSubstance, Address) with exact decimals, Date month boundaries, and Serde support.",
       "entry_points": [
         "Reader::from_path",
         "Reader::new",

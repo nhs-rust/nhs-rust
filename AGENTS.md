@@ -16,7 +16,7 @@ A Cargo workspace of Rust crates for NHS England data. See `README.md` for the d
 | `nhs-dmd` | `nhs-dmd/` | dm+d weekly XML release parser (`Release::from_dir`) and zero-copy `Index` (`Release::index`). |
 | `nhs-trud` | `nhs-trud/` | TRUD API client: list, download, verify SHA-256, optional PGP verification, and unzip archives. |
 | `nhs-epd` | `nhs-epd/` | Streaming English Prescribing Dataset CSV reader with exact decimals, `Date` month bounds, and Serde support. |
-| `nhs-wpd` | `nhs-wpd/` | Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract reader (`GPDataFile`, `ChemSubstance`, `Address`) with exact decimals. |
+| `nhs-wpd` | `nhs-wpd/` | Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract reader (`GPData`, `ChemSubstance`, `Address`) with exact decimals. |
 
 Dependency order (for publishing): `nhs-core`, `nhs-ods`, `nhs-dmd`, `nhs-epd`, `nhs-wpd`, `nhs-trud`, `nhs-fake`, `nhs-cli`, then `nhs`.
 

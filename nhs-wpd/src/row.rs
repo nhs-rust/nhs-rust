@@ -1,7 +1,7 @@
 use crate::{Decimal, OdsCode, YearMonth};
 use serde::{Deserialize, Serialize};
 
-/// One NWSSP Welsh GP prescribing row (`GPDataFileYYYYMM.csv`): what one
+/// One NWSSP Welsh GP prescribing row (`GPDataYYYYMM.csv`): what one
 /// practice prescribed of one BNF presentation in one reporting month.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Row {
@@ -49,29 +49,35 @@ impl Row {
     }
 }
 
-/// One row from the companion `ChemSubstanceYYYYMM.csv` file, mapping a BNF
+/// One row from the companion `ChemSubstance.csv` file, mapping a BNF
 /// chemical substance code (first 9 characters) to its name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChemicalSubstance {
-    /// BNF chemical substance code (`ChemSub` or `BNFCode`).
+    /// BNF chemical substance code (`BNFChemical`).
     pub code: String,
-    /// Chemical substance name (`ChemName` or `Name`).
+    /// Chemical substance name (`Chemical`).
     pub name: String,
 }
 
-/// One row from the companion `AddressYYYYMM.csv` file, giving a Welsh GP
-/// practice's name, locality, health board, and postal address.
+/// One row from the companion `Address.csv` file, giving the postal address of
+/// a Welsh GP practice, locality or health board.
+///
+/// Published files can give one code several rows, and hold an address with no
+/// code.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PracticeAddress {
     /// Reporting month (`Period`), if present in the file.
     pub period: Option<YearMonth>,
-    /// GP practice code (`PracticeID`).
+    /// GP practice, locality or health board code (`PracticeID`), or empty for a
+    /// row published without one.
     pub practice_code: String,
-    /// Surgery / practice name (`SurgeryName` or `PracticeName`).
+    /// Surgery / practice name (`SurgeryName` or `PracticeName`). Published files
+    /// have no such column, so this is empty: see [`PracticeAddress::street`].
     pub practice_name: String,
     /// Locality / primary care cluster (`Locality`), or empty if absent.
     pub locality: String,
-    /// Street address (`Street`), or empty if absent.
+    /// First address line (`Street`), or empty if absent. NWSSP often puts the
+    /// practice name here.
     pub street: String,
     /// Area (`Area`), or empty if absent.
     pub area: String,
@@ -81,7 +87,8 @@ pub struct PracticeAddress {
     pub county: String,
     /// Postcode (`Postcode`), or empty if absent.
     pub postcode: String,
-    /// Welsh Local Health Board code (`HB`), or empty if absent.
+    /// Welsh Local Health Board code (`HB`), or empty if absent. Published files
+    /// have no such column; [`Row::health_board`] gives a practice's board.
     pub health_board: String,
 }
 

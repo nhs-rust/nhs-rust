@@ -1,6 +1,41 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-30. The order of the larger steps is in `plan.md`.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-31. The order of the larger steps is in `plan.md`.
+
+## December 31 audit
+
+A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-rust/nhs-rust/blob/2255154/docs/audits/2026-12-31.md), which includes reproductions and proposed regression tests.
+
+### P0
+
+- [x] A1. `nhs-wpd` reads the published `ChemSubstance.csv` and `Address.csv`, checked on archives for June 2019, June 2023 and October 2026.
+- [ ] Release the A1 fix (`nhs-wpd`, with the `nhs-fake` and `nhs-cli` layout change), and decide whether to yank `nhs-wpd` 0.1.0.
+
+### P1
+
+- [ ] A2. Classify Welsh organisations from real export rows, not `W00`.
+- [ ] A3. Correct the NHS Wales ethnic group and administrative category lists, or mark them as invented.
+- [ ] A4. The `nhs-wpd` fixtures and generator now follow published files. The `nhs-ods` `W00` fixtures remain.
+- [ ] A5. Add `nhs-wpd` to the pre-push hook's crate lists.
+
+### P2
+
+- [ ] A6. Keep the file mode on `nhs fake --force`.
+- [ ] A7. Reject or honour `--count` for the fixed lists.
+- [ ] A8. Make `wales-dd-organisations.csv` cover the boards in `wpd.csv`.
+- [ ] A9. Reference only open boards in `write_wpd`.
+- [ ] A10. Map `RO331`, or keep an unknown prescribing setting distinct from a blank one.
+- [ ] A11. Correct "Everything is invented" with A3.
+- [ ] A12. Update the Chocolatey notices.
+- [ ] A13. Rerun winget validation for 0.3.0 and update the winget pull request.
+- [ ] A14. Add `nhs-wpd` to the publishing order and data reader spec, and correct the generator version.
+- [ ] A15. Refuse to publish an older version to Scoop.
+- [ ] S1. See `spec/security/index.md`.
+- [ ] S2. See `spec/security/index.md`.
+
+### Follow-up to A1
+
+- [ ] A third-party downloader reports that some monthly archives are Latin-1, which `nhs-wpd` would reject. The 15 months sampled from June 2018 to October 2026 were all UTF-8. Check the rest.
 
 ## December 26 audit and follow-up review
 

@@ -6,6 +6,9 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 ## Unreleased
 
+- `nhs-wpd` reads NWSSP's published `ChemSubstance.csv` and `Address.csv`. Version 0.1.0 rejected both. `Address.csv` has no practice name column, so `PracticeAddress::practice_name` is empty and the name, when NWSSP has one, is in `street`. An address row with no practice code is now returned with an empty `practice_code` instead of an error.
+- `nhs-fake` and `nhs fake` write the published column layout for Welsh chemical substances and addresses, with three-character locality codes. Output for the same seed differs from 0.3.2.
+
 ## nhs 0.4.0, nhs-core 0.1.4, nhs-ods 0.3.2, nhs-epd 0.1.4, nhs-wpd 0.1.0, nhs-trud 0.4.1, nhs-fake 0.3.2 and nhs-cli 0.3.0 (2026-12-30)
 
 - Added `nhs-wpd` (re-exported as `nhs::wpd` behind the `wpd` feature and included in `full`): streaming reader for the NWSSP NHS Wales Monthly GP Prescribing Data Extract (`GPDataFileYYYYMM`, `ChemSubstanceYYYYMM`, and `AddressYYYYMM`) with exact decimal costs, `YearMonth` month bounds, and ODS code helpers.

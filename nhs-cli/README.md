@@ -123,7 +123,7 @@ Kinds (long descriptive kebab-case):
 - `nhs-wales-local-health-boards` (`wlhb.csv` layout)
 - `nhs-wales-local-health-board-sites` (`wlhbsite.csv` layout)
 - `nhs-england-prescribing-dataset` (`epd.csv` layout)
-- `nhs-wales-prescribing-dataset` (NWSSP `GPDataFile` CSV layout)
+- `nhs-wales-prescribing-dataset` (NWSSP `GPData` CSV layout)
 - `nhs-wales-prescribing-chemical-substances` (NWSSP `ChemSubstance` CSV layout)
 - `nhs-wales-prescribing-addresses` (NWSSP `Address` CSV layout)
 - `nhs-wales-data-dictionary-organisations` (NHS Wales Data Dictionary organisation reference code list CSV)

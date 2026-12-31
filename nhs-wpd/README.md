@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 let csv = "\
 HB,Locality,PracticeID,BNFCode,BNFName,Items,NIC,ActCost,Quantity,DDD,ADQ,Period
-7Z1,7Z101,W99001,0407010H0AAAMAM,Paracetamol 500mg tablets,3,4.20,3.90,84,21.0,28.0,202609
+7Z1,Z01,W99001,0407010H0AAAMAM,Paracetamol 500mg tablets,3,4.20,3.90,84,21.0,28.0,202609
 ";
 let mut nic: BTreeMap<String, Decimal> = BTreeMap::new();
 for row in Reader::new(csv.as_bytes())? {
@@ -27,11 +27,11 @@ Each monthly NWSSP extract contains three CSV files:
 
 | File | Reader | Type |
 |---|---|---|
-| `GPDataFileYYYYMM.csv` | `Reader::from_path` / `Reader::new` | `Row` |
-| `ChemSubstanceYYYYMM.csv` | `read_chemical_substances` | `ChemicalSubstance` |
-| `AddressYYYYMM.csv` | `read_practice_addresses` | `PracticeAddress` |
+| `GPDataYYYYMM.csv` | `Reader::from_path` / `Reader::new` | `Row` |
+| `ChemSubstance.csv` | `read_chemical_substances` | `ChemicalSubstance` |
+| `Address.csv` | `read_practice_addresses` | `PracticeAddress` |
 
-Columns are matched by header name (case-insensitively), so minor naming variants across NWSSP releases work. Costs and quantities are parsed as exact `rust_decimal::Decimal` values without silent rounding. `Row::health_board_ods_code` and `Row::practice_ods_code` convert codes into `nhs_core::OdsCode` values for offline lookups in `nhs-ods`.
+Columns are matched by header name, ignoring case and surrounding spaces. The published `Address.csv` has no practice name or health board column: the name, when NWSSP has one, is in `street`, and `Row::health_board` gives a practice's board. The archives also hold `BNF.csv`, which this crate does not read. Costs and quantities are parsed as exact `rust_decimal::Decimal` values without silent rounding. `Row::health_board_ods_code` and `Row::practice_ods_code` convert codes into `nhs_core::OdsCode` values for offline lookups in `nhs-ods`.
 
 ## Data licence
 

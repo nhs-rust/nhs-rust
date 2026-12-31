@@ -26,7 +26,7 @@ fn need_col(header: &StringRecord, line: u64, names: &[&'static str]) -> Result<
     find_col(header, line, names)?.ok_or(Error::MissingColumn(names[0]))
 }
 
-/// Column positions for `GPDataFileYYYYMM.csv`, found from the header row.
+/// Column positions for `GPDataYYYYMM.csv`, found from the header row.
 #[derive(Debug, Clone)]
 struct Columns {
     health_board: usize,
@@ -62,7 +62,7 @@ impl Columns {
     }
 }
 
-/// A streaming reader for NWSSP Welsh GP prescribing (`GPDataFileYYYYMM.csv`):
+/// A streaming reader for NWSSP Welsh GP prescribing (`GPDataYYYYMM.csv`):
 /// an iterator of [`Row`]s that holds one row at a time.
 ///
 /// The first row must be the header; columns are found by name.
@@ -180,7 +180,7 @@ impl<R: Read> Iterator for Reader<R> {
     }
 }
 
-/// Read the companion NWSSP chemical substance lookup file (`ChemSubstanceYYYYMM.csv`).
+/// Read the companion NWSSP chemical substance lookup file (`ChemSubstance.csv`).
 pub fn read_chemical_substances<R: Read>(reader: R) -> Result<Vec<ChemicalSubstance>, Error> {
     let mut csv = csv::ReaderBuilder::new()
         .has_headers(true)
@@ -192,8 +192,16 @@ pub fn read_chemical_substances<R: Read>(reader: R) -> Result<Vec<ChemicalSubsta
     let header_line = csv
         .get_ref()
         .start_line_fields(end.byte(), end.line(), header.iter());
-    let code_col = need_col(&header, header_line, &["ChemSub", "BNFCode", "Code"])?;
-    let name_col = need_col(&header, header_line, &["ChemName", "Name", "ChemicalName"])?;
+    let code_col = need_col(
+        &header,
+        header_line,
+        &["BNFChemical", "ChemSub", "BNFCode", "Code"],
+    )?;
+    let name_col = need_col(
+        &header,
+        header_line,
+        &["Chemical", "ChemName", "Name", "ChemicalName"],
+    )?;
 
     let mut out = Vec::new();
     let mut record = StringRecord::new();
@@ -216,7 +224,7 @@ pub fn read_chemical_substances<R: Read>(reader: R) -> Result<Vec<ChemicalSubsta
         if code.is_empty() {
             return Err(Error::InvalidValue {
                 line,
-                column: "ChemSub",
+                column: "BNFChemical",
                 value: String::new(),
             });
         }
@@ -224,7 +232,7 @@ pub fn read_chemical_substances<R: Read>(reader: R) -> Result<Vec<ChemicalSubsta
         if name.is_empty() {
             return Err(Error::InvalidValue {
                 line,
-                column: "ChemName",
+                column: "Chemical",
                 value: String::new(),
             });
         }
@@ -236,7 +244,11 @@ pub fn read_chemical_substances<R: Read>(reader: R) -> Result<Vec<ChemicalSubsta
     Ok(out)
 }
 
-/// Read the companion NWSSP practice address lookup file (`AddressYYYYMM.csv`).
+/// Read the companion NWSSP practice address lookup file (`Address.csv`).
+///
+/// Published files have no practice name column, so
+/// [`PracticeAddress::practice_name`] is empty and the name, when NWSSP has one,
+/// is in [`PracticeAddress::street`].
 pub fn read_practice_addresses<R: Read>(reader: R) -> Result<Vec<PracticeAddress>, Error> {
     let mut csv = csv::ReaderBuilder::new()
         .has_headers(true)
@@ -251,7 +263,7 @@ pub fn read_practice_addresses<R: Read>(reader: R) -> Result<Vec<PracticeAddress
 
     let period_col = find_col(&header, header_line, &["Period", "YearMonth"])?;
     let practice_col = need_col(&header, header_line, &["PracticeID", "PracticeCode"])?;
-    let name_col = need_col(
+    let name_col = find_col(
         &header,
         header_line,
         &["SurgeryName", "PracticeName", "Name"],
@@ -263,6 +275,10 @@ pub fn read_practice_addresses<R: Read>(reader: R) -> Result<Vec<PracticeAddress
     let county_col = find_col(&header, header_line, &["County", "Address4"])?;
     let postcode_col = find_col(&header, header_line, &["Postcode"])?;
     let hb_col = find_col(&header, header_line, &["HB", "HealthBoard"])?;
+    // Published files give the practice name, if at all, as the first address line.
+    if name_col.is_none() && street_col.is_none() {
+        return Err(Error::MissingColumn("Street"));
+    }
 
     let mut out = Vec::new();
     let mut record = StringRecord::new();
@@ -284,13 +300,6 @@ pub fn read_practice_addresses<R: Read>(reader: R) -> Result<Vec<PracticeAddress
         let get = |i: usize| record[i].trim();
         let opt = |i: Option<usize>| i.map(get).unwrap_or("");
         let practice_code = get(practice_col);
-        if practice_code.is_empty() {
-            return Err(Error::InvalidValue {
-                line,
-                column: "PracticeID",
-                value: String::new(),
-            });
-        }
         let period = match period_col.map(get) {
             None | Some("") => None,
             Some(v) => Some(v.parse().map_err(|_| Error::InvalidValue {
@@ -302,7 +311,7 @@ pub fn read_practice_addresses<R: Read>(reader: R) -> Result<Vec<PracticeAddress
         out.push(PracticeAddress {
             period,
             practice_code: practice_code.to_owned(),
-            practice_name: get(name_col).to_owned(),
+            practice_name: opt(name_col).to_owned(),
             locality: opt(locality_col).to_owned(),
             street: opt(street_col).to_owned(),
             area: opt(area_col).to_owned(),

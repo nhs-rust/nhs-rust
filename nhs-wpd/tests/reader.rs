@@ -21,7 +21,7 @@ fn reads_all_three_nwssp_files_and_joins_them() {
     let first = &rows[0];
     assert_eq!(first.health_board, "7Z1");
     assert_eq!(first.health_board_ods_code().unwrap().as_str(), "7Z1");
-    assert_eq!(first.locality, "7Z101");
+    assert_eq!(first.locality, "Z01");
     assert_eq!(first.practice_code, "W99001");
     assert_eq!(first.practice_ods_code().unwrap().as_str(), "W99001");
     assert_eq!(first.bnf_code, "0407010H0AAAMAM");
@@ -57,15 +57,17 @@ fn reads_all_three_nwssp_files_and_joins_them() {
             .collect();
     let addr = &addresses["W99001"];
     assert_eq!(addr.period, Some(YearMonth::new(2026, 9).unwrap()));
-    assert_eq!(addr.practice_name, "EXAMPLE CARDIFF SURGERY");
-    assert_eq!(addr.locality, "7Z101");
-    assert_eq!(addr.street, "10 QUEEN STREET");
-    assert_eq!(addr.area, "CENTRE");
+    // Published files have no practice name column: the name is in `Street`.
+    assert_eq!(addr.practice_name, "");
+    assert_eq!(addr.locality, "");
+    assert_eq!(addr.street, "EXAMPLE CARDIFF SURGERY");
+    assert_eq!(addr.area, "10 QUEEN STREET");
     assert_eq!(addr.posttown, "EXAMPLECARDIFF");
     assert_eq!(addr.county, "SOUTH GLAMORGAN");
     assert_eq!(addr.postcode, "ZZ3 1AA");
     assert_eq!(addr.practice_ods_code().unwrap().as_str(), "W99001");
-    assert_eq!(addr.health_board_ods_code().unwrap().as_str(), "7Z1");
+    assert_eq!(addr.health_board, "");
+    assert_eq!(addr.health_board_ods_code(), None);
 
     // Round-trip Serde for all three types.
     let row_json = serde_json::to_string(first).unwrap();
@@ -80,6 +82,37 @@ fn reads_all_three_nwssp_files_and_joins_them() {
         serde_json::from_str::<PracticeAddress>(&addr_json).unwrap(),
         *addr
     );
+}
+
+#[test]
+fn reads_the_documented_companion_headers() {
+    let chemicals =
+        read_chemical_substances("BNFChemical,Chemical\n0212000B0,Example statin\n".as_bytes())
+            .unwrap();
+    assert_eq!(chemicals[0].code, "0212000B0");
+    assert_eq!(chemicals[0].name, "Example statin");
+    // As published: CRLF endings, a space in the header and padded names.
+    let padded = read_chemical_substances(
+        "BNFChemical, Chemical\r\n0212000B0,Example statin      \r\n".as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(padded, chemicals);
+
+    // The layout in NWSSP's notes, and in archives up to 2022.
+    let csv = "\
+Period,PracticeID,Locality,Street,Area,Posttown,County,Postcode
+202002,W99001,EXAMPLE BOARD,EXAMPLE SURGERY,1 HIGH ST,EXAMPLETOWN,,ZZ99 9ZZ
+";
+    let addresses = read_practice_addresses(csv.as_bytes()).unwrap();
+    assert_eq!(addresses[0].practice_code, "W99001");
+    assert_eq!(addresses[0].locality, "EXAMPLE BOARD");
+    assert_eq!(addresses[0].street, "EXAMPLE SURGERY");
+
+    // An address file must say who or where the practice is.
+    assert!(matches!(
+        read_practice_addresses("PracticeID,Postcode\nW99001,ZZ99 9ZZ\n".as_bytes()),
+        Err(Error::MissingColumn("Street"))
+    ));
 }
 
 #[test]
@@ -209,7 +242,7 @@ fn reports_header_column_count_and_value_errors_with_physical_lines() {
         read_chemical_substances("ChemSub,ChemName\n,Paracetamol\n".as_bytes()),
         Err(Error::InvalidValue {
             line: 2,
-            column: "ChemSub",
+            column: "BNFChemical",
             ..
         })
     ));
@@ -217,7 +250,7 @@ fn reports_header_column_count_and_value_errors_with_physical_lines() {
         read_chemical_substances("ChemSub,ChemName\n0407010H0,\n".as_bytes()),
         Err(Error::InvalidValue {
             line: 2,
-            column: "ChemName",
+            column: "Chemical",
             ..
         })
     ));
@@ -232,14 +265,11 @@ fn reports_header_column_count_and_value_errors_with_physical_lines() {
         read_practice_addresses("PracticeID,PracticeName\nW99001\n".as_bytes()),
         Err(Error::ColumnCount { line: 2, .. })
     ));
-    assert!(matches!(
-        read_practice_addresses("PracticeID,PracticeName\n,SURGERY\n".as_bytes()),
-        Err(Error::InvalidValue {
-            line: 2,
-            column: "PracticeID",
-            ..
-        })
-    ));
+    // Published files hold an address with no practice code. It is kept.
+    let unnumbered =
+        read_practice_addresses("PracticeID,PracticeName\n,SURGERY\n".as_bytes()).unwrap();
+    assert_eq!(unnumbered[0].practice_code, "");
+    assert_eq!(unnumbered[0].practice_ods_code(), None);
     assert!(matches!(
         read_practice_addresses(
             "Period,PracticeID,PracticeName\n202699,W99001,SURGERY\n".as_bytes()

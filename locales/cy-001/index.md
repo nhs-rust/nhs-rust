@@ -58,7 +58,7 @@ Mae `nhs-trud` yn rhestru rhyddhadau eitem, yn lawrlwytho un, yn gwirio ei faint
 
 Mae **Set Ddata Rhagnodi Lloegr (EPD)** yn rhestru pob eitem bresgripsiwn a ysgrifennwyd ym maes gofal sylfaenol yn Lloegr ac a weinyddwyd yn y gymuned, fesul mis, practis, a chynnyrch: nifer yr eitemau, y swm, a'r gost. Mae NHSBSA yn ei chyhoeddi bob mis o dan y Drwydded Llywodraeth Agored. Mae pob ffeil fisol tua 17 miliwn o resi a 7 GB.
 
-Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`). Ar gyfer NHS Wales, mae `nhs-wpd` (nodwedd `wpd`) yn ffrydio Echdyniad Misol Data Rhagnodi Meddygon Teulu NWSSP (`GPDataFile`, `ChemSubstance` ac `Address`) gyda degolion union a chymorth codau ODS.
+Mae `nhs-epd` yn ffrydio ffeil un rhes ar y tro, felly mae'r defnydd o'r cof yn aros yn wastad, ac mae'n darllen costau fel degolion union. Mae gan bob rhes gefnogaeth Serde a dulliau `YearMonth::first_day` / `last_day` i gael ffiniau `Date`, ac mae'n rhoi cod ODS y practis (`nhs-ods`) ac, o fis Gorffennaf 2025, god dm+d y cynnyrch (`nhs-dmd`). Ar gyfer NHS Wales, mae `nhs-wpd` (nodwedd `wpd`) yn ffrydio Echdyniad Misol Data Rhagnodi Meddygon Teulu NWSSP (`GPData`, `ChemSubstance` ac `Address`) gyda degolion union a chymorth codau ODS.
 
 ### [nhs-cli](topics/nhs-llinell-orchymyn/) a [nhs-fake](topics/nhs-data-ffug/): data ar gyfer profi
 

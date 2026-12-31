@@ -91,7 +91,7 @@ enum Kind {
     NhsEnglandPrimaryCareNetworkMemberships,
     /// NHS England prescribing dataset rows (epd.csv layout)
     NhsEnglandPrescribingDataset,
-    /// NHS Wales NWSSP GP prescribing dataset rows (GPDataFile CSV layout)
+    /// NHS Wales NWSSP GP prescribing dataset rows (GPData CSV layout)
     NhsWalesPrescribingDataset,
     /// NHS Wales NWSSP prescribing chemical substance lookup (ChemSubstance CSV layout)
     NhsWalesPrescribingChemicalSubstances,

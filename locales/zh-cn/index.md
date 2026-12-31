@@ -58,7 +58,7 @@
 
 **英格兰处方数据集（EPD）** 列出英格兰初级保健开具并在社区配发的每一个处方项目，按月份、诊所和药品汇总：项目数、数量和费用。NHSBSA 每月依据开放政府许可（Open Government Licence）发布该数据集。每个月的文件约 1700 万行、7 GB。
 
-`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。对于 NHS Wales，`nhs-wpd`（`wpd` feature）以精确十进制流式读取 NWSSP 月度全科处方数据（`GPDataFile`、`ChemSubstance` 和 `Address`），并提供 ODS 代码辅助方法。
+`nhs-epd` 每次流式读取一行，因此内存占用保持平稳；费用读取为精确的十进制数。每一行均支持 Serde 序列化，可通过 `YearMonth::first_day` / `last_day` 转换为 `Date` 日期边界，并给出诊所的 ODS 代码（用 `nhs-ods` 查询）以及自 2025 年 7 月起提供的药品 dm+d 代码（用 `nhs-dmd` 查询）。对于 NHS Wales，`nhs-wpd`（`wpd` feature）以精确十进制流式读取 NWSSP 月度全科处方数据（`GPData`、`ChemSubstance` 和 `Address`），并提供 ODS 代码辅助方法。
 
 ### [nhs-cli](topics/nhs-命令行工具/) 和 [nhs-fake](topics/nhs-虚构数据/)：测试用数据
 
