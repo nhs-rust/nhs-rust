@@ -8,6 +8,13 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 
 - `nhs-wpd` reads NWSSP's published `ChemSubstance.csv` and `Address.csv`. Version 0.1.0 rejected both. `Address.csv` has no practice name column, so `PracticeAddress::practice_name` is empty and the name, when NWSSP has one, is in `street`. An address row with no practice code is now returned with an empty `practice_code` instead of an error.
 - `nhs-fake` and `nhs fake` write the published column layout for Welsh chemical substances and addresses, with three-character locality codes. Output for the same seed differs from 0.3.2.
+- `nhs-ods` recognises Welsh records in current exports, which leave the national grouping blank. `Organisation::health_service` returns `NhsWales` for a GP practice or dispensary commissioned by a Welsh local health board (including a few practices with an English grouping, which were `NhsEngland`), for the three Welsh NHS trusts, and for trust sites whose codes start with theirs. The new `TrustSite::health_service` also finds sites by their operator. `Organisation::commissioner` is now set for dispensaries, from column 24.
+- `nhs-ods` adds `read_gp_practices_with_settings`, which also returns each practice's prescribing setting as published. `Organisation::prescribing_setting` is `None` both for a blank column and for a role with no legacy number, such as `RO331` (PCC pharmacy).
+- `nhs-fake` and `nhs fake` write the published NHS Wales Data Dictionary Administrative Category (`01` to `04`) and Ethnic Group (17 codes) lists, with the dates they became valid. Earlier releases had wrong codes and meanings (`BZ`, for example, is "Gypsy or Irish Traveller", not "Irish"), so replace any copy made from them.
+- `nhs fake --force` keeps the permissions of the file it replaces. It used to leave the file readable only by its owner.
+- `nhs fake` says so when `--count` is given for a fixed code list, which is written whole.
+- `nhs fake all` lists in `wales-dd-organisations.csv` every board that its prescribing rows use.
+- Fake Welsh local health boards open on 1 April 1975, so prescribing rows for any month name an open board. Their open dates differ from 0.3.2 for the same seed.
 
 ## nhs 0.4.0, nhs-core 0.1.4, nhs-ods 0.3.2, nhs-epd 0.1.4, nhs-wpd 0.1.0, nhs-trud 0.4.1, nhs-fake 0.3.2 and nhs-cli 0.3.0 (2026-12-30)
 

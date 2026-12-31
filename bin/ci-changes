@@ -3,6 +3,7 @@
 #
 # Usage:
 #   bin/ci-changes [--stdin | --base REF] [--format=env|human]
+#   bin/ci-changes --list-crates    # every workspace crate, on one line
 #
 # Default input (without --stdin or --base): uncommitted working-tree changes
 # (staged, unstaged, and untracked non-ignored files).
@@ -20,6 +21,7 @@ set -eu
 usage() {
     cat >&2 <<'EOF'
 usage: bin/ci-changes [--stdin | --base REF] [--format=env|human]
+       bin/ci-changes --list-crates
 EOF
     exit 64
 }
@@ -30,6 +32,10 @@ format="env"
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --list-crates)
+            echo "nhs nhs-cli nhs-core nhs-fake nhs-ods nhs-dmd nhs-epd nhs-wpd nhs-trud"
+            exit 0
+            ;;
         --stdin)
             input_mode="stdin"
             ;;

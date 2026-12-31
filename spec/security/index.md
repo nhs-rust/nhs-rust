@@ -42,7 +42,10 @@ manifests, or Chocolatey package. The Homebrew, Chocolatey, and Scoop
 generators stage their outputs under `target` before replacing
 `target/bottles`, `target/choco/nhs/VERSION`, or `target/scoop/bucket/nhs.json`.
 `.github/workflows/choco.yml` and `.github/workflows/scoop.yml` attest their
-verified outputs and refuse already-published versions before publishing.
+verified outputs and refuse already-published versions before publishing; Scoop
+also refuses a version older than the bucket's. In both, a job that only builds
+the package hashes it, and `publish` checks that hash, so nothing that the
+install test runs can change what is published.
 
 ## Secrets and personal data
 

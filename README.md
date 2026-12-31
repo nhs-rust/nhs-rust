@@ -120,7 +120,7 @@ nhs fake nhs-england-gp-practices -n 100 -o epraccur.csv
 
 The GHCR image is private. Without package access, run `bin/container build` from a checkout and use `nhs:latest` locally. See the [container instructions](nhs-cli/README.md#with-podman-or-docker).
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), the Chocolatey package awaits initial publishing to the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Until then, [download the Windows ZIP file](nhs-cli/README.md#windows).
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Chocolatey moderates each release, so it can lag: on 31 December 2026 it offered 0.2.6, which has the older, shorter `nhs fake` kind names, and 0.3.0 was still in moderation. For the latest release on Windows, [download the ZIP file](nhs-cli/README.md#windows).
 
 On Debian or Ubuntu, add the [signed apt repository](nhs-cli/README.md#debian-and-ubuntu) (`https://nhs-rust.github.io/apt`, OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`) and run `sudo apt install nhs`. Shell and PowerShell installers built with `cargo-dist` ship from `nhs-cli` 0.2.6.
 

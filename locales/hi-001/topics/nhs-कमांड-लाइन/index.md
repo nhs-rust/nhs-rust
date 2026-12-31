@@ -32,7 +32,7 @@ sudo apt install nhs
 
 GHCR इमेज निजी है। लॉग इन करने के लिए ऐसे खाते की ज़रूरत है जिसे पैकेज पढ़ने की अनुमति हो। रिपॉज़िटरी की स्थानीय कॉपी में `bin/container build` चलाकर `nhs:latest` इस्तेमाल कर सकते हैं।
 
-Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-rust/nhs-rust/releases/latest) से अपने कंप्यूटर के लिए ZIP फ़ाइल डाउनलोड करें (ज़्यादातर के लिए `x86_64`, Arm के लिए `aarch64`) और उसके अंदर की `nhs.exe` चलाएँ। winget पैकेज को अभी Microsoft की मंज़ूरी का इंतज़ार है, Chocolatey पैकेज को Chocolatey कम्युनिटी रिपॉज़िटरी पर पहले प्रकाशन का इंतज़ार है, और Scoop बकेट (`nhs-rust/scoop-bucket`) को पहले प्रकाशन का इंतज़ार है। इसके बाद `winget install nhs`, `choco install nhs`, या `scoop install nhs-rust/nhs` (पहले `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket` चलाकर) से इंस्टॉल किया जा सकेगा।
+Windows पर, [नवीनतम रिलीज़](https://github.com/nhs-rust/nhs-rust/releases/latest) से अपने कंप्यूटर के लिए ZIP फ़ाइल डाउनलोड करें (ज़्यादातर के लिए `x86_64`, Arm के लिए `aarch64`) और उसके अंदर की `nhs.exe` चलाएँ। winget पैकेज को अभी Microsoft की मंज़ूरी का इंतज़ार है, और Scoop बकेट (`nhs-rust/scoop-bucket`) को पहले प्रकाशन का इंतज़ार है। इसके बाद `winget install nhs`, या `scoop install nhs-rust/nhs` (पहले `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket` चलाकर) से इंस्टॉल किया जा सकेगा। `choco install nhs` अभी काम करता है, लेकिन Chocolatey हर रिलीज़ की जाँच करता है: 31 दिसंबर 2026 को वह 0.2.6 दे रहा था, जिसमें `nhs fake` के पुराने, छोटे प्रकार-नाम हैं।
 
 ## ODS कोड खोजना: `nhs ods`
 
@@ -69,7 +69,7 @@ nhs ods --dir fake-data ZH001 ZB001
 
 `nhs fake nhs-uk-dictionary-of-medicines-and-devices` के लिए कम से कम एक दवा ज़रूरी है।
 
-संस्करण 0.2.1 से `nhs fake all` कम से कम छह दवाएँ और `--practices` में बताई गई सभी प्रैक्टिस के लिए पर्याप्त ODS रिकॉर्ड बनाता है। कमांड लिखने से पहले प्रिस्क्रिप्शन का महीना जाँचती है। `--force` के साथ हर सामान्य फ़ाइल को उसकी नई प्रति सफलतापूर्वक लिखने के बाद ही बदला जाता है।
+संस्करण 0.2.1 से `nhs fake all` कम से कम छह दवाएँ और `--practices` में बताई गई सभी प्रैक्टिस के लिए पर्याप्त ODS रिकॉर्ड बनाता है। कमांड लिखने से पहले प्रिस्क्रिप्शन का महीना जाँचती है। `--force` के साथ हर सामान्य फ़ाइल को उसकी नई प्रति सफलतापूर्वक लिखने के बाद ही बदला जाता है। बदली गई फ़ाइल की अनुमतियाँ बनी रहती हैं। `--count` तीन तय कोड सूचियों (रासायनिक पदार्थ, प्रशासनिक श्रेणियाँ और जातीय समूह) पर लागू नहीं होता; वे पूरी लिखी जाती हैं।
 
 हर बार चलाने पर अलग डेटा मिलता है। कमांड अपना चुना हुआ seed standard error पर दिखाता है; उसी रन को हूबहू दोहराने के लिए वही विकल्प दें और उस संख्या के साथ `--seed` जोड़ें। `nhs-uk-dictionary-of-medicines-and-devices` और `all` कई फ़ाइलें लिखते हैं, इसलिए उन्हें एक डायरेक्टरी चाहिए। `--force` के बिना मौजूदा फ़ाइलें बदली नहीं जातीं।
 

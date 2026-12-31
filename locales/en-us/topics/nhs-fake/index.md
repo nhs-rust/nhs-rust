@@ -1,6 +1,6 @@
 # nhs-fake
 
-Fake NHS data for tests, demos, and benchmarks: ODS exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers. Everything is invented: no real organization, patient, medicine, or price is included.
+Fake NHS data for tests, demos, and benchmarks: ODS exports, dm+d releases, English Prescribing Dataset rows, and NHS numbers. Everything is invented: no real organization, patient, medicine, or price is included. The exception is the NHS Wales Data Dictionary Administrative Category and Ethnic Group code lists, which are the published codes.
 
 Also available as `nhs::fake`, with the `fake` feature of the `nhs` crate, and from the command line as [`nhs fake`](../nhs-cli/).
 

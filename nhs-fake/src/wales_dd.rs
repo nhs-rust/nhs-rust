@@ -29,64 +29,80 @@ const CLUSTER_AREAS: [&str; 8] = [
     "NORTH", "SOUTH", "EAST", "WEST", "CENTRAL", "VALLEY", "COAST", "BAY",
 ];
 
-/// NHS Wales Data Dictionary Administrative Category reference codes.
-const ADMIN_CATEGORIES: [(&str, &str); 6] = [
+/// The [Administrative Category] codes of the NHS Wales Data Dictionary, each
+/// with the first words of its meaning. All are valid from 1 April 1999.
+///
+/// [Administrative Category]: https://www.datadictionary.wales.nhs.uk/WordDocuments/administrativecategory.htm
+const ADMIN_CATEGORIES: [(&str, &str); 4] = [
     ("01", "NHS Patient"),
     ("02", "Private Patient"),
     ("03", "Amenity Patient"),
-    ("04", "Category II Patient"),
-    ("98", "Not applicable"),
-    ("99", "Administrative Category Code not known"),
+    ("04", "Category II patient (for diagnostic requests only)"),
 ];
 
-/// NHS Wales Data Dictionary 2-character Ethnic Group reference codes.
-const ETHNIC_GROUPS: [(&str, &str, &str); 18] = [
+/// The [Ethnic Group] codes of the NHS Wales Data Dictionary, in its order,
+/// with the date each became valid. The second character is `Z`, for no local
+/// breakdown.
+///
+/// [Ethnic Group]: https://www.datadictionary.wales.nhs.uk/WordDocuments/ethnicgroup.htm
+const ETHNIC_GROUPS: [(&str, &str, &str, &str); 17] = [
     (
         "AZ",
         "White",
-        "Welsh / English / Scottish / Northern Irish / British",
+        "Any White Background, including Welsh, English, Scottish, Northern Irish, Irish, British",
+        "2002-04-01",
     ),
-    ("BZ", "White", "Irish"),
-    ("CZ", "White", "Any other White background"),
+    ("BZ", "White", "Gypsy or Irish Traveller", "2017-04-01"),
     (
         "DZ",
-        "Mixed / Multiple ethnic groups",
+        "Mixed / Multiple Ethnic Group",
         "White and Black Caribbean",
+        "2002-04-01",
     ),
     (
         "EZ",
-        "Mixed / Multiple ethnic groups",
+        "Mixed / Multiple Ethnic Group",
         "White and Black African",
+        "2002-04-01",
     ),
-    ("FZ", "Mixed / Multiple ethnic groups", "White and Asian"),
+    (
+        "FZ",
+        "Mixed / Multiple Ethnic Group",
+        "White and Asian",
+        "2002-04-01",
+    ),
     (
         "GZ",
-        "Mixed / Multiple ethnic groups",
-        "Any other Mixed / Multiple ethnic background",
+        "Mixed / Multiple Ethnic Group",
+        "Any other mixed background / multiple ethnic background",
+        "2002-04-01",
     ),
-    ("HZ", "Asian or Asian British", "Indian"),
-    ("JZ", "Asian or Asian British", "Pakistani"),
-    ("KZ", "Asian or Asian British", "Bangladeshi"),
-    ("LZ", "Asian or Asian British", "Any other Asian background"),
+    ("HZ", "Asian or Asian British", "Indian", "2002-04-01"),
+    ("JZ", "Asian or Asian British", "Pakistani", "2002-04-01"),
+    ("KZ", "Asian or Asian British", "Bangladeshi", "2002-04-01"),
+    ("RZ", "Asian or Asian British", "Chinese", "2002-04-01"),
     (
-        "MZ",
-        "Black, Black British, Caribbean or African",
-        "Caribbean",
+        "LZ",
+        "Asian or Asian British",
+        "Any other Asian background",
+        "2002-04-01",
     ),
-    (
-        "NZ",
-        "Black, Black British, Caribbean or African",
-        "African",
-    ),
+    ("MZ", "Black or Black British", "Caribbean", "2002-04-01"),
+    ("NZ", "Black or Black British", "African", "2002-04-01"),
     (
         "PZ",
-        "Black, Black British, Caribbean or African",
-        "Any other Black, Black British, or Caribbean background",
+        "Black or Black British",
+        "Any other Black background",
+        "2002-04-01",
     ),
-    ("RZ", "Other ethnic group", "Chinese"),
-    ("SZ", "Other ethnic group", "Any other ethnic group"),
-    ("ZZ", "Not stated", "Not stated"),
-    ("99", "Not known", "Not known"),
+    ("TZ", "Other Ethnic Groups", "Arab", "2017-04-01"),
+    (
+        "SZ",
+        "Other Ethnic Groups",
+        "Any other ethnic group",
+        "2002-04-01",
+    ),
+    ("ZZ", "Not Stated", "Not stated", "2002-04-01"),
 ];
 
 const CLUSTERS_PER_BOARD: usize = 6;
@@ -203,26 +219,27 @@ impl Fake {
     }
 
     /// Write the NHS Wales Data Dictionary Administrative Category reference
-    /// code list (`01`..`99`).
+    /// code list (`01` to `04`).
+    /// These are the published codes, not invented ones.
     pub fn write_wales_dd_administrative_categories<W: Write>(
         &self,
         mut writer: W,
     ) -> io::Result<()> {
         writeln!(writer, "{ADMIN_CATEGORY_HEADER}")?;
         for (code, description) in ADMIN_CATEGORIES {
-            writeln!(writer, "{code},{description},ACTIVE,2009-10-01,")?;
+            writeln!(writer, "{code},{description},ACTIVE,1999-04-01,")?;
         }
         writer.flush()
     }
 
     /// Write the NHS Wales Data Dictionary 2-character Ethnic Group reference
-    /// code list.
+    /// code list. These are the published codes, not invented ones.
     pub fn write_wales_dd_ethnic_groups<W: Write>(&self, mut writer: W) -> io::Result<()> {
         writeln!(writer, "{ETHNIC_GROUP_HEADER}")?;
-        for (code, broad, description) in ETHNIC_GROUPS {
+        for (code, broad, description, from) in ETHNIC_GROUPS {
             writeln!(
                 writer,
-                "\"{code}\",\"{broad}\",\"{description}\",\"ACTIVE\",\"2009-10-01\",\"\""
+                "\"{code}\",\"{broad}\",\"{description}\",\"ACTIVE\",\"{from}\",\"\""
             )?;
         }
         writer.flush()

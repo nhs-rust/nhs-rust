@@ -32,7 +32,7 @@ Gan ddechrau gyda `nhs-cli` 0.2.6, mae gosodwyr shell (`nhs-cli-installer.sh`) a
 
 Mae delwedd GHCR yn breifat. Mewngofnodwch gyda chaniatâd i ddarllen y pecyn. O gopi o'r ystorfa gallwch redeg `bin/container build` a defnyddio `nhs:latest` yn lleol.
 
-Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diweddaraf](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` i'r rhan fwyaf, `aarch64` ar gyfer Arm), a rhedwch y ffeil `nhs.exe` sydd ynddi. Mae'r pecyn winget yn aros am gymeradwyaeth Microsoft, mae'r pecyn Chocolatey yn aros i gael ei gyhoeddi gyntaf i Ystorfa Gymunedol Chocolatey, ac mae bwced Scoop (`nhs-rust/scoop-bucket`) yn aros i gael ei chyhoeddi gyntaf. Ar ôl hynny, bydd `winget install nhs`, `choco install nhs`, neu `scoop install nhs-rust/nhs` (ar ôl `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`) yn ei osod.
+Ar Windows, lawrlwythwch y ffeil ZIP ar gyfer eich cyfrifiadur o'r [rhyddhad diweddaraf](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` i'r rhan fwyaf, `aarch64` ar gyfer Arm), a rhedwch y ffeil `nhs.exe` sydd ynddi. Mae'r pecyn winget yn aros am gymeradwyaeth Microsoft, ac mae bwced Scoop (`nhs-rust/scoop-bucket`) yn aros i gael ei chyhoeddi gyntaf. Ar ôl hynny, bydd `winget install nhs`, neu `scoop install nhs-rust/nhs` (ar ôl `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`) yn ei osod. Mae `choco install nhs` yn gweithio eisoes, ond mae Chocolatey yn cymedroli pob rhyddhad: ar 31 Rhagfyr 2026 roedd yn cynnig 0.2.6, sydd â'r enwau mathau `nhs fake` hŷn a byrrach.
 
 ## Chwilio am godau ODS: `nhs ods`
 
@@ -69,7 +69,7 @@ nhs ods --dir fake-data ZH001 ZB001
 
 Mae angen o leiaf un feddyginiaeth ar `nhs fake nhs-uk-dictionary-of-medicines-and-devices`.
 
-O fersiwn 0.2.1 ymlaen, mae `nhs fake all` yn cynnwys o leiaf chwe meddyginiaeth a digon o gofnodion ODS ar gyfer `--practices`. Mae’r gorchymyn yn gwirio’r mis rhagnodi cyn ysgrifennu. Gyda `--force`, dim ond ar ôl ysgrifennu’r ffeil newydd yn llwyddiannus y bydd yn disodli pob ffeil reolaidd.
+O fersiwn 0.2.1 ymlaen, mae `nhs fake all` yn cynnwys o leiaf chwe meddyginiaeth a digon o gofnodion ODS ar gyfer `--practices`. Mae’r gorchymyn yn gwirio’r mis rhagnodi cyn ysgrifennu. Gyda `--force`, dim ond ar ôl ysgrifennu’r ffeil newydd yn llwyddiannus y bydd yn disodli pob ffeil reolaidd. Mae'r ffeil a ddisodlir yn cadw ei chaniatadau. Nid yw `--count` yn berthnasol i'r tair rhestr godau sefydlog (sylweddau cemegol, categorïau gweinyddol, a grwpiau ethnig), sy'n cael eu hysgrifennu'n gyfan.
 
 Mae pob rhediad yn rhoi data gwahanol. Mae'r gorchymyn yn argraffu'r hedyn a ddewisodd i'r gwall safonol (stderr); i ailadrodd y rhediad hwnnw'n union, defnyddiwch yr un opsiynau ac ychwanegwch `--seed` gyda'r rhif hwnnw. Mae `nhs-uk-dictionary-of-medicines-and-devices` ac `all` yn ysgrifennu sawl ffeil, felly mae angen cyfeiriadur arnynt. Ni chaiff ffeiliau sy'n bodoli eisoes eu disodli heb `--force`.
 

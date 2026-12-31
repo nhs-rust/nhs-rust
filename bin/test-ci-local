@@ -756,6 +756,29 @@ line2="$(sed -n '2p' "$runner_log")"
 assert_eq "$line1" "mode=--smoke rust=false crates='' docs=true site=false scripts=false ci=false" "first 3 mirrors run docs once"
 assert_eq "$line2" "mode=--smoke rust=true crates='-p nhs -p nhs-cli -p nhs-fake -p nhs-dmd -p nhs-epd -p nhs-trud' docs=false site=false scripts=false ci=false" "lagging mirror 4 runs missing nhs-dmd delta only"
 
+# Test D2: the delta for a mirror further behind includes every dependent.
+base_sha="$(git -C "$work" rev-parse HEAD)"
+mkdir -p "$work/nhs-core/src"
+printf "// core change\n" >>"$work/nhs-core/src/lib.rs"
+git -C "$work" add nhs-core/src/lib.rs
+git -C "$work" commit -q -m "d2_core"
+mid_sha="$(git -C "$work" rev-parse HEAD)"
+printf "// dmd change 2\n" >>"$work/nhs-dmd/src/lib.rs"
+git -C "$work" commit -qam "d2_dmd"
+tip_sha="$(git -C "$work" rev-parse HEAD)"
+: >"$runner_log"
+for behind in "$mid_sha" "$base_sha"; do
+    printf 'main %s main %s\n' "$tip_sha" "$behind" |
+        (cd "$work" && CI_PRE_PUSH_STAMP="$tmp/delta.stamp" CI_PRE_PUSH_RUNNER="$fake_runner" ./.githooks/pre-push origin) 2>/dev/null
+done
+assert_contains "$(sed -n '2p' "$runner_log")" "crates='-p nhs-core -p nhs-ods -p nhs-wpd'" "further-behind mirror runs every missing crate"
+git -C "$work" reset -q --hard "$base_sha"
+
+# The hook's crate list is the workspace.
+members="$(sed -n 's/^members = \[\(.*\)\]$/\1/p' "$root/Cargo.toml" | tr -d '",')"
+assert_eq "$("$root/bin/ci-changes" --list-crates | tr ' ' '\n' | sort)" \
+    "$(printf '%s\n' nhs $members | sort)" "ci-changes lists every workspace crate"
+
 # Test E: Uncommitted changes cannot affect the tested tree or invalidate its stamp.
 c3_sha="$(git -C "$work" rev-parse HEAD)"
 c2_sha="$(git -C "$work" rev-parse HEAD~1)"
@@ -822,6 +845,29 @@ assert_eq "$rust:$scripts:$ci" "false:true:false" "Containerfile and .containeri
 
 eval_changes ".github/workflows/container.yml"
 assert_eq "$rust:$crates:$scripts:$ci" "true:all:true:true" "container workflow selects all"
+
+# Windows packages: a job that only builds the package hashes and uploads it,
+# and publishing checks that hash, before and whatever the install test does.
+for flow in scoop:'get.scoop.sh' choco:'choco install nhs'; do
+    file="$root/.github/workflows/${flow%%:*}.yml"
+    packaged="$(sed -n '/^  package:$/,/^  validate:$/p' "$file")"
+    assert_contains "$packaged" "upload-artifact@" "${flow%%:*} uploads the package before testing it"
+    case $packaged in
+        *"${flow#*:}"*) echo "FAIL: ${flow%%:*} installs in the packaging job" >&2; exit 1 ;;
+    esac
+    assert_contains "$(sed -n '/^  publish:$/,$p' "$file")" 'needs.package.outputs.sha256' \
+        "${flow%%:*} publishes only what the packaging job hashed"
+done
+
+# Scoop: never replace a manifest with the same or an older version.
+mkdir -p "$tmp/scoop-guard/bucket-repo/bucket"
+guard="$(sed -n '/if \[ -f bucket-repo\/bucket\/nhs.json \]; then/,/^          fi$/p' "$root/.github/workflows/scoop.yml")"
+for publish in 0.2.6:1 0.3.0:1 0.3.1:0 0.10.0:0; do
+    printf '{"version": "0.3.0"}\n' >"$tmp/scoop-guard/bucket-repo/bucket/nhs.json"
+    result=0
+    (cd "$tmp/scoop-guard" && VERSION="${publish%:*}" sh -eu -c "$guard") >/dev/null 2>&1 || result=$?
+    assert_eq "$result" "${publish#*:}" "Scoop publish of ${publish%:*} over 0.3.0"
+done
 
 # Containerfile ARG RUST_TOOLCHAIN matches rust-toolchain.toml
 toolchain_ver="$(sed -n 's/^channel = "\(.*\)"$/\1/p' "$root/rust-toolchain.toml" | head -n 1)"

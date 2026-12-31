@@ -1,6 +1,6 @@
 # nhs-fake
 
-用于测试、演示和基准测试的虚构 NHS 数据：ODS 导出文件、dm+d 发布、英格兰处方数据集的数据行，以及 NHS 号码。所有内容均为虚构，不包含任何真实的机构、患者、药品或价格。
+用于测试、演示和基准测试的虚构 NHS 数据：ODS 导出文件、dm+d 发布、英格兰处方数据集的数据行，以及 NHS 号码。所有内容均为虚构，不包含任何真实的机构、患者、药品或价格。例外是 NHS Wales 数据字典的行政类别（Administrative Category）和族裔群体（Ethnic Group）代码表，它们是官方公布的代码。
 
 也可以通过 `nhs` crate 的 `fake` feature，以 `nhs::fake` 使用，或在命令行中使用 [`nhs fake`](../nhs-命令行工具/)。
 

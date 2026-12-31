@@ -47,7 +47,7 @@ scoop install nhs-rust/nhs
 
 To update it later, run `scoop update nhs`.
 
-The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), the Chocolatey package awaits initial publishing and moderation on the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Until then, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` PowerShell installer:
+The winget package is [waiting for Microsoft's approval](https://github.com/microsoft/winget-pkgs/pull/515209), and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. Chocolatey moderates each release, so it can lag: on 31 December 2026 it offered 0.2.6, which has the older, shorter `nhs fake` kind names, and 0.3.0 was still in moderation. For the latest release, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. Starting with `nhs-cli` 0.2.6, you can also use the `cargo-dist` PowerShell installer:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://github.com/nhs-rust/nhs-rust/releases/latest/download/nhs-cli-installer.ps1 | iex"
@@ -108,7 +108,7 @@ nhs fake nhs-uk-dictionary-of-medicines-and-devices -n 50 -o fake-dmd # a dm+d r
 nhs fake all -n 100 -o fake-data                                     # every kind, into a directory
 ```
 
-From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
+From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully, and the file keeps its permissions. `--count` does not apply to the three fixed code lists (chemical substances, administrative categories, and ethnic groups), which are written whole.
 
 Kinds (long descriptive kebab-case):
 

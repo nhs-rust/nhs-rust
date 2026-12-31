@@ -13,7 +13,7 @@ The UK has four devolved public health services, represented by `HealthService`:
 - **NHS Scotland** (`HealthService::NhsScotland`)
 - **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; Northern Ireland's public health service is named *Health and Social Care in Northern Ireland*, not "NHS Northern Ireland")
 
-Use `OrganisationKind::health_service` for single-service export kinds, `Organisation::health_service` to resolve shared England-and-Wales CSV records (`epraccur.csv`, `etr.csv`, `ets.csv`) using their ODS national grouping (`W00` for NHS Wales, `Y54`–`Y63` for NHS England), and `Directory::by_health_service` to filter a directory by service.
+Use `OrganisationKind::health_service` for single-service export kinds, `Organisation::health_service` to resolve shared England-and-Wales CSV records (`epraccur.csv`, `edispensary.csv`, `etr.csv`, `ets.csv`), and `Directory::by_health_service` to filter a directory by service. Current exports leave the national grouping of Welsh records blank, so NHS Wales is recognised by the local health board (`7A*`) that commissions a GP practice or pharmacy, or by the trust code (`RQF`, `RT4` or `RYT`); `Y54`–`Y63` means NHS England. Some sites of Welsh trusts have other codes, and only `TrustSite::health_service`, which checks the operator, finds those. Records from the Channel Islands, the Isle of Man and some others have no health service.
 
 ## Supported CSV exports
 
@@ -32,6 +32,8 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | Local health board sites (Wales) | `wlhbsite.csv` | `read_local_health_board_sites` |
 
 The site readers need version 0.3.1 or later. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator.
+
+`read_gp_practices_with_settings` also returns each practice's prescribing setting as published, so that a role with no legacy number, such as `RO331` (PCC pharmacy), can be told from a blank one.
 
 The two site readers in the table return organisations for `Directory::extend`. The additional trust reader returns `TrustSite` values. Use `entry.site` for the site and `entry.operator.as_ref().and_then(|code| trusts.get(code))` to find its operator in a `Directory` loaded from `etr.csv`. A missing operator is `None`.
 
@@ -77,7 +79,7 @@ for m in memberships.iter().filter(|m| m.practice.as_str() == "A81001" && m.is_c
 
 A practice that is changing network can be in two for a time, and some are in none.
 
-`Organisation::commissioner` is the ODS code of the Sub-ICB location that commissions a GP practice or primary care network, or of the local health board for a practice in Wales. It is `None` for other kinds.
+`Organisation::commissioner` is the ODS code of the Sub-ICB location that commissions a GP practice or primary care network, or of the local health board for a practice in Wales. For a dispensary it is the "Current Care Organisation" of the export (column 24). It is `None` for other kinds.
 
 ## ORD XML and role dates
 

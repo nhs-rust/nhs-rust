@@ -2,7 +2,7 @@
 
 Status: in force since 2026-12-22, from the [audit](https://github.com/nhs-rust/nhs-rust/blob/c45e382/docs/audits/2026-12-22.md).
 
-These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
+These rules cover `nhs-ods`, `nhs-epd`, `nhs-wpd` and `nhs-dmd`.
 
 ## Errors, not guesses
 
@@ -10,7 +10,7 @@ These rules cover `nhs-ods`, `nhs-epd` and `nhs-dmd`.
 - For ODS and EPD field and row validation, the line is the physical start of the record. Count blank lines and newlines in quoted fields. CRLF counts as one line ending.
 - Every EPD row has the same number of columns as the header. Each recognised column may appear only once, including aliases. Ignore surrounding whitespace and ASCII case when comparing names.
 - In EPD headers with `BNF_CODE`, `BNF_CHEMICAL_SUBSTANCE` aliases `BNF_CHEMICAL_SUBSTANCE_CODE`. With `BNF_PRESENTATION_CODE`, it aliases `CHEMICAL_SUBSTANCE_BNF_DESCR`. Reject both aliases of the same field appearing together.
-- Fields that identify a row, such as the practice code and presentation code, must not be empty.
+- Fields that identify a row, such as the practice code and presentation code, must not be empty. The exception is the published Welsh `Address.csv`, which has a row for an office with no practice code: it is returned with an empty code.
 - ODS CSV exports are the exception on row length: rows may be short, because published files vary. Only columns 1, 2, 11 and 12 are required.
 - Text is UTF-8. A byte that is not is an error, not a replacement character.
 - An optional field may be missing or empty. Both mean `None`.

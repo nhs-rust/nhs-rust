@@ -30,14 +30,14 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Install and test with Scoop
-    runs-on: windows-latest
+  # Runs nothing but this repository's scripts, so its hash can be trusted.
+  package:
+    name: Write the Scoop manifest
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.manifest.outputs.version }}
+      sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
-      # Windows line endings would break the shell script.
-      - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -55,13 +55,41 @@ jobs:
           bin/scoop-manifest "$version"
           manifest="target/scoop/bucket/nhs.json"
           cat "$manifest"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          echo "MANIFEST=$manifest" >> "$GITHUB_ENV"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Hash the manifest
+        id: hash
+        run: |
+          cd target/scoop/bucket
+          sha256sum nhs.json > nhs.json.sha256
+          echo "sha256=$(cut -d ' ' -f 1 nhs.json.sha256)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scoop-nhs-${{ steps.manifest.outputs.version }}
+          path: target/scoop/bucket/*
+
+  validate:
+    name: Install and test with Scoop
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - name: Download the hashed manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scoop-nhs-${{ needs.package.outputs.version }}
+          path: target/scoop/bucket
 
       - name: Install Scoop, install nhs, run and uninstall
         shell: pwsh
+        env:
+          SHA256: ${{ needs.package.outputs.sha256 }}
+          VERSION: ${{ needs.package.outputs.version }}
         run: |
+          $manifestPath = (Resolve-Path target/scoop/bucket/nhs.json).Path
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $manifestPath).Hash.ToLowerInvariant()
+          if ($hash -ne $env:SHA256) { throw "checksum mismatch: expected $env:SHA256, got $hash" }
           if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
             Invoke-RestMethod -Uri https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\install-scoop.ps1"
             & "$env:RUNNER_TEMP\install-scoop.ps1" -RunAsAdmin
@@ -69,7 +97,6 @@ jobs:
           }
           $env:PATH = "$env:USERPROFILE\scoop\shims;" + $env:PATH
           scoop --version
-          $manifestPath = (Resolve-Path $env:MANIFEST).Path
           scoop install $manifestPath
           if ($LASTEXITCODE -ne 0) { throw "scoop install: $LASTEXITCODE" }
           (Get-Command nhs).Source
@@ -80,18 +107,10 @@ jobs:
           scoop uninstall nhs
           if ($LASTEXITCODE -ne 0) { throw "scoop uninstall: $LASTEXITCODE" }
           if (Get-Command nhs -ErrorAction SilentlyContinue) { throw "nhs still on PATH after uninstall" }
-          $hash = (Get-FileHash -Algorithm SHA256 -Path $manifestPath).Hash.ToLowerInvariant()
-          "$hash  nhs.json" | Set-Content -Path "$manifestPath.sha256" -Encoding ascii
-
-      - name: Upload verified manifest
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scoop-nhs-${{ steps.manifest.outputs.version }}
-          path: target/scoop/bucket/*
 
   publish:
     name: Push to nhs-rust/scoop-bucket
-    needs: validate
+    needs: [package, validate]
     if: github.event_name == 'workflow_dispatch' && inputs.publish == true
     runs-on: ubuntu-latest
     permissions:
@@ -99,17 +118,20 @@ jobs:
       id-token: write
       attestations: write
     env:
-      VERSION: ${{ needs.validate.outputs.version }}
+      VERSION: ${{ needs.package.outputs.version }}
     steps:
       - name: Download verified manifest
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: scoop-nhs-${{ needs.validate.outputs.version }}
+          name: scoop-nhs-${{ needs.package.outputs.version }}
           path: target/scoop/bucket
 
+      # The hash comes from the packaging job, not from the artifact.
       - name: Verify manifest checksum
+        env:
+          SHA256: ${{ needs.package.outputs.sha256 }}
         run: |
-          (cd target/scoop/bucket && sha256sum -c nhs.json.sha256)
+          echo "$SHA256  target/scoop/bucket/nhs.json" | sha256sum -c -
 
       # Check with: gh attestation verify nhs.json --repo nhs-rust/nhs-rust
       - name: Attest manifest provenance
@@ -127,8 +149,8 @@ jobs:
             clone --depth 1 https://github.com/nhs-rust/scoop-bucket.git bucket-repo
           if [ -f bucket-repo/bucket/nhs.json ]; then
             current=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' bucket-repo/bucket/nhs.json)
-            if [ "$current" = "$VERSION" ]; then
-              echo "nhs $VERSION is already published in nhs-rust/scoop-bucket; release a new version" >&2
+            if [ "$(printf '%s\n' "$current" "$VERSION" | sort -V | head -n 1)" = "$VERSION" ]; then
+              echo "nhs-rust/scoop-bucket already has $current; $VERSION is not newer" >&2
               exit 1
             fi
           fi

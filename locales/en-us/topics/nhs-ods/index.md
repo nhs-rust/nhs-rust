@@ -16,7 +16,7 @@ The UK has four devolved public health services, represented by `HealthService`:
 - **NHS Scotland** (`HealthService::NhsScotland`)
 - **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; Northern Ireland's public health service is named *Health and Social Care in Northern Ireland*, not "NHS Northern Ireland")
 
-Use `OrganisationKind::health_service` for single-service kinds, `Organisation::health_service` to classify shared England-and-Wales CSV records (`epraccur.csv`, `etr.csv`, `ets.csv`) via their national grouping (`W00` for NHS Wales, `Y54`–`Y63` for NHS England), and `Directory::by_health_service` to filter a directory by service.
+Use `OrganisationKind::health_service` for single-service kinds, `Organisation::health_service` to classify shared England-and-Wales CSV records, and `Directory::by_health_service` to filter a directory by service. Current exports leave the national grouping of Welsh records blank, so NHS Wales is recognised by the local health board (`7A*`) that commissions a GP practice or pharmacy, or by the trust code (`RQF`, `RT4` or `RYT`); `Y54`–`Y63` means NHS England. For a Welsh trust site with another code, use `TrustSite::health_service`, which checks the operator.
 
 ## Supported exports
 
@@ -34,7 +34,7 @@ All use the ODS standard 27-column CSV layout, except for primary care networks,
 | NHS trust sites | `ets.csv` | `read_nhs_trust_sites` |
 | Local health board sites (Wales) | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-The site readers need version 0.3.1 or later. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator.
+The site readers need version 0.3.1 or later. Use `read_nhs_trust_sites_with_operators` to keep the operating trust’s ODS code from column 15 of `ets.csv`. The Welsh report omits the board code. A site code’s prefix cannot reliably identify its operator. `read_gp_practices_with_settings` also returns each practice's prescribing setting as published, so that a role with no legacy number, such as `RO331` (PCC pharmacy), can be told from a blank one.
 
 `read_nhs_england_regions` returns an empty list for empty or blank input. Nonblank input with no regions returns `Error::NoRegions`.
 

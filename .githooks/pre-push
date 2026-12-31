@@ -107,9 +107,12 @@ check_tip() (
         fi
     done
 
+    # One list, kept beside the classifier and checked against Cargo.toml.
+    all_crate_names="$("$root/bin/ci-changes" --list-crates)"
+
     expand_crates() {
         if [ "$1" = "all" ]; then
-            printf '%s' "nhs nhs-cli nhs-core nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud"
+            printf '%s' "$all_crate_names"
         else
             for tok in $1; do
                 case "$tok" in
@@ -124,7 +127,7 @@ check_tip() (
         list="$1"
         has_all=1
         out=""
-        for pkg in nhs nhs-cli nhs-core nhs-fake nhs-ods nhs-dmd nhs-epd nhs-trud; do
+        for pkg in $all_crate_names; do
             case " $list " in
                 *" $pkg "*) out="${out:+$out }-p $pkg" ;;
                 *) has_all=0 ;;

@@ -32,7 +32,7 @@ Starting with `nhs-cli` 0.2.6, `cargo-dist` shell (`nhs-cli-installer.sh`) and P
 
 The GHCR image is private and requires a login with package read access. From a checkout you can run `bin/container build` and use `nhs:latest` locally.
 
-On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval, the Chocolatey package awaits initial publishing to the Chocolatey Community Repository, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. After that, `winget install nhs`, `choco install nhs`, or `scoop install nhs-rust/nhs` (after `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`) will install it.
+On Windows, download the ZIP file for your computer from the [latest release](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` for most, `aarch64` for Arm), and run the `nhs.exe` inside it. The winget package is waiting for Microsoft's approval, and the Scoop bucket (`nhs-rust/scoop-bucket`) awaits initial publishing. After that, `winget install nhs` or `scoop install nhs-rust/nhs` (after `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`) will install it. `choco install nhs` works now, but Chocolatey moderates each release: on 31 December 2026 it offered 0.2.6, which has the older, shorter `nhs fake` kind names.
 
 ## Look up ODS codes: `nhs ods`
 
@@ -69,7 +69,7 @@ nhs ods --dir fake-data ZH001 ZB001
 
 `nhs fake nhs-uk-dictionary-of-medicines-and-devices` requires at least one medicine.
 
-From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully.
+From version 0.2.1, `nhs fake all` includes at least six medicines and enough ODS records for `--practices`. The command checks the prescribing month before writing. With `--force`, it replaces each regular file only after writing its replacement successfully. The replaced file keeps its permissions. `--count` does not apply to the three fixed code lists (chemical substances, administrative categories, and ethnic groups), which are written whole.
 
 Each run gives different data. The command prints the seed that it picked to standard error; to repeat that run exactly, use the same options and add `--seed` with that number. `nhs-uk-dictionary-of-medicines-and-devices` and `all` write several files, so they need a directory. Existing files are not overwritten without `--force`.
 

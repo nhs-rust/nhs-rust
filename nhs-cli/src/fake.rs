@@ -14,9 +14,10 @@ pub struct Args {
     kind: Kind,
     /// Number of rows (medicines for nhs-uk-dictionary-of-medicines-and-devices,
     /// NHS numbers for nhs-numbers, GP practices for
-    /// nhs-england-primary-care-network-memberships)
-    #[arg(short = 'n', long, default_value_t = 10)]
-    count: usize,
+    /// nhs-england-primary-care-network-memberships). Fixed code lists are
+    /// always written whole [default: 10]
+    #[arg(short = 'n', long = "count", value_name = "COUNT")]
+    requested_count: Option<usize>,
     /// Repeat an earlier run exactly, given its seed and the same options
     /// [default: random, and printed to standard error]
     #[arg(long)]
@@ -169,7 +170,26 @@ fn month(s: &str) -> Result<(u16, u8), String> {
         .ok_or_else(|| "expected a month such as 2026-09".to_owned())
 }
 
+impl Args {
+    fn count(&self) -> usize {
+        self.requested_count.unwrap_or(10)
+    }
+}
+
 pub fn run(args: Args) -> io::Result<()> {
+    if args.requested_count.is_some()
+        && matches!(
+            args.kind,
+            Kind::NhsWalesPrescribingChemicalSubstances
+                | Kind::NhsWalesDataDictionaryAdministrativeCategories
+                | Kind::NhsWalesDataDictionaryEthnicGroups
+        )
+    {
+        let _ = writeln!(
+            io::stderr(),
+            "--count does not apply to this fixed list; writing all of it"
+        );
+    }
     // Check first, so that a refusal writes nothing.
     let (most, what) = match args.kind {
         Kind::NhsNumbers | Kind::All => (Fake::NHS_NUMBER_COUNT, "NHS numbers"),
@@ -179,12 +199,12 @@ pub fn run(args: Args) -> io::Result<()> {
         }
         _ => (Fake::MAX_ORGANISATIONS, "organisations"),
     };
-    if matches!(args.kind, Kind::NhsUkDictionaryOfMedicinesAndDevices) && args.count == 0 {
+    if matches!(args.kind, Kind::NhsUkDictionaryOfMedicinesAndDevices) && args.count() == 0 {
         return Err(invalid(
             "a dm+d release requires at least one medicine".to_owned(),
         ));
     }
-    if args.count > most {
+    if args.count() > most {
         return Err(invalid(format!("there are only {most} fake {what}")));
     }
     if matches!(
@@ -219,7 +239,7 @@ fn generator(args: &Args) -> io::Result<Fake> {
             args.month.0,
             args.month.1,
             args.practices as usize,
-            args.count,
+            args.count(),
         )?;
     }
     if args.seed.is_none() {
@@ -259,9 +279,9 @@ fn directory(args: &Args) -> io::Result<()> {
         eprintln!("wrote {}", path.display());
     }
     let medicines = if all {
-        args.count.max(Fake::EPD_MEDICINES)
+        args.count().max(Fake::EPD_MEDICINES)
     } else {
-        args.count
+        args.count()
     };
     for (file, path) in dmd {
         write_file(&path, args.force, |out| {
@@ -308,9 +328,23 @@ fn write_file(
     };
     if force {
         // Keep the old file until the replacement has been flushed successfully.
-        let temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))
+        let mut builder = tempfile::Builder::new();
+        // A temporary file is private unless asked otherwise, and this one
+        // becomes the output, so ask for the mode of a new file (less umask).
+        #[cfg(unix)]
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+        let temp = builder
+            .tempfile_in(path.parent().unwrap_or(Path::new(".")))
             .map_err(error)?;
         save(temp.as_file()).map_err(error)?;
+        // A file being replaced keeps its permissions.
+        if let Ok(old) = path.symlink_metadata()
+            && old.is_file()
+        {
+            temp.as_file()
+                .set_permissions(old.permissions())
+                .map_err(error)?;
+        }
         temp.persist(path).map_err(|e| error(e.error))?;
         Ok(())
     } else {
@@ -320,7 +354,9 @@ fn write_file(
 }
 
 fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::Result<()> {
-    // Keep practices, memberships, networks, Welsh boards and their commissioners in step.
+    // Keep practices, memberships, networks, Welsh boards and their commissioners
+    // in step. Three in five reference organisations are boards, and there is one
+    // board in use for every five practices.
     let count = if args.kind == Kind::All
         && matches!(
             kind,
@@ -330,10 +366,11 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
                 | Kind::NhsEnglandSubIcbLocations
                 | Kind::NhsWalesLocalHealthBoards
                 | Kind::NhsWalesPrescribingAddresses
+                | Kind::NhsWalesDataDictionaryOrganisations
         ) {
-        args.count.max(args.practices as usize)
+        args.count().max(args.practices as usize)
     } else {
-        args.count
+        args.count()
     };
     let kind = match kind {
         Kind::NhsEnglandGpPractices => OrganisationKind::GpPractice,
@@ -350,11 +387,11 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
         }
         Kind::NhsEnglandPrescribingDataset => {
             let (year, month) = args.month;
-            return fake.write_epd(year, month, args.practices as usize, args.count, out);
+            return fake.write_epd(year, month, args.practices as usize, args.count(), out);
         }
         Kind::NhsWalesPrescribingDataset => {
             let (year, month) = args.month;
-            return fake.write_wpd(year, month, args.practices as usize, args.count, out);
+            return fake.write_wpd(year, month, args.practices as usize, args.count(), out);
         }
         Kind::NhsWalesPrescribingChemicalSubstances => {
             return fake.write_wpd_chemical_substances(out);
@@ -379,7 +416,7 @@ fn generate<W: Write>(args: &Args, fake: &Fake, kind: Kind, mut out: W) -> io::R
             return fake.write_wales_dd_health_geographies(count, out);
         }
         Kind::NhsNumbers => {
-            for number in fake.nhs_numbers().take(args.count) {
+            for number in fake.nhs_numbers().take(args.count()) {
                 writeln!(out, "{number}")?;
             }
             return out.flush();

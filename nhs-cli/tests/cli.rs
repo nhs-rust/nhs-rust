@@ -54,8 +54,13 @@ fn each_run_is_random_and_its_seed_repeats_it() {
         let again = nhs(&["fake", kind, "-n", "50", "--seed", &seed]);
         assert!(again.status.success(), "{again:?}");
         assert!(first.stdout == again.stdout, "{kind} --seed {seed}");
-        // Nothing to say when the seed was given.
-        assert!(again.stderr.is_empty(), "{again:?}");
+        // Nothing to say when the seed was given, except that a fixed list
+        // has no use for the count.
+        let said = String::from_utf8_lossy(&again.stderr);
+        assert!(
+            said.is_empty() || said.starts_with("--count does not apply"),
+            "{again:?}"
+        );
     }
     // Two of three runs could share a seed by chance once in a billion times.
     let runs = [(); 3].map(|()| nhs(&["fake"]));
@@ -136,7 +141,8 @@ fn all_writes_readable_files_and_will_not_overwrite() {
         "wales-dd-health-geographies.csv",
     ] {
         let content = std::fs::read_to_string(dir.path().join(dd_file)).unwrap();
-        assert!(content.lines().count() >= 7, "{dd_file}");
+        // The shortest is the published list of four administrative categories.
+        assert!(content.lines().count() >= 5, "{dd_file}");
     }
     let numbers = std::fs::read_to_string(dir.path().join("nhs-numbers.txt")).unwrap();
     assert_eq!(numbers.lines().count(), 20);
@@ -732,4 +738,79 @@ fn force_leaves_a_symlink_and_its_target_untouched() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(std::fs::read_link(path).unwrap(), target);
     assert_eq!(std::fs::read_to_string(target).unwrap(), "keep me");
+}
+
+#[cfg(unix)]
+#[test]
+fn forcing_keeps_the_permissions_of_the_file_replaced() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    let write = |path: &Path| {
+        let out = nhs(&["fake", "--force", "-o", path.to_str().unwrap()]);
+        assert!(out.status.success(), "{out:?}");
+    };
+    for wanted in [0o644, 0o640] {
+        let file = dir.path().join(format!("{wanted:o}.csv"));
+        std::fs::write(&file, "old").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(wanted)).unwrap();
+        write(&file);
+        assert_eq!(mode(&file), wanted);
+    }
+    // A new file gets the usual mode, not that of a private temporary file.
+    let usual = dir.path().join("usual");
+    std::fs::write(&usual, "").unwrap();
+    let new = dir.path().join("new.csv");
+    write(&new);
+    assert_eq!(mode(&new), mode(&usual));
+}
+
+#[test]
+fn a_count_for_a_fixed_list_is_reported_as_unused() {
+    for kind in [
+        "nhs-wales-prescribing-chemical-substances",
+        "nhs-wales-data-dictionary-administrative-categories",
+        "nhs-wales-data-dictionary-ethnic-groups",
+    ] {
+        let out = nhs(&["fake", kind, "--seed", "1", "-n", "1"]);
+        assert!(out.status.success(), "{out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("--count does not apply"),
+            "{kind}: {out:?}"
+        );
+        let quiet = nhs(&["fake", kind, "--seed", "1"]);
+        assert_eq!(quiet.stdout, out.stdout);
+        assert!(quiet.stderr.is_empty(), "{quiet:?}");
+    }
+}
+
+#[test]
+fn all_lists_every_board_that_welsh_prescribing_uses() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    let args = [
+        "fake",
+        "all",
+        "--seed",
+        "1",
+        "-n",
+        "10",
+        "--practices",
+        "200",
+        "-o",
+        path,
+    ];
+    assert!(nhs(&args).status.success());
+    let codes = |name: &str, column: usize| -> std::collections::BTreeSet<String> {
+        std::fs::read_to_string(dir.path().join(name))
+            .unwrap()
+            .lines()
+            .skip(1)
+            .map(|line| line.split(',').nth(column).unwrap().to_owned())
+            .collect()
+    };
+    let used = codes("wpd.csv", 0);
+    let listed = codes("wales-dd-organisations.csv", 0);
+    let missing: Vec<_> = used.difference(&listed).collect();
+    assert!(missing.is_empty(), "{missing:?}");
 }

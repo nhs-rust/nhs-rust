@@ -68,7 +68,7 @@ NHS England के डेटा के पीछे की संस्थाए
 brew install nhs-rust/tap/nhs   # Homebrew (macOS, Linux)
 sudo apt install nhs            # apt (Debian, Ubuntu)
 winget install nhs              # winget (Windows), once Microsoft approves the package
-choco install nhs               # Chocolatey (Windows), once published to the Chocolatey Community Repository
+choco install nhs               # Chocolatey (Windows); releases are moderated, so it can lag
 scoop install nhs-rust/nhs      # Scoop (Windows), once the nhs-rust/scoop-bucket repository is published
 cargo install nhs-cli           # Cargo
 podman run --rm ghcr.io/nhs-rust/nhs fake nhs-england-gp-practices -n 10   # Podman (or docker)

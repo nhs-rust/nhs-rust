@@ -76,10 +76,10 @@ pub use directory::{Directory, Lookup};
 pub use error::Error;
 pub use membership::NetworkMembership;
 pub use nhs_core::{HealthService, OdsCode};
-pub use organisation::{Organisation, OrganisationKind, Status, TrustSite};
+pub use organisation::{Organisation, OrganisationKind, PracticeSetting, Status, TrustSite};
 pub use reader::{
-    read_dispensaries, read_gp_practices, read_local_health_board_sites, read_local_health_boards,
-    read_network_memberships, read_nhs_england_regions, read_nhs_trust_sites,
-    read_nhs_trust_sites_with_operators, read_nhs_trusts, read_primary_care_networks,
-    read_standard, read_sub_icb_locations,
+    read_dispensaries, read_gp_practices, read_gp_practices_with_settings,
+    read_local_health_board_sites, read_local_health_boards, read_network_memberships,
+    read_nhs_england_regions, read_nhs_trust_sites, read_nhs_trust_sites_with_operators,
+    read_nhs_trusts, read_primary_care_networks, read_standard, read_sub_icb_locations,
 };

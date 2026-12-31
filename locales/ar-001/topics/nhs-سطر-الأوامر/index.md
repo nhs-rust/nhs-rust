@@ -32,7 +32,7 @@ sudo apt install nhs
 
 صورة GHCR خاصة وتتطلب تسجيل الدخول بحساب لديه إذن قراءة الحزمة. يمكنك تشغيل `bin/container build` من نسخة المستودع واستخدام `nhs:latest` محليًا.
 
-على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وتنتظر حزمة Chocolatey النشر الأولي في مستودع مجتمع Chocolatey، وينتظر مستودع Scoop ‏(`nhs-rust/scoop-bucket`) النشر الأولي، وبعدها سيثبّتها الأمر `winget install nhs` أو `choco install nhs` أو `scoop install nhs-rust/nhs` (بعد `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`).
+على Windows، نزّل ملف ZIP المناسب لحاسوبك من [أحدث إصدار](https://github.com/nhs-rust/nhs-rust/releases/latest) (`x86_64` لمعظم الأجهزة، و`aarch64` لأجهزة Arm)، ثم شغّل الملف `nhs.exe` الموجود بداخله. لا تزال حزمة winget في انتظار موافقة Microsoft، وينتظر مستودع Scoop ‏(`nhs-rust/scoop-bucket`) النشر الأولي، وبعدها سيثبّتها الأمر `winget install nhs` أو `scoop install nhs-rust/nhs` (بعد `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`). الأمر `choco install nhs` يعمل الآن، لكن Chocolatey يراجع كل إصدار: ففي 31 ديسمبر 2026 كان يقدّم الإصدار 0.2.6 الذي يحمل أسماء الأنواع القديمة الأقصر في `nhs fake`.
 
 ## البحث عن رموز ODS: ‏`nhs ods`
 
@@ -69,7 +69,7 @@ nhs ods --dir fake-data ZH001 ZB001
 
 يتطلب `nhs fake nhs-uk-dictionary-of-medicines-and-devices` دواءً واحدًا على الأقل.
 
-بدءًا من الإصدار 0.2.1، يُنشئ `nhs fake all` ستة أدوية على الأقل وسجلات ODS تكفي لجميع العيادات المحددة في `--practices`. يتحقق الأمر من شهر الوصفات قبل الكتابة. عند استخدام `--force`، لا يستبدل الأمر أي ملف عادي إلا بعد نجاح كتابة بديله.
+بدءًا من الإصدار 0.2.1، يُنشئ `nhs fake all` ستة أدوية على الأقل وسجلات ODS تكفي لجميع العيادات المحددة في `--practices`. يتحقق الأمر من شهر الوصفات قبل الكتابة. عند استخدام `--force`، لا يستبدل الأمر أي ملف عادي إلا بعد نجاح كتابة بديله. ويحتفظ الملف المستبدَل بأذوناته. ولا ينطبق `--count` على قوائم الرموز الثابتة الثلاث (المواد الكيميائية، والفئات الإدارية، والمجموعات العرقية)، فهي تُكتب كاملة.
 
 يعطي كل تشغيل بيانات مختلفة. ويطبع الأمر البذرة التي اختارها على الخطأ القياسي (stderr)؛ ولتكرار ذلك التشغيل تمامًا، استخدم الخيارات نفسها وأضف `--seed` مع ذلك الرقم. ويكتب `nhs-uk-dictionary-of-medicines-and-devices` و`all` عدة ملفات، لذلك يحتاجان إلى مجلد. ولا تُستبدل الملفات الموجودة دون `--force`.
 

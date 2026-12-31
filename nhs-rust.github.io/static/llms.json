@@ -42,6 +42,7 @@
         "read_network_memberships",
         "read_nhs_trust_sites",
         "read_nhs_trust_sites_with_operators",
+        "read_gp_practices_with_settings",
         "read_local_health_board_sites",
         "fhir::read_search",
         "fhir::read_organisation",
@@ -58,6 +59,7 @@
         "Directory::open_on",
         "Organisation::health_service",
         "OrganisationKind::health_service",
+        "TrustSite::health_service",
         "roles::health_service"
       ]
     },
@@ -111,7 +113,7 @@
       "name": "nhs-wpd",
       "path": "nhs-wpd",
       "docs": "https://docs.rs/nhs-wpd",
-      "summary": "Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV reader (GPDataFile, ChemSubstance, Address) with exact decimals, Date month boundaries, and Serde support.",
+      "summary": "Streaming NWSSP NHS Wales Monthly GP Prescribing Data Extract CSV reader (GPData, ChemSubstance, Address) with exact decimals, Date month boundaries, and Serde support.",
       "entry_points": [
         "Reader::from_path",
         "Reader::new",
@@ -187,7 +189,7 @@
           "platforms": ["Windows"],
           "command": "choco install nhs",
           "package_id": "nhs",
-          "note": "Awaiting initial publishing and moderation on the Chocolatey Community Repository."
+          "note": "Chocolatey moderates each release, so it can lag. On 31 December 2026 it offered 0.2.6, with 0.3.0 in moderation."
         },
         {
           "method": "Scoop",

@@ -432,3 +432,94 @@ fn health_service_classification_and_directory_filtering() {
         0
     );
 }
+
+/// Welsh rows in current exports have a blank national grouping.
+#[test]
+fn welsh_records_are_found_without_a_national_grouping() {
+    let gp = |code: &str, grouping: &str, commissioner: &str| {
+        format!(
+            "{code},EXAMPLE SURGERY,{grouping},,,,,,,,20010401,,ACTIVE,B,{commissioner},,,,,,,,,,,RO76,\n"
+        )
+    };
+    let gps = [
+        gp("W99001", "", "7A9"),
+        // Commissioned by a Welsh board, from a postcode in England.
+        gp("W99002", "Y60", "7A9"),
+        // A Crown dependency practice also has a blank grouping.
+        gp("J99001", "", ""),
+        gp("A99001", "Y60", "99Z"),
+    ]
+    .concat();
+    let services: Vec<_> = read_gp_practices(gps.as_bytes())
+        .unwrap()
+        .iter()
+        .map(Organisation::health_service)
+        .collect();
+    let wales = Some(HealthService::NhsWales);
+    let england = Some(HealthService::NhsEngland);
+    assert_eq!(services, [wales, wales, None, england]);
+
+    // A dispensary names its care organisation in column 24, not column 15.
+    let pharmacy = |code: &str, grouping: &str, care: &str| {
+        format!(
+            "{code},EXAMPLE PHARMACY,{grouping},,,,,,,,20010401,,ACTIVE,RO182,P999,,,,,,,1,,{care},,,\n"
+        )
+    };
+    let pharmacies = [
+        pharmacy("FZ999", "", "7A9"),
+        pharmacy("FZ998", "Y60", "QZZ"),
+    ]
+    .concat();
+    let found = read_dispensaries(pharmacies.as_bytes()).unwrap();
+    assert_eq!(found[0].commissioner, Some("7A9".parse().unwrap()));
+    assert_eq!(found[0].health_service(), wales);
+    assert_eq!(found[1].commissioner, Some("QZZ".parse().unwrap()));
+    assert_eq!(found[1].health_service(), england);
+
+    // The three NHS Wales trusts, and another blank row.
+    let row =
+        |code: &str, operator: &str| format!("{code},EXAMPLE,,,,,,,,,20010401,,,,{operator},,\n");
+    let trusts = ["RQF", "RT4", "RYT", "RZZ"]
+        .map(|code| row(code, ""))
+        .concat();
+    let services: Vec<_> = read_nhs_trusts(trusts.as_bytes())
+        .unwrap()
+        .iter()
+        .map(Organisation::health_service)
+        .collect();
+    assert_eq!(services, [wales, wales, wales, None]);
+
+    let sites = [
+        row("RT401", "RT4"),
+        row("Z1A0Z", "RT4"),
+        row("RZZ01", "RZZ"),
+    ]
+    .concat();
+    let found = read_nhs_trust_sites_with_operators(sites.as_bytes()).unwrap();
+    let by_site: Vec<_> = found.iter().map(|s| s.site.health_service()).collect();
+    assert_eq!(by_site, [wales, None, None]);
+    let by_operator: Vec<_> = found.iter().map(TrustSite::health_service).collect();
+    assert_eq!(by_operator, [wales, wales, None]);
+}
+
+/// Some settings, such as `RO331` (PCC pharmacy), have no legacy number.
+#[test]
+fn an_unnumbered_prescribing_setting_can_be_told_from_a_blank_one() {
+    let row = |setting: &str| {
+        let mut columns = [""; 27];
+        (columns[0], columns[1], columns[25]) = ("Y99001", "EXAMPLE", setting);
+        columns.join(",") + "\n"
+    };
+    let csv = [row("RO331"), row(""), row("RO76")].concat();
+    let found = read_gp_practices_with_settings(csv.as_bytes()).unwrap();
+    let got: Vec<_> = found
+        .iter()
+        .map(|p| (p.practice.prescribing_setting, p.published_setting.as_str()))
+        .collect();
+    assert_eq!(got, [(None, "RO331"), (None, ""), (Some(4), "RO76")]);
+    let json = serde_json::to_string(&found).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Vec<PracticeSetting>>(&json).unwrap(),
+        found
+    );
+}

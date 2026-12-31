@@ -5,6 +5,11 @@ pharmacies and dispensing appliance contractors in England and Wales), `etr.csv`
 locations), and `eauth.csv` (NHS England regions). The codes, names, addresses,
 and postcodes are made up; they are not real organisations.
 
+Welsh rows follow the exports downloaded on 2026-12-31: the national grouping
+(column 3) is blank, and a dispensary names its local health board in column 24
+("Current Care Organisation" in the Reference Data Catalogue). Board codes start
+`7A`; the fixtures use `7A9`, which no board has.
+
 `epcn.csv` (primary care networks, 12 columns) and `epcncorepartnerdetails.csv`
 (the GP practices in them, 11 columns) are synthetic too, in the layout of the
 ODS Data Search and Export reports downloaded on 2026-12-24.

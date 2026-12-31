@@ -1,7 +1,9 @@
 //! # nhs-fake
 //!
-//! Deterministic fake NHS data for tests, demos, and benchmarks. Everything is
-//! invented: no real organisation, patient, medicine, or price.
+//! Deterministic fake NHS data for tests, demos, and benchmarks. There is no
+//! real organisation, patient, medicine, or price, and everything is invented
+//! except the NHS Wales Data Dictionary Administrative Category and Ethnic
+//! Group lists, which are the published codes.
 //!
 //! The same seed always gives the same data. Practice codes and names depend
 //! only on the seed and the row number, so fake prescribing rows join to the

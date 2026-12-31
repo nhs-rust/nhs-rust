@@ -32,7 +32,7 @@ sudo apt install nhs
 
 GHCR 镜像为私有镜像，需使用有包读取权限的账号登录。也可以在本地仓库中运行 `bin/container build`，然后使用本地镜像 `nhs:latest`。
 
-在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，Chocolatey 软件包正等待首次发布到 Chocolatey 社区仓库，Scoop 软件源（`nhs-rust/scoop-bucket`）也正等待首次发布。发布和批准后即可用 `winget install nhs`、`choco install nhs` 或 `scoop install nhs-rust/nhs`（先运行 `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`）安装。
+在 Windows 上，请从[最新版本](https://github.com/nhs-rust/nhs-rust/releases/latest)下载适合你电脑的 ZIP 文件（大多数电脑选 `x86_64`，Arm 选 `aarch64`），然后运行其中的 `nhs.exe`。winget 软件包正在等待 Microsoft 批准，Scoop 软件源（`nhs-rust/scoop-bucket`）也正等待首次发布。发布和批准后即可用 `winget install nhs` 或 `scoop install nhs-rust/nhs`（先运行 `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket`）安装。`choco install nhs` 现在即可使用，但 Chocolatey 会审核每个版本：2026 年 12 月 31 日它提供的是 0.2.6，该版本使用旧的、较短的 `nhs fake` 类型名称。
 
 ## 查询 ODS 代码：`nhs ods`
 
@@ -69,7 +69,7 @@ nhs ods --dir fake-data ZH001 ZB001
 
 `nhs fake nhs-uk-dictionary-of-medicines-and-devices` 要求药品数量至少为 1。
 
-从 0.2.1 版起，`nhs fake all` 会生成至少六种药品和足够覆盖 `--practices` 指定诊所数量的 ODS 记录。命令会在写入前检查处方月份。使用 `--force` 时，只有在新文件写入成功后，才会逐个替换原有的普通文件。
+从 0.2.1 版起，`nhs fake all` 会生成至少六种药品和足够覆盖 `--practices` 指定诊所数量的 ODS 记录。命令会在写入前检查处方月份。使用 `--force` 时，只有在新文件写入成功后，才会逐个替换原有的普通文件。被替换的文件保留原有权限。`--count` 不适用于三个固定的代码表（化学物质、行政类别和族裔群体），它们总是完整写出。
 
 每次运行生成不同的数据。命令会把所选的种子输出到标准错误；要完全重现某次运行，请使用相同的选项，并加上 `--seed` 和该数字。`nhs-uk-dictionary-of-medicines-and-devices` 和 `all` 会写入多个文件，因此需要指定目录。不加 `--force` 时不会覆盖已有文件。
 

@@ -46,7 +46,10 @@
 //! | 7–11 | Address lines 1–5 |
 //! | 12 | Postcode |
 
-use crate::{Error, NetworkMembership, OdsCode, Organisation, OrganisationKind, Status, TrustSite};
+use crate::{
+    Error, NetworkMembership, OdsCode, Organisation, OrganisationKind, PracticeSetting, Status,
+    TrustSite,
+};
 use jiff::civil::Date;
 use std::io::Read;
 use std::ops::RangeInclusive;
@@ -86,6 +89,28 @@ pub fn read_gp_practices<R: Read>(reader: R) -> Result<Vec<Organisation>, Error>
     read_standard(reader, OrganisationKind::GpPractice)
 }
 
+/// Read a GP practice export, keeping each prescribing setting as published as
+/// well as its legacy number.
+///
+/// ```
+/// let mut columns = [""; 27];
+/// (columns[0], columns[25]) = ("Y99001", "RO331");
+/// let found = nhs_ods::read_gp_practices_with_settings(columns.join(",").as_bytes())?;
+/// assert_eq!(found[0].published_setting, "RO331");
+/// assert_eq!(found[0].practice.prescribing_setting, None);
+/// # Ok::<(), nhs_ods::Error>(())
+/// ```
+pub fn read_gp_practices_with_settings<R: Read>(reader: R) -> Result<Vec<PracticeSetting>, Error> {
+    read_organisations(
+        reader,
+        OrganisationKind::GpPractice,
+        |practice, _, setting| PracticeSetting {
+            practice,
+            published_setting: setting.to_owned(),
+        },
+    )
+}
+
 /// Read a community pharmacy / dispensary export (`edispensary.csv`, England and Wales).
 pub fn read_dispensaries<R: Read>(reader: R) -> Result<Vec<Organisation>, Error> {
     read_standard(reader, OrganisationKind::Dispensary)
@@ -117,9 +142,11 @@ pub fn read_nhs_trust_sites<R: Read>(reader: R) -> Result<Vec<Organisation>, Err
 /// # Ok::<(), nhs_ods::Error>(())
 /// ```
 pub fn read_nhs_trust_sites_with_operators<R: Read>(reader: R) -> Result<Vec<TrustSite>, Error> {
-    read_organisations(reader, OrganisationKind::NhsTrustSite, |site, operator| {
-        TrustSite { site, operator }
-    })
+    read_organisations(
+        reader,
+        OrganisationKind::NhsTrustSite,
+        |site, operator, _| TrustSite { site, operator },
+    )
 }
 
 /// Read Welsh local health board sites (`wlhbsite.csv`).
@@ -192,13 +219,13 @@ pub fn read_standard<R: Read>(
     reader: R,
     kind: OrganisationKind,
 ) -> Result<Vec<Organisation>, Error> {
-    read_organisations(reader, kind, |organisation, _| organisation)
+    read_organisations(reader, kind, |organisation, _, _| organisation)
 }
 
 fn read_organisations<R: Read, T>(
     reader: R,
     kind: OrganisationKind,
-    project: impl Fn(Organisation, Option<OdsCode>) -> T,
+    project: impl Fn(Organisation, Option<OdsCode>, &str) -> T,
 ) -> Result<Vec<T>, Error> {
     let is_gp = kind == OrganisationKind::GpPractice;
     let has_status = matches!(
@@ -244,6 +271,10 @@ fn read_organisations<R: Read, T>(
             },
             commissioner: if is_gp || is_network {
                 row.optional_code(layout.commissioner)?
+            } else if kind == OrganisationKind::Dispensary {
+                // "Current Care Organisation". A value that is not a code is
+                // ignored, so that it cannot stop an export loading.
+                OdsCode::new(row.col(24)).ok()
             } else {
                 None
             },
@@ -259,7 +290,7 @@ fn read_organisations<R: Read, T>(
         } else {
             None
         };
-        out.push(project(organisation, operator));
+        out.push(project(organisation, operator, row.col(26)));
     }
     if skipped && out.is_empty() {
         return Err(Error::NoRegions);
@@ -345,7 +376,8 @@ fn is_region(name: &str) -> bool {
 /// The prescribing setting number. Legacy files give it directly. Current
 /// exports give pipe-separated ODS role ids, mapped here using the table in
 /// the ODS Reference Data Catalogue (GP practices, column 26). Roles without a
-/// legacy number, such as `RO268` (medicine supplier), are ignored.
+/// legacy number, such as `RO268` (medicine supplier) and `RO331` (PCC
+/// pharmacy), are ignored.
 fn prescribing_setting(value: &str) -> Option<u8> {
     if let Ok(number) = value.parse() {
         return Some(number);

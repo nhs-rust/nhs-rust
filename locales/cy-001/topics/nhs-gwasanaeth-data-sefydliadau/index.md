@@ -16,7 +16,7 @@ Mae gan y DU bedwar gwasanaeth iechyd cyhoeddus datganoledig, wedi'u cynrychioli
 - **NHS Scotland** (`HealthService::NhsScotland`)
 - **Health and Social Care in Northern Ireland** (`HealthService::HealthAndSocialCareNorthernIreland`; enw gwasanaeth iechyd cyhoeddus Gogledd Iwerddon yw *Health and Social Care in Northern Ireland*, nid "NHS Northern Ireland")
 
-Defnyddiwch `OrganisationKind::health_service` ar gyfer mathau un gwasanaeth, `Organisation::health_service` i ddosbarthu cofnodion CSV a rennir rhwng Lloegr a Chymru (`epraccur.csv`, `etr.csv`, `ets.csv`) yn ôl eu grwpio cenedlaethol (`W00` ar gyfer NHS Wales, `Y54`–`Y63` ar gyfer NHS England), a `Directory::by_health_service` i hidlo cyfeiriadur yn ôl gwasanaeth.
+Defnyddiwch `OrganisationKind::health_service` ar gyfer mathau un gwasanaeth, `Organisation::health_service` i ddosbarthu cofnodion CSV a rennir rhwng Lloegr a Chymru, a `Directory::by_health_service` i hidlo cyfeiriadur yn ôl gwasanaeth. Mae'r allforion presennol yn gadael grwpio cenedlaethol cofnodion Cymru yn wag, felly adnabyddir NHS Wales drwy'r bwrdd iechyd lleol (`7A*`) sy'n comisiynu practis meddyg teulu neu fferyllfa, neu drwy god yr ymddiriedolaeth (`RQF`, `RT4` neu `RYT`); mae `Y54`–`Y63` yn golygu NHS England. Ar gyfer safle ymddiriedolaeth yng Nghymru sydd â chod arall, defnyddiwch `TrustSite::health_service`, sy'n gwirio'r gweithredwr.
 
 ## Allforion a gefnogir
 
@@ -34,7 +34,7 @@ Mae pob un yn defnyddio cynllun CSV safonol 27 colofn ODS, ac eithrio rhwydweith
 | Safleoedd ymddiriedolaethau’r GIG | `ets.csv` | `read_nhs_trust_sites` |
 | Safleoedd byrddau iechyd lleol Cymru | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-Mae angen fersiwn 0.3.1 neu ddiweddarach ar gyfer y darllenwyr safleoedd. Defnyddiwch `read_nhs_trust_sites_with_operators` i gadw cod ODS yr ymddiriedolaeth sy’n rhedeg y safle o golofn 15 yn `ets.csv`. Nid yw adroddiad Cymru yn cynnwys cod y bwrdd. Nid yw rhagddodiad cod y safle yn ffordd ddibynadwy o adnabod y corff sy’n ei redeg.
+Mae angen fersiwn 0.3.1 neu ddiweddarach ar gyfer y darllenwyr safleoedd. Defnyddiwch `read_nhs_trust_sites_with_operators` i gadw cod ODS yr ymddiriedolaeth sy’n rhedeg y safle o golofn 15 yn `ets.csv`. Nid yw adroddiad Cymru yn cynnwys cod y bwrdd. Nid yw rhagddodiad cod y safle yn ffordd ddibynadwy o adnabod y corff sy’n ei redeg. Mae `read_gp_practices_with_settings` hefyd yn dychwelyd lleoliad rhagnodi pob practis fel y'i cyhoeddwyd, fel y gellir gwahaniaethu rhwng rôl heb rif etifeddol, megis `RO331` (fferyllfa PCC), a cholofn wag.
 
 Mae `read_nhs_england_regions` yn dychwelyd rhestr wag ar gyfer mewnbwn gwag neu resi gwag yn unig. Os oes rhesi nad ydynt yn wag ond dim rhanbarthau, mae'n dychwelyd `Error::NoRegions`.
 

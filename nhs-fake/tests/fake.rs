@@ -192,7 +192,7 @@ fn output_for_a_seed_does_not_change_between_releases() {
         (
             OrganisationKind::LocalHealthBoard,
             1,
-            r#""ZW001","EXAMPLE BRIARWOOD LOCAL HEALTH BOARD 1","","","19 BRIDGE STREET","","","EXAMPLE BRIARWOOD","","ZZ99 5EV","20030401","","","","","","","01632 960938","","","","1","","","","","""#,
+            r#""ZW001","EXAMPLE BRIARWOOD LOCAL HEALTH BOARD 1","","","19 BRIDGE STREET","","","EXAMPLE BRIARWOOD","","ZZ99 5EV","19750401","","","","","","","01632 960938","","","","1","","","","","""#,
         ),
         (
             OrganisationKind::SubIcbLocation,
@@ -475,17 +475,35 @@ fn wales_data_dictionary_reference_code_lists_are_deterministic_and_join_to_boar
     let mut admin = Vec::new();
     fake.write_wales_dd_administrative_categories(&mut admin)
         .unwrap();
-    let admin_text = String::from_utf8(admin).unwrap();
-    assert_eq!(admin_text.lines().count(), 7);
-    assert!(admin_text.contains("01,NHS Patient,ACTIVE"));
-    assert!(admin_text.contains("99,Administrative Category Code not known,ACTIVE"));
+    // The whole list, as published by the NHS Wales Data Dictionary.
+    assert_eq!(
+        String::from_utf8(admin).unwrap(),
+        "Code,Description,Status,EffectiveFrom,EffectiveTo\n\
+         01,NHS Patient,ACTIVE,1999-04-01,\n\
+         02,Private Patient,ACTIVE,1999-04-01,\n\
+         03,Amenity Patient,ACTIVE,1999-04-01,\n\
+         04,Category II patient (for diagnostic requests only),ACTIVE,1999-04-01,\n"
+    );
 
     let mut ethnic = Vec::new();
     fake.write_wales_dd_ethnic_groups(&mut ethnic).unwrap();
     let ethnic_text = String::from_utf8(ethnic).unwrap();
-    assert_eq!(ethnic_text.lines().count(), 19);
-    assert!(ethnic_text.contains("\"AZ\",\"White\""));
-    assert!(ethnic_text.contains("\"99\",\"Not known\""));
+    let codes: Vec<&str> = ethnic_text.lines().skip(1).map(|l| &l[1..3]).collect();
+    assert_eq!(
+        codes,
+        [
+            "AZ", "BZ", "DZ", "EZ", "FZ", "GZ", "HZ", "JZ", "KZ", "RZ", "LZ", "MZ", "NZ", "PZ",
+            "TZ", "SZ", "ZZ"
+        ]
+    );
+    assert!(
+        ethnic_text
+            .contains("\"BZ\",\"White\",\"Gypsy or Irish Traveller\",\"ACTIVE\",\"2017-04-01\"")
+    );
+    assert!(
+        ethnic_text
+            .contains("\"RZ\",\"Asian or Asian British\",\"Chinese\",\"ACTIVE\",\"2002-04-01\"")
+    );
 
     let mut geos = Vec::new();
     fake.write_wales_dd_health_geographies(50, &mut geos)
@@ -516,4 +534,30 @@ fn wales_data_dictionary_reference_code_lists_are_deterministic_and_join_to_boar
         assert_eq!(err.unwrap_err().kind(), std::io::ErrorKind::InvalidInput);
     }
     assert!(bad.is_empty());
+}
+
+#[test]
+fn welsh_prescribing_names_only_boards_open_in_the_month() {
+    for seed in 0..5 {
+        let fake = Fake::new(seed);
+        let mut boards = Vec::new();
+        fake.write_ods(OrganisationKind::LocalHealthBoard, 40, &mut boards)
+            .unwrap();
+        let boards: Directory =
+            read_standard(boards.as_slice(), OrganisationKind::LocalHealthBoard)
+                .unwrap()
+                .into_iter()
+                .collect();
+        // Long before most fake organisations of other kinds had opened.
+        let mut wpd = Vec::new();
+        fake.write_wpd(1985, 1, 40, 200, &mut wpd).unwrap();
+        let on = nhs_ods::Date::constant(1985, 1, 31);
+        for line in String::from_utf8(wpd).unwrap().lines().skip(1) {
+            let code = line.split(',').next().unwrap();
+            assert!(
+                matches!(boards.lookup_on(code, on), Lookup::Open(_)),
+                "seed {seed}: {line}"
+            );
+        }
+    }
 }

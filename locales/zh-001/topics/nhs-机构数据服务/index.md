@@ -16,7 +16,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 - **NHS Scotland**（`HealthService::NhsScotland`）
 - **Health and Social Care in Northern Ireland**（`HealthService::HealthAndSocialCareNorthernIreland`；北爱尔兰的公共医疗服务体系名称为 *Health and Social Care in Northern Ireland*，而非“NHS Northern Ireland”）
 
-单一服务体系的导出类别可使用 `OrganisationKind::health_service`；对于英格兰和威尔士共用的 CSV 导出（`epraccur.csv`、`etr.csv`、`ets.csv`），可使用 `Organisation::health_service` 根据 ODS 国家分组代码（`W00` 表示 NHS Wales，`Y54`–`Y63` 表示 NHS England）判定归属；使用 `Directory::by_health_service` 可按医疗服务体系筛选目录。
+单一服务体系的导出类别可使用 `OrganisationKind::health_service`；对于英格兰和威尔士共用的 CSV 导出记录，可使用 `Organisation::health_service` 判定归属；使用 `Directory::by_health_service` 可按医疗服务体系筛选目录。当前的导出文件中，威尔士记录的国家分组代码为空，因此 NHS Wales 依据委托该全科诊所或药房的地方卫生委员会（`7A*`）或信托代码（`RQF`、`RT4`、`RYT`）来识别；`Y54`–`Y63` 表示 NHS England。对于代码不以此开头的威尔士信托站点，请使用 `TrustSite::health_service`，它会检查运营机构。
 
 ## 支持的导出文件
 
@@ -34,7 +34,7 @@ NHS **机构数据服务**（Organisation Data Service，ODS）的离线查询�
 | NHS 信托下属站点 | `ets.csv` | `read_nhs_trust_sites` |
 | 威尔士地方卫生委员会下属站点 | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-站点读取函数需要 0.3.1 或更高版本。使用 `read_nhs_trust_sites_with_operators` 可保留 `ets.csv` 第 15 列中负责运营该站点的信托的 ODS 代码。威尔士的报表不含卫生委员会代码。仅凭站点代码的前缀无法可靠地确定运营机构。
+站点读取函数需要 0.3.1 或更高版本。使用 `read_nhs_trust_sites_with_operators` 可保留 `ets.csv` 第 15 列中负责运营该站点的信托的 ODS 代码。威尔士的报表不含卫生委员会代码。仅凭站点代码的前缀无法可靠地确定运营机构。`read_gp_practices_with_settings` 还会按原样返回每个诊所的处方环境（prescribing setting），这样就能把没有旧版编号的角色（例如 `RO331`，PCC pharmacy）与空列区分开。
 
 如果输入为空或只有空行，`read_nhs_england_regions` 返回空列表。如果有非空行但没有区域，则返回 `Error::NoRegions`。
 

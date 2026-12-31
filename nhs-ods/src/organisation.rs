@@ -83,6 +83,10 @@ impl std::fmt::Display for OrganisationKind {
     }
 }
 
+/// The NHS Wales trusts: Velindre (`RQF`), the Welsh Ambulance Services
+/// (`RT4`) and Public Health Wales (`RYT`).
+const WELSH_TRUSTS: [&str; 3] = ["RQF", "RT4", "RYT"];
+
 /// A site and its operator from [`read_nhs_trust_sites_with_operators`](crate::read_nhs_trust_sites_with_operators).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TrustSite {
@@ -91,6 +95,31 @@ pub struct TrustSite {
     /// The trust running the site (`ets` column 15, relationship RE6), if supplied.
     /// The site code prefix does not reliably identify this trust.
     pub operator: Option<OdsCode>,
+}
+
+impl TrustSite {
+    /// The UK health service of the site, using the operating trust as well as
+    /// [`Organisation::health_service`].
+    ///
+    /// A site whose operator is an NHS Wales trust is
+    /// [`HealthService::NhsWales`], whatever its code.
+    pub fn health_service(&self) -> Option<HealthService> {
+        match &self.operator {
+            Some(trust) if WELSH_TRUSTS.contains(&trust.as_str()) => Some(HealthService::NhsWales),
+            _ => self.site.health_service(),
+        }
+    }
+}
+
+/// A GP practice and its prescribing setting as published, from
+/// [`read_gp_practices_with_settings`](crate::read_gp_practices_with_settings).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PracticeSetting {
+    /// The practice itself, suitable for lookup in a [`Directory`](crate::Directory).
+    pub practice: Organisation,
+    /// Column 26 as published: role ids such as `RO76` separated by `|`, or a
+    /// legacy digit. Empty if the column is blank.
+    pub published_setting: String,
 }
 
 /// A GP practice's status (`epraccur` column 13).
@@ -151,14 +180,19 @@ pub struct Organisation {
     pub close_date: Option<Date>,
     /// Status (column 13, GP practices and dispensaries).
     pub status: Option<Status>,
-    /// The organisation that commissions this one (column 15; GP practices and
-    /// primary care networks only): a Sub-ICB location, or a local health board
-    /// for a practice in Wales.
+    /// The organisation that commissions this one, for GP practices, primary
+    /// care networks and dispensaries. For a practice or network (column 15) it
+    /// is a Sub-ICB location, or a local health board for a practice in Wales.
+    /// For a dispensary it is the current care organisation (column 24), which
+    /// is a local health board in Wales.
     pub commissioner: Option<OdsCode>,
     /// Contact telephone number (column 18).
     pub telephone: String,
     /// Prescribing setting (column 26, GP practices only); 4 is a GP practice.
-    /// Role ids in current exports are mapped to these legacy numbers.
+    /// Role ids in current exports are mapped to these legacy numbers. `None`
+    /// is a blank column or a role with no legacy number, such as `RO331` (PCC
+    /// pharmacy); [`read_gp_practices_with_settings`](crate::read_gp_practices_with_settings)
+    /// tells them apart.
     pub prescribing_setting: Option<u8>,
 }
 
@@ -210,18 +244,33 @@ impl Organisation {
         !self.is_open_on(date)
     }
 
-    /// The UK health service that this organisation belongs to, when it can be
-    /// determined from its [`OrganisationKind`] or ODS national grouping.
+    /// The UK health service that this organisation belongs to, when the
+    /// record says.
     ///
-    /// Kinds specific to one service return that service directly. For shared
-    /// England-and-Wales exports (`epraccur`, `etr`, `ets`), national grouping
-    /// `W00` identifies [`HealthService::NhsWales`] and NHS England
-    /// commissioning region codes (`Y54`–`Y63`) identify
-    /// [`HealthService::NhsEngland`]. Returns `None` when the national
-    /// grouping is absent or unrecognised.
+    /// Kinds specific to one service return that service directly. The other
+    /// kinds share exports between NHS England and NHS Wales, and current
+    /// exports leave the national grouping of Welsh records blank. A record is
+    /// [`HealthService::NhsWales`] if it is:
+    ///
+    /// - a GP practice or dispensary whose [`commissioner`](Self::commissioner)
+    ///   is a Welsh local health board (`7A` and one more character), even if
+    ///   its postcode gives it an English grouping;
+    /// - an NHS Wales trust (`RQF`, `RT4` or `RYT`);
+    /// - a trust site whose code starts with one of those (every such site in
+    ///   the export of 31 December 2026 was run by that trust). Some sites of
+    ///   those trusts have other codes; [`TrustSite::health_service`] also finds
+    ///   them, by their operator.
+    ///
+    /// Otherwise the national grouping decides: `Y54`–`Y63` is
+    /// [`HealthService::NhsEngland`], and `W00` is also read as NHS Wales.
+    /// Returns `None` for anything else, such as a practice in the Channel
+    /// Islands or the Isle of Man.
     pub fn health_service(&self) -> Option<HealthService> {
         if let Some(service) = self.kind.health_service() {
             return Some(service);
+        }
+        if self.is_welsh() {
+            return Some(HealthService::NhsWales);
         }
         match self.national_grouping.trim().to_ascii_uppercase().as_str() {
             "W00" => Some(HealthService::NhsWales),
@@ -229,6 +278,21 @@ impl Organisation {
                 Some(HealthService::NhsEngland)
             }
             _ => None,
+        }
+    }
+
+    /// Whether the codes of a shared-export record show it is Welsh.
+    fn is_welsh(&self) -> bool {
+        let code = self.code.as_str();
+        match self.kind {
+            OrganisationKind::NhsTrust => WELSH_TRUSTS.contains(&code),
+            OrganisationKind::NhsTrustSite => {
+                WELSH_TRUSTS.iter().any(|trust| code.starts_with(trust))
+            }
+            _ => self
+                .commissioner
+                .as_ref()
+                .is_some_and(|board| board.as_str().len() == 3 && board.as_str().starts_with("7A")),
         }
     }
 }

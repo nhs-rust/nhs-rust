@@ -1,6 +1,6 @@
 # nhs-fake
 
-Data GIG ffug ar gyfer profion, arddangosiadau a meincnodau: allforion ODS, rhyddhadau dm+d, rhesi Set Ddata Rhagnodi Lloegr, a rhifau GIG. Mae'r cyfan yn ddychmygol: nid oes unrhyw sefydliad, claf, meddyginiaeth na phris go iawn wedi'i gynnwys.
+Data GIG ffug ar gyfer profion, arddangosiadau a meincnodau: allforion ODS, rhyddhadau dm+d, rhesi Set Ddata Rhagnodi Lloegr, a rhifau GIG. Mae'r cyfan yn ddychmygol: nid oes unrhyw sefydliad, claf, meddyginiaeth na phris go iawn wedi'i gynnwys. Yr eithriad yw rhestrau codau Categori Gweinyddol a Grŵp Ethnig Geiriadur Data NHS Wales, sef y codau a gyhoeddwyd.
 
 Ar gael hefyd fel `nhs::fake`, gyda nodwedd `fake` y crate `nhs`, ac o'r llinell orchymyn fel [`nhs fake`](../nhs-llinell-orchymyn/).
 

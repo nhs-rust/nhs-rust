@@ -101,7 +101,14 @@ impl Fake {
             open: if is_network {
                 NETWORK_START.to_owned()
             } else {
-                format!("{}0401", 1975 + rng.below(40))
+                let year = 1975 + rng.below(40);
+                // Welsh boards open before any month of prescribing rows, so
+                // that the rows of every month name an open board.
+                if kind == LocalHealthBoard {
+                    "19750401".to_owned()
+                } else {
+                    format!("{year}0401")
+                }
             },
             close: if closed && is_network {
                 format!("{}0331", 2021 + rng.below(5))

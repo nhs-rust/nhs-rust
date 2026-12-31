@@ -16,7 +16,7 @@
 - **NHS Scotland** ‏(`HealthService::NhsScotland`)
 - **Health and Social Care in Northern Ireland** ‏(`HealthService::HealthAndSocialCareNorthernIreland`؛ تُسمّى الخدمة الصحية العامة في أيرلندا الشمالية *Health and Social Care in Northern Ireland* وليس «NHS Northern Ireland»)
 
-استخدم `OrganisationKind::health_service` للأنواع الخاصة بخدمة واحدة، و`Organisation::health_service` لتصنيف سجلات ملفات CSV المشتركة بين إنجلترا وويلز (`epraccur.csv` و`etr.csv` و`ets.csv`) بالاعتماد على رمز التجميع الوطني (`W00` لـ NHS Wales و`Y54`–`Y63` لـ NHS England)، و`Directory::by_health_service` لتصفية الدليل حسب الخدمة الصحية.
+استخدم `OrganisationKind::health_service` للأنواع الخاصة بخدمة واحدة، و`Organisation::health_service` لتصنيف سجلات ملفات CSV المشتركة بين إنجلترا وويلز، و`Directory::by_health_service` لتصفية الدليل حسب الخدمة الصحية. تترك الملفات المصدَّرة حاليًا رمز التجميع الوطني فارغًا في سجلات ويلز، لذا يُعرف NHS Wales من المجلس الصحي المحلي (`7A*`) الذي يكلّف عيادة الطبيب العام أو الصيدلية، أو من رمز الصندوق (`RQF` أو `RT4` أو `RYT`)؛ أما `Y54`–`Y63` فتعني NHS England. ولموقع تابع لصندوق ويلزي برمز آخر استخدم `TrustSite::health_service` الذي يتحقق من الجهة المشغِّلة.
 
 ## الملفات المدعومة
 
@@ -34,7 +34,7 @@
 | مواقع صناديق NHS | `ets.csv` | `read_nhs_trust_sites` |
 | مواقع مجالس الصحة المحلية في ويلز | `wlhbsite.csv` | `read_local_health_board_sites` |
 
-تتوفر دوال قراءة بيانات المواقع بدءًا من الإصدار 0.3.1. استخدم `read_nhs_trust_sites_with_operators` للاحتفاظ برمز ODS للصندوق الذي يدير الموقع من العمود 15 في `ets.csv`. لا يتضمن تقرير ويلز رمز المجلس. لا يمكن الاعتماد على بادئة رمز الموقع لتحديد الجهة التي تديره.
+تتوفر دوال قراءة بيانات المواقع بدءًا من الإصدار 0.3.1. استخدم `read_nhs_trust_sites_with_operators` للاحتفاظ برمز ODS للصندوق الذي يدير الموقع من العمود 15 في `ets.csv`. لا يتضمن تقرير ويلز رمز المجلس. لا يمكن الاعتماد على بادئة رمز الموقع لتحديد الجهة التي تديره. وتُرجع `read_gp_practices_with_settings` أيضًا إعداد الوصف لكل عيادة كما نُشر، بحيث يمكن التمييز بين دور ليس له رقم قديم، مثل `RO331` (صيدلية PCC)، وبين العمود الفارغ.
 
 تُرجع `read_nhs_england_regions` قائمة فارغة للمدخلات الفارغة أو التي لا تحتوي إلا على صفوف فارغة. إذا وُجدت صفوف غير فارغة بلا مناطق، تُرجع `Error::NoRegions`.
 
