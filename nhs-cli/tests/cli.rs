@@ -336,6 +336,20 @@ fn no_arguments_prints_help() {
 }
 
 #[test]
+fn ods_with_no_arguments_prints_help() {
+    let out = nhs(&["ods"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(out.stderr.is_empty(), "{out:?}");
+    let help = String::from_utf8(out.stdout).unwrap();
+    assert!(help.contains("Usage: nhs ods"), "{help}");
+    assert!(help.contains("Exits"), "{help}");
+
+    // With an option, a code is still required.
+    let out = nhs(&["ods", "--dir", "."]);
+    assert_eq!(out.status.code(), Some(2), "{out:?}");
+}
+
+#[test]
 fn fake_help_places_ods_explanation_at_the_end() {
     let out = nhs(&["fake", "--help"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");

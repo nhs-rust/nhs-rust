@@ -29,14 +29,32 @@ enum Command {
 
 /// Run the command with the arguments of the current process.
 ///
-/// With no arguments, prints the help and succeeds. Usage errors, `--help` and
-/// `--version` print and exit the process.
+/// With no arguments, or only `ods`, prints the help and succeeds. Usage errors,
+/// `--help` and `--version` print and exit the process.
 pub fn run() -> ExitCode {
-    let result = match Cli::parse().command {
+    // Checked before parsing, which would reject `ods` without a code.
+    if std::env::args_os().skip(1).eq(["ods"]) {
+        return finish(ods_help().map(|()| ExitCode::SUCCESS));
+    }
+    finish(match Cli::parse().command {
         Some(Command::Fake(args)) => fake::run(args).map(|()| ExitCode::SUCCESS),
         Some(Command::Ods(args)) => ods::run(args),
         None => Cli::command().print_help().map(|()| ExitCode::SUCCESS),
-    };
+    })
+}
+
+/// Print what `nhs ods --help` prints.
+fn ods_help() -> io::Result<()> {
+    let mut cli = Cli::command();
+    // Building gives the subcommand its full name, `nhs ods`, for the usage line.
+    cli.build();
+    match cli.find_subcommand_mut("ods") {
+        Some(ods) => ods.print_long_help(),
+        None => cli.print_help(),
+    }
+}
+
+fn finish(result: io::Result<ExitCode>) -> ExitCode {
     match result {
         Ok(code) => code,
         // The reader went away, as in `nhs fake nhs-england-prescribing-dataset | head`.

@@ -15,6 +15,7 @@ From 0.1.0, Cargo treats `0.1.x` releases as compatible. A breaking change moves
 - `nhs fake` says so when `--count` is given for a fixed code list, which is written whole.
 - `nhs fake all` lists in `wales-dd-organisations.csv` every board that its prescribing rows use.
 - Fake Welsh local health boards open on 1 April 1975, so prescribing rows for any month name an open board. Their open dates differ from 0.3.2 for the same seed.
+- `nhs ods` with no arguments prints its help and exits with status 0, as `nhs` does. It used to report the missing code and exit with status 2. With any option and no code, it still does.
 
 ## nhs-trud 0.4.2 (2026-12-31)
 
