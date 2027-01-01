@@ -1,6 +1,15 @@
 # Tasks
 
-Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2026-12-31. The order of the larger steps is in `plan.md`.
+Pending work for the nhs-rust monorepo, in priority order within each section. Updated 2027-01-01. The order of the larger steps is in `plan.md`.
+
+## Next: release the fixes
+
+Committed and pushed, not yet published. Wait until 12:04 UTC on 2 January 2027, when `nhs-trud` 0.4.2 reaches the 2-day publish age. Do not override that rule. Follow the Release section of `skills/nhs-rust-maintainer-skill/SKILL.md`.
+
+- [ ] Bump `nhs` 0.4.0 to 0.4.1, `nhs-ods` 0.3.2 to 0.3.3, `nhs-wpd` 0.1.0 to 0.1.1, `nhs-fake` 0.3.2 to 0.3.3 and `nhs-cli` 0.3.0 to 0.3.1, with the `version` of each path dependency on them, `ARG VERSION` in `Containerfile` and `Cargo.lock`. Move the "Unreleased" entries in `CHANGELOG.md` under a heading for these versions. On 2027-01-01 `cargo semver-checks` asked for no more than a patch release of `nhs-ods`, `nhs-wpd`, `nhs-fake` and `nhs-cli`.
+- [ ] Publish the five crates in one command, after a dry run, and tag each one `<crate>-v<version>`. Push `nhs-cli-v0.3.1` on its own to start the binary and container workflows.
+- [ ] Publish the Homebrew formula, apt repository, winget manifests and Chocolatey package for 0.3.1, then `make publish`. Signing the apt repository may ask for the key's passphrase. Scoop waits for its bucket (see [Release process](#release-process)).
+- [ ] Decide whether to yank `nhs-wpd` 0.1.0, which cannot read the published files, once 0.1.1 is out.
 
 ## December 31 audit
 
@@ -9,7 +18,7 @@ A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-ru
 ### P0
 
 - [x] A1. `nhs-wpd` reads the published `ChemSubstance.csv` and `Address.csv`, checked on archives for June 2019, June 2023 and October 2026.
-- [ ] Release the fixes below (`nhs-wpd`, `nhs-ods`, `nhs-fake` and `nhs-cli`, and `nhs` with them), and decide whether to yank `nhs-wpd` 0.1.0. `nhs-trud` 0.4.2 was released on 31 December. The rest wait for the 2-day publish age of `nhs-trud` 0.4.2, which ends on 2 January 2027.
+- [ ] Release the fixes below; see [Next](#next-release-the-fixes). `nhs-trud` 0.4.2 was released on 31 December.
 
 ### P1
 
@@ -125,7 +134,7 @@ The [audit of 2026-12-25](https://github.com/nhs-rust/nhs-rust/blob/227d526/docs
 - [x] On 2026-12-29, tested apt rebuild recovery across eight simulated failures. Rebuilt an isolated repository from the 0.2.4 packages with a disposable key, verified both signatures and package hashes, and installed and ran the CLI offline in Debian containers on amd64 and arm64.
 - [x] On 2026-12-29, verified the checksums and extraction of all five pinned cargo-dist 0.33.1 host archives. Fixed Windows ZIP extraction and checked the draft workflow with simulated 0.2.5 assets for six targets. No release was published.
 - [ ] GHCR. The [0.2.4 release](https://github.com/nhs-rust/nhs-rust/actions/runs/52036398621) is private. Authenticated reads confirmed that `0.2.4` and `latest` reference the same Linux image index. The index and both images (amd64 and arm64) passed provenance verification. A package administrator needs to enable public access in [package settings](https://github.com/orgs/nhs-rust/packages/container/package/nhs/settings). Then run `bin/check-container-access 0.2.4` and verify a pull and the provenance of `ghcr.io/nhs-rust/nhs:0.2.4` without registry credentials. Update the installation docs and translations when public pulls work.
-- [ ] winget. Follow [Microsoft PR #515209](https://github.com/microsoft/winget-pkgs/pull/515209), updated to 0.3.0 on 2026-12-31 and still open. [Windows validation, installation, execution and removal](https://github.com/nhs-rust/nhs-rust/actions/runs/52036705994) passed. The current commit also passed Microsoft's CLA check. After the PR merges and `winget install --id nhs-rust.nhs -e` works from the public catalog, remove the approval notices in the root and CLI READMEs, `llms.txt`, `llms.json`, `skills/nhs-rust-skill/SKILL.md` and the corresponding pages in all 11 locales. Republish the website.
+- [ ] winget. [Microsoft PR #515209](https://github.com/microsoft/winget-pkgs/pull/515209), updated to 0.3.0, was merged on 1 January 2027. [Windows validation, installation, execution and removal](https://github.com/nhs-rust/nhs-rust/actions/runs/52036705994) passed. The current commit also passed Microsoft's CLA check. Once `winget install --id nhs-rust.nhs -e` works from the public catalog (not yet tried; it needs Windows), remove the approval notices in the root and CLI READMEs, `llms.txt`, `llms.json`, `skills/nhs-rust-skill/SKILL.md` and the corresponding pages in all 11 locales. Republish the website.
 - [ ] Chocolatey. Follow moderation on the Chocolatey Community Repository (0.2.6 was approved on 30 December 2026; 0.3.0 was still in moderation on 31 December). Once `choco install nhs` gives the latest release, drop the dated lag notices in the root and CLI READMEs, `llms.txt`, `llms.json` and the `nhs-cli` pages in all 11 locales, and republish the website.
 - [ ] Scoop. Create the `nhs-rust/scoop-bucket` repository, configure the `SCOOP_BUCKET_TOKEN` repository secret (with `contents: write` on `nhs-rust/scoop-bucket`), and run `gh workflow run scoop.yml -f tag=nhs-cli-vVERSION -f publish=true` after a published CLI release. Once `scoop bucket add nhs-rust https://github.com/nhs-rust/scoop-bucket` and `scoop install nhs-rust/nhs` work, remove the pending notices in the root and CLI READMEs, `llms.txt`, `llms.json`, `skills/nhs-rust-skill/SKILL.md` and the corresponding pages in all 11 locales, and republish the website.
 - [x] Push the CLI release tag separately to trigger the binary and container workflows. Both ran for `nhs-cli-v0.2.4`. GitHub skips tag workflows when more than three tags are pushed at once.
