@@ -35,7 +35,7 @@ A1–A15, S1 and S2 refer to the [audit of 2026-12-31](https://github.com/nhs-ru
 
 ### Follow-up to A1
 
-- [ ] A third-party downloader reports that some monthly archives are Latin-1, which `nhs-wpd` would reject. The 15 months sampled from June 2018 to October 2026 were all UTF-8. Check the rest.
+- [x] A third-party downloader reports that some monthly archives are Latin-1, which `nhs-wpd` would reject. Checked on 2026-12-31: every file in all 103 monthly archives from April 2018 to October 2026 is UTF-8, so no change is needed. December 2025 is published as `gp-data-extract-dec-2025`, not under the usual month name.
 
 ## December 26 audit and follow-up review
 
